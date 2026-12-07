@@ -1946,6 +1946,66 @@
       #section-dashboard .panel { overflow: clip !important; }
     }
 
+
+    /* ===== V3.8.0: AI OUTBOUND FULL-VIEW WORKSPACE + TABEL DATA ===== */
+    .ai-workspace-panel {
+      background: var(--bg-card);
+      border-radius: 22px;
+      border: 1px solid var(--border);
+      box-shadow: 0 10px 28px rgba(34, 51, 50, 0.06);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      min-height: 540px;
+    }
+    .ai-workspace-panel .ai-chat-stream {
+      flex: 1;
+      max-height: none;
+      min-height: 360px;
+      padding: 20px 22px;
+      background: var(--bg-card);
+    }
+    .ai-workspace-panel .ai-bubble {
+      max-width: min(880px, 92%);
+      width: fit-content;
+    }
+    .ai-workspace-panel .ai-msg-row:not(.user) .ai-bubble {
+      width: 100%;
+    }
+    .ai-table-wrap {
+      width: 100%;
+      overflow-x: auto;
+      margin-top: 8px;
+      border-radius: 14px;
+      border: 1px solid var(--border);
+      background: var(--bg-card);
+    }
+    .ai-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 12px;
+      text-align: left;
+    }
+    .ai-table th {
+      background: var(--bg-subtle);
+      color: var(--text-muted);
+      font-size: 10.5px;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      padding: 8px 11px;
+      border-bottom: 1px dashed var(--border);
+      white-space: nowrap;
+    }
+    .ai-table td {
+      padding: 8px 11px;
+      border-bottom: 1px dashed var(--border);
+      font-weight: 600;
+      color: var(--text-primary);
+    }
+    .ai-table tr:last-child td { border-bottom: none; }
+    .ai-table-summary { margin-bottom: 6px; font-weight: 500; line-height: 1.5; }
+
   </style>
 </head>
 <body>
@@ -2047,7 +2107,7 @@
           Akses penuh tersedia untuk role <strong>PIC</strong>.<br>Role Operator &amp; Regular memiliki akses menu operasional.
         </div>
         <div style="text-align:center; font-size:11px; color:var(--text-muted); border-top:1px solid var(--border); padding-top:10px;">
-          &copy; 2026 Outbound Team B. All rights reserved. &bull; <span id="loginVersionBadge">v3.7.1 (2026-12-08)</span>
+          &copy; 2026 Outbound Team B. All rights reserved. &bull; <span id="loginVersionBadge">v3.8.0 (2026-12-08)</span>
         </div>
       </div>
 
@@ -2136,7 +2196,7 @@
             </div>
           </div>
 
-          <button type="button" class="nav-item" id="nav-assistant" data-keywords="asisten perintah ai cepat cari" onclick="closeMobileSidebar(); openAssistantModal();">
+          <button type="button" class="nav-item" id="nav-assistant" data-keywords="asisten perintah ai cepat cari" onclick="switchView('assistant')">
             <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><polyline points="4 17 10 11 4 5"></polyline><line x1="12" y1="19" x2="20" y2="19"></line></svg>
             <span class="nav-label">AI Outbound</span>
           </button>
@@ -2898,8 +2958,47 @@
           </div>
         </div>
 
+        <!-- VIEW 9: AI OUTBOUND LAYAR PENUH (HYBRID LOKAL + GEMINI + TABEL DATA) -->
+        <div id="section-assistant" style="display:none;">
+          <section class="ai-workspace-panel">
+            <div class="ai-chat-head">
+              <div style="display:flex; align-items:center; gap:10px;">
+                <div class="ai-orb-badge">AI</div>
+                <div>
+                  <div style="font-size:15px; font-weight:800;">AI Outbound</div>
+                  <div style="font-size:11px; color:#b7cbca;" id="assistantModeBadge">Hybrid Mode (Lokal &amp; Gemini)</div>
+                </div>
+              </div>
+              <div style="display:flex; align-items:center; gap:6px;">
+                <button type="button" class="btn btn-ghost btn-xs" onclick="resetAiOutboundChat()" style="height:30px; background:rgba(255,255,255,0.12); color:#fff; border-color:rgba(255,255,255,0.22);">Reset Chat</button>
+              </div>
+            </div>
+            <div class="ai-chat-stream" id="cmdChatLog">
+              <div class="ai-msg-row">
+                <div class="ai-msg-av">AI</div>
+                <div class="ai-bubble">
+                  Halo! Tanya apa saja pakai bahasa sehari-hari—misalnya <strong>"siapa yang tidak hadir?"</strong>, <strong>"kondisi gudang sekarang"</strong>, <strong>"gate paling banyak ado?"</strong>, atau <strong>"jadwal terdekat"</strong>. Hasil data akan ditampilkan dalam bentuk ringkasan kalimat dan tabel rapi.
+                </div>
+              </div>
+            </div>
+            <div class="cmd-chips" style="padding:10px 16px 6px; background:var(--bg-card); border-top:1px solid var(--border); flex-wrap:nowrap; overflow-x:auto;">
+              <button type="button" class="cmd-chip" onclick="runSmartCommand('siapa yang tidak hadir?')">Siapa Tidak Hadir?</button>
+              <button type="button" class="cmd-chip" onclick="runSmartCommand('kondisi gudang sekarang')">Kondisi Gudang</button>
+              <button type="button" class="cmd-chip" onclick="runSmartCommand('berapa total regular?')">Total Regular</button>
+              <button type="button" class="cmd-chip" onclick="runSmartCommand('siapa sedang istirahat?')">Siapa Istirahat?</button>
+              <button type="button" class="cmd-chip" onclick="runSmartCommand('gate paling banyak ado?')">Gate Terpadat</button>
+              <button type="button" class="cmd-chip" onclick="runSmartCommand('jadwal terdekat')">Jadwal Terdekat</button>
+              <button type="button" class="cmd-chip" onclick="runSmartCommand('salin laporan')">Salin Laporan</button>
+            </div>
+            <form onsubmit="event.preventDefault(); submitAssistantInput();" style="display:flex; gap:8px; padding:10px 16px 16px; background:var(--bg-card);">
+              <input type="text" id="assistantCmdInput" class="field" style="flex:1; height:42px; border-radius:999px;" placeholder="Tanyakan sesuatu ke AI Outbound...">
+              <button type="submit" class="btn btn-primary" style="height:42px; padding:0 22px; border-radius:999px;">Kirim</button>
+            </form>
+          </section>
+        </div>
+
         <footer class="app-footer-main" style="text-align:center; padding-top:10px; margin-top:auto; font-size:12px; color:var(--text-muted);">
-          &copy; <span id="currentYearFooter">2026</span> <span id="footerAppName">Outbound Team B</span>. All rights reserved. &bull; <span id="appVersionBadge" style="font-weight:700; color:var(--accent-text);">v3.7.1 (2026-12-08)</span>
+          &copy; <span id="currentYearFooter">2026</span> <span id="footerAppName">Outbound Team B</span>. All rights reserved. &bull; <span id="appVersionBadge" style="font-weight:700; color:var(--accent-text);">v3.8.0 (2026-12-08)</span>
         </footer>
       </main>
     </div>
@@ -3305,45 +3404,6 @@
 
 
   <!-- MODAL ASISTEN PERINTAH PINTAR (ONLINE & OFFLINE) -->
-    <!-- MODAL AI OUTBOUND (HYBRID LOKAL + GEMINI + KIRIM WA) -->
-  <div class="backdrop" id="assistantModal" onclick="closeModal(event)">
-    <div class="modal-box ai-modal-box" style="max-width:580px; padding:0;">
-      <div class="ai-chat-head">
-        <div style="display:flex; align-items:center; gap:10px;">
-          <div class="ai-orb-badge">AI</div>
-          <div>
-            <div style="font-size:15px; font-weight:800;">AI Outbound</div>
-            <div style="font-size:11px; color:#b7cbca;" id="assistantModeBadge">Hybrid Mode (Lokal &amp; Gemini)</div>
-          </div>
-        </div>
-        <div style="display:flex; align-items:center; gap:6px;">
-          <button type="button" class="btn btn-ghost btn-xs" onclick="resetAiOutboundChat()" style="height:28px; background:rgba(255,255,255,0.12); color:#fff; border-color:rgba(255,255,255,0.2);">Reset</button>
-          <button type="button" class="close-btn" style="color:#fff;" onclick="closeModalForce('assistantModal')">&times;</button>
-        </div>
-      </div>
-      <div class="ai-chat-stream" id="cmdChatLog">
-        <div class="ai-msg-row">
-          <div class="ai-msg-av">AI</div>
-          <div class="ai-bubble">
-            Halo! Tanya apa saja pakai bahasa sehari-hari—misalnya <strong>"berapa total regular?"</strong>, <strong>"kondisi gudang sekarang"</strong>, <strong>"gate paling banyak ado?"</strong>, atau <strong>"truk terdekat jam berapa?"</strong>.
-          </div>
-        </div>
-      </div>
-      <div class="cmd-chips" style="padding:8px 14px 4px; background:var(--bg-card); border-top:1px solid var(--border); flex-wrap:nowrap; overflow-x:auto;">
-        <button type="button" class="cmd-chip" onclick="runSmartCommand('kondisi gudang sekarang')">Kondisi Gudang</button>
-        <button type="button" class="cmd-chip" onclick="runSmartCommand('berapa total regular?')">Total Regular</button>
-        <button type="button" class="cmd-chip" onclick="runSmartCommand('siapa sedang istirahat?')">Siapa Istirahat?</button>
-        <button type="button" class="cmd-chip" onclick="runSmartCommand('gate paling banyak ado?')">Gate Terpadat</button>
-        <button type="button" class="cmd-chip" onclick="runSmartCommand('jadwal terdekat')">Jadwal Terdekat</button>
-        <button type="button" class="cmd-chip" onclick="runSmartCommand('salin laporan')">Salin Laporan</button>
-      </div>
-      <form onsubmit="event.preventDefault(); submitAssistantInput();" style="display:flex; gap:8px; padding:10px 14px 14px; background:var(--bg-card);">
-        <input type="text" id="assistantCmdInput" class="field" style="flex:1; height:40px; border-radius:999px;" placeholder="Tanyakan sesuatu ke AI Outbound...">
-        <button type="submit" class="btn btn-primary" style="height:40px; padding:0 18px;">Kirim</button>
-      </form>
-    </div>
-  </div>
-
   <!-- MODAL SCAN QR / BARCODE KAMERA (FITUR 3 - UNIVERSAL WEB & APK ANDROID) -->
   <div class="backdrop" id="qrScannerModal" onclick="if(event.target===this) closeQrScannerModal();">
     <div class="modal-box" style="max-width:440px;">
@@ -3440,7 +3500,7 @@
     const todayIso = () => getJakartaNowObj().iso;
 
     // Tempel URL Web App (/exec) dari Google Apps Script Anda di sini jika di-host di GitHub Pages:
-    const GAS_WEBAPP_URL = 'https://script.google.com/macros/s/AKfycbzT9yGxQCSWJQ2gGTM4xtnVySQOEZAfwY6UPU2vj-GpjkkoaCuTBYL2Trcyt94xQyvTXg/exec';
+    const GAS_WEBAPP_URL = '';
 
     function runGas(fn, args, onOk, onErr, btn, loadTxt, idleTxt) {
       if (btn) setBtnLoading(btn, true, loadTxt);
@@ -3559,7 +3619,8 @@
         anggota: ['Data Anggota Tim Outbound', 'Kelola profil, foto, role, dan data anggota aktif'],
         kalender: ['Jadwal Shift & Hari Libur Nasional', 'Pola rotasi shift 12 hari dan daftar jadwal overtime tim'],
         peringkat: ['Peringkat Kedisiplinan Tim', 'Apresiasi kecepatan istirahat dan konsistensi kehadiran anggota'],
-        admin: ['Pengaturan Admin', 'Kelola identitas aplikasi dan PIN keamanan']
+        admin: ['Pengaturan Admin', 'Kelola identitas aplikasi dan PIN keamanan'],
+        assistant: ['AI Outbound', 'Asisten cerdas berbasis data tim, absensi, schedule, gate, dan pending line haul']
       };
       Object.keys(views).forEach(v => {
         if ($(`section-${v}`)) $(`section-${v}`).style.display = v === view ? 'block' : 'none';
@@ -4191,7 +4252,7 @@
       if ($('assistantModeBadge')) {
         $('assistantModeBadge').textContent = navigator.onLine ? 'Online • Aktif' : 'Offline Cache';
       }
-      $('assistantModal').classList.add('show');
+      switchView('assistant');
       setTimeout(() => $('assistantCmdInput')?.focus(), 80);
     }
 
@@ -4203,6 +4264,13 @@
     });
 
 
+
+    function aiBuildTable_(headers, rows) {
+      if (!rows || !rows.length) return '';
+      const ths = headers.map(h => `<th>${escapeHtml(h)}</th>`).join('');
+      const trs = rows.map(r => '<tr>' + r.map(c => `<td>${c}</td>`).join('') + '</tr>').join('');
+      return `<div class="ai-table-wrap"><table class="ai-table"><thead><tr>${ths}</tr></thead><tbody>${trs}</tbody></table></div>`;
+    }
 
     function submitAssistantInput() {
       const inp = $('assistantCmdInput');
@@ -4355,15 +4423,13 @@
         });
         crits.sort((a, b) => b.ado - a.ado);
 
-        return reply(`<strong>Ringkasan Operasional Saat Ini</strong><br>
-          <strong>1. Tim &amp; Istirahat (${escapeHtml($('activeShiftText')?.textContent || 'Shift Aktif')}):</strong><br>
-          • Total Tim: <strong>${list.length}</strong> | Hadir: <strong>${hadirCount}</strong> | Tidak Hadir/Off: <strong>${nonHadir.length}</strong><br>
-          • Standby: <strong>${standbyCount}</strong> | Sedang Istirahat: <strong>${activeBreak.length}</strong> | Sudah Kembali: <strong>${doneBreak.length}</strong><br>
-          <strong>2. Schedule Terdekat:</strong><br>
-          • ${nextStr} (Sisa ${nextDeps.length} jadwal hari ini)<br>
-          <strong>3. Pending Line Haul:</strong><br>
-          • Packed: <strong>${totPacked.toLocaleString('id-ID')}</strong> | In Facility: <strong>${totInFac.toLocaleString('id-ID')}</strong> | Grand Total ADO: <strong>${(totPacked + totInFac).toLocaleString('id-ID')}</strong><br>
-          • Rute Kritis (&gt;${critLimit.toLocaleString('id-ID')}): <strong>${crits.length} rute</strong>${crits.length ? ` (Tertinggi: ${escapeHtml(crits[0].route)} — ${crits[0].ado.toLocaleString('id-ID')})` : ''}`);
+        return reply(`<div class="ai-table-summary">Berikut ringkasan operasional gudang saat ini pada <strong>${escapeHtml($('activeShiftText')?.textContent || 'Shift Aktif')}</strong>:</div>` +
+          aiBuildTable_(['Aspek', 'Ringkasan', 'Detail'], [
+            ['Tim &amp; Kehadiran', `<strong>${hadirCount} / ${list.length} Hadir</strong>`, `Tidak Hadir/Off: ${nonHadir.length}`],
+            ['Status Istirahat', `<strong>${activeBreak.length} Sedang Break</strong>`, `Standby: ${standbyCount} • Selesai: ${doneBreak.length}`],
+            ['Schedule Terdekat', `<strong>${nextDeps.length} Jadwal Tersisa</strong>`, nextStr],
+            ['Pending Line Haul', `<strong>${(totPacked + totInFac).toLocaleString('id-ID')} ADO</strong>`, `Packed ${totPacked.toLocaleString('id-ID')} • InFac ${totInFac.toLocaleString('id-ID')} • Kritis: ${crits.length} rute`]
+          ]));
       }
 
       // 6. Cek Gate Spesifik atau Semua Gate
@@ -4410,12 +4476,10 @@
         const nonHadir = matched.filter(m => String(m.status || '').toLowerCase() !== 'hadir');
 
         if (!matched.length) return reply(`Tidak ditemukan personel dengan role <strong>${escapeHtml(roleLabel)}</strong>.`);
-        return reply(`<strong>Data Personel Role ${escapeHtml(roleLabel)}:</strong><br>
-          • Total Terdaftar: <strong>${matched.length} orang</strong><br>
-          • Hadir Hari Ini: <strong>${hadir.length}</strong> | Sedang Istirahat: <strong>${activeBrk.length}</strong> | Off/Tidak Hadir: <strong>${nonHadir.length}</strong><br>
-          <strong>Daftar Nama:</strong><br>` +
-          matched.slice(0, 18).map((m, idx) => `${idx + 1}. <strong>${escapeHtml(m.nama)}</strong> (${escapeHtml(m.id)}) — ${escapeHtml(m.status)}`).join('<br>') +
-          (matched.length > 18 ? `<br><em>...dan ${matched.length - 18} personel lainnya.</em>` : ''));
+        return reply(`<div class="ai-table-summary">Terdapat <strong>${matched.length} personel</strong> dengan role <strong>${escapeHtml(roleLabel)}</strong> (Hadir: <strong>${hadir.length}</strong>, Break: <strong>${activeBrk.length}</strong>, Off/Tidak Hadir: <strong>${nonHadir.length}</strong>):</div>` +
+          aiBuildTable_(['No', 'Nama Anggota', 'OPS ID', 'Role', 'Status'], matched.slice(0, 20).map((m, idx) => [
+            idx + 1, `<strong>${escapeHtml(m.nama)}</strong>`, escapeHtml(m.id), escapeHtml(m.kategori || roleLabel), escapeHtml(m.status || '-')
+          ])) + (matched.length > 20 ? `<div style="font-size:11px;color:var(--text-muted);margin-top:6px;">Menampilkan 20 dari ${matched.length} personel.</div>` : ''));
       }
 
       // 6C. Ranking / Perbandingan (Gate ADO terbesar)
@@ -4429,8 +4493,10 @@
           return { id: g.id, ado, routes: (g.routes || []).length };
         }).filter(g => g.ado > 0).sort((a, b) => b.ado - a.ado);
         if (!gates.length) return reply('Belum ada data ADO per Gate yang tersedia.');
-        return reply(`<strong>Peringkat Gate dengan ADO Terbesar:</strong><br>` +
-          gates.slice(0, 5).map((g, i) => `${i + 1}. <strong>Gate ${g.id}</strong> — <strong>${g.ado.toLocaleString('id-ID')} ADO</strong> (${g.routes} rute)`).join('<br>'));
+        return reply(`<div class="ai-table-summary">Berikut peringkat <strong>${Math.min(5, gates.length)} Gate dengan muatan ADO terbesar</strong> saat ini:</div>` +
+          aiBuildTable_(['Peringkat', 'Gate', 'Jumlah Rute', 'Total ADO'], gates.slice(0, 5).map((g, i) => [
+            `#${i + 1}`, `<strong>Gate ${g.id}</strong>`, `${g.routes} rute`, `<strong>${g.ado.toLocaleString('id-ID')} ADO</strong>`
+          ])));
       }
 
       // 6D. Tanya Jadwal Shift Besok
@@ -4463,31 +4529,36 @@
         }
         const active = list.filter(m => m.jamKeluar && !m.jamMasuk);
         if (!active.length) return reply('Saat ini tidak ada anggota yang sedang istirahat (semua standby atau sudah kembali).');
-        return reply(`<strong>Sedang Istirahat (${active.length} orang • Maks. ${maxBreak} menit):</strong><br>` + active.map(m => {
-          const km = parseTimeToMins_(m.jamKeluar);
-          const elapsed = km !== null ? ((nowMins >= km) ? (nowMins - km) : (1440 - km + nowMins)) : null;
-          const sisa = elapsed !== null ? (maxBreak - elapsed) : null;
-          const ket = elapsed !== null ? ` • berjalan ${elapsed} mnt (${sisa >= 0 ? 'sisa ' + sisa + ' mnt' : 'lewat ' + Math.abs(sisa) + ' mnt'})` : '';
-          return `• <strong>${escapeHtml(m.nama)}</strong> (${escapeHtml(m.id)} • ${escapeHtml(m.kategori)})<br>&nbsp;&nbsp;Keluar: ${escapeHtml(m.jamKeluar)}${ket}`;
-        }).join('<br>'));
+        return reply(`<div class="ai-table-summary">Saat ini ada <strong>${active.length} anggota</strong> yang sedang istirahat (batas maksimal ${maxBreak} menit):</div>` +
+          aiBuildTable_(['No', 'Nama Anggota', 'OPS ID', 'Jam Keluar', 'Durasi / Sisa'], active.map((m, idx) => {
+            const km = parseTimeToMins_(m.jamKeluar);
+            const elapsed = km !== null ? ((nowMins >= km) ? (nowMins - km) : (1440 - km + nowMins)) : null;
+            const sisa = elapsed !== null ? (maxBreak - elapsed) : null;
+            const ket = elapsed !== null ? `${elapsed} mnt (${sisa >= 0 ? 'sisa ' + sisa + ' mnt' : 'lewat ' + Math.abs(sisa) + ' mnt'})` : '-';
+            return [idx + 1, `<strong>${escapeHtml(m.nama)}</strong>`, escapeHtml(m.id), escapeHtml(m.jamKeluar), escapeHtml(ket)];
+          })));
       }
 
-      // 8. Pertanyaan Absensi / Tidak Masuk / Sakit / Izin / Cuti / Off / Alpa
+      // 8. Pertanyaan Absensi / Tidak Hadir / Tidak Masuk / Sakit / Izin / Cuti / Off / Alpa
       const stKeywords = ['sakit', 'izin', 'cuti', 'off', 'alpa'];
       const matchedSt = stKeywords.find(k => norm.includes(k));
-      if (matchedSt || norm.includes('tidak masuk') || norm.includes('absen')) {
+      if (matchedSt || norm.includes('tidak hadir') || norm.includes('tidak masuk') || norm.includes('belum hadir') || norm.includes('absen')) {
         const list = globalData || [];
         if (matchedSt) {
           const filtered = list.filter(m => String(m.status || '').toLowerCase().includes(matchedSt));
           if (!filtered.length) return reply(`Hari ini tidak ada anggota dengan status <strong>${matchedSt.toUpperCase()}</strong>.`);
-          return reply(`<strong>Anggota Berstatus ${matchedSt.toUpperCase()} (${filtered.length} orang):</strong><br>` +
-            filtered.map(m => `• <strong>${escapeHtml(m.nama)}</strong> (${escapeHtml(m.id)} • ${escapeHtml(m.kategori)})`).join('<br>'));
+          return reply(`<div class="ai-table-summary">Terdapat <strong>${filtered.length} anggota</strong> dengan status <strong>${matchedSt.toUpperCase()}</strong> hari ini:</div>` +
+            aiBuildTable_(['No', 'Nama Anggota', 'OPS ID', 'Role', 'Status'], filtered.map((m, idx) => [
+              idx + 1, `<strong>${escapeHtml(m.nama)}</strong>`, escapeHtml(m.id), escapeHtml(m.kategori || '-'), `<strong>${escapeHtml(m.status)}</strong>`
+            ])));
         }
         const nonHadir = list.filter(m => String(m.status || '').toLowerCase() !== 'hadir');
         const hadir = list.length - nonHadir.length;
         if (!nonHadir.length) return reply(`Semua anggota (<strong>${list.length} orang</strong>) tercatat <strong>Hadir</strong> hari ini.`);
-        return reply(`<strong>Rekap Absensi Hari Ini:</strong> Hadir <strong>${hadir}</strong> dari <strong>${list.length}</strong> anggota.<br><strong>Tidak Hadir / Off (${nonHadir.length} orang):</strong><br>` +
-          nonHadir.map(m => `• <strong>${escapeHtml(m.nama)}</strong> (${escapeHtml(m.id)}) — <strong>${escapeHtml(m.status)}</strong>`).join('<br>'));
+        return reply(`<div class="ai-table-summary">Rekap absensi hari ini: <strong>${hadir} hadir</strong> dan <strong>${nonHadir.length} tidak hadir / off</strong> dari total ${list.length} anggota:</div>` +
+          aiBuildTable_(['No', 'Nama Anggota', 'OPS ID', 'Role', 'Status'], nonHadir.map((m, idx) => [
+            idx + 1, `<strong>${escapeHtml(m.nama)}</strong>`, escapeHtml(m.id), escapeHtml(m.kategori || '-'), `<strong>${escapeHtml(m.status || '-')}</strong>`
+          ])));
       }
 
       // 9. Pending Line Haul & Rute Kritis
@@ -4516,11 +4587,10 @@
       if (norm.includes('terdekat') || norm.includes('berangkat') || norm.includes('keberangkatan') || norm.includes('jadwal')) {
         const nextList = (schMasterData || []).filter(i => i.isTodayActive && i.totalMenit >= nowMins && i.totalMenit !== 9999).sort((a, b) => a.totalMenit - b.totalMenit);
         if (!nextList.length) return reply('Tidak ada jadwal keberangkatan yang tersisa untuk hari ini.');
-        return reply(`<strong>${Math.min(5, nextList.length)} Jadwal Keberangkatan Terdekat:</strong><br>` +
-          nextList.slice(0, 5).map(t => {
-            const diff = t.totalMenit - nowMins;
-            return `• <strong>${escapeHtml(t.etdOrigin)} WIB</strong> (${diff} mnt lagi) — <strong>${escapeHtml(t.route)}</strong> | Slot ${escapeHtml(t.slot || '-')} | COT ${escapeHtml(t.cot || '-')} | ${escapeHtml(t.status || '-')}`;
-          }).join('<br>'));
+        return reply(`<div class="ai-table-summary">Berikut <strong>${Math.min(5, nextList.length)} jadwal keberangkatan terdekat</strong> hari ini:</div>` +
+          aiBuildTable_(['ETD', 'Sisa', 'Rute', 'Slot', 'Status'], nextList.slice(0, 5).map(t => [
+            `<strong>${escapeHtml(t.etdOrigin)} WIB</strong>`, `${t.totalMenit - nowMins} mnt`, `<strong>${escapeHtml(t.route)}</strong>`, escapeHtml(t.slot || '-'), escapeHtml(t.status || '-')
+          ])));
       }
 
       // 11. Pencarian Rute Spesifik (natural atau "cari rute ...")
@@ -4919,7 +4989,7 @@
       $('sidebarAppSub').textContent = appSettings.appSubtitle;
       $('footerAppName').textContent = 'Outbound Team B';
       if ($('btnSetGeminiKey')) $('btnSetGeminiKey').textContent = s.hasGeminiKey ? 'API Key AI: Aktif (Ubah)' : 'Atur API Key AI';
-      const CLIENT_APP_VERSION = 'v3.7.1 (2026-12-08)'; if ($('appVersionBadge')) $('appVersionBadge').textContent = CLIENT_APP_VERSION; if ($('loginVersionBadge')) $('loginVersionBadge').textContent = CLIENT_APP_VERSION;
+      const CLIENT_APP_VERSION = 'v3.8.0 (2026-12-08)'; if ($('appVersionBadge')) $('appVersionBadge').textContent = CLIENT_APP_VERSION; if ($('loginVersionBadge')) $('loginVersionBadge').textContent = CLIENT_APP_VERSION;
       renderLogoSlot($('sidebarBrandMark'), appSettings.appLogo, appSettings.appName);
       renderLogoSlot($('loginBrandMark'), appSettings.appLogo, appSettings.appName);
       resetAdminFormFromState();

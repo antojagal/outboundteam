@@ -9,7 +9,7 @@
  * ============================================================================
  */
 
-const APP_VERSION = 'v3.7.1 (2026-12-08)';
+const APP_VERSION = 'v3.8.0 (2026-12-08)';
 
 const DEFAULT_PROPS = {
 
@@ -2464,4 +2464,10 @@ function askAiOutbound(pesanUser, riwayat, isPic, actorOpsId, actorName) {
   } catch (e) {
     return { success: false, fallbackLocal: false, apiError: 'Server AI Error: ' + e.message };
   }
+}
+
+function otorisasiAksesAI() {
+  const res = UrlFetchApp.fetch('https://generativelanguage.googleapis.com/', { muteHttpExceptions: true });
+  Logger.log('Otorisasi UrlFetchApp berhasil. HTTP Status: ' + res.getResponseCode());
+  return 'Izin UrlFetchApp aktif (HTTP ' + res.getResponseCode() + ')';
 }
