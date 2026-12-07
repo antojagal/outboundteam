@@ -9,7 +9,7 @@
  * ============================================================================
  */
 
-const APP_VERSION = 'v3.2.0 (2026-12-07)';
+const APP_VERSION = 'v3.3.0 (2026-12-07)';
 
 const DEFAULT_PROPS = {
 
@@ -195,6 +195,7 @@ function getAppSettings_() {
     adminName: props.getProperty('ADMIN_NAME') || DEFAULT_PROPS.ADMIN_NAME,
     appLogo: props.getProperty('APP_LOGO') || '',
     appVersion: APP_VERSION,
+    hasGeminiKey: Boolean((props.getProperty('GEMINI_API_KEY') || '').trim()),
     opsConfig: {
       maxBreakMins: parseInt(props.getProperty('MAX_BREAK_MINS') || DEFAULT_PROPS.MAX_BREAK_MINS, 10) || 75,
       warnBreakMins: parseInt(props.getProperty('WARN_BREAK_MINS') || DEFAULT_PROPS.WARN_BREAK_MINS, 10) || 60,
@@ -2382,7 +2383,12 @@ function askAiOutbound(pesanUser, riwayat, isPic, actorOpsId, actorName) {
   try {
     const props = PropertiesService.getScriptProperties();
     const apiKey = String(props.getProperty('GEMINI_API_KEY') || '').trim();
-    if (!apiKey) return { success: false, fallbackLocal: true };
+    if (!apiKey) {
+      if (String(pesanUser || '').toLowerCase().includes('koneksi')) {
+        return { success: false, fallbackLocal: false, apiError: 'GEMINI_API_KEY belum tersimpan di ScriptProperties Apps Script (buka Pengaturan Admin -> Atur API Key AI, lalu pastikan Kode.gs sudah di-Deploy Versi Baru).' };
+      }
+      return { success: false, fallbackLocal: true };
+    }
 
     const abs = getAbsensiDashboardData();
     const sch = getScheduleDashboardData();
