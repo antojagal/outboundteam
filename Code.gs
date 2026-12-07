@@ -2430,7 +2430,8 @@ function askAiOutbound(pesanUser, riwayat, isPic, actorOpsId, actorName) {
     }
     contents.push({ role: 'user', parts: [{ text: String(pesanUser || '') }] });
 
-    const models = ['gemini-2.5-flash', 'gemini-flash-lite-latest'];
+    const models = ['gemini-2.5-flash', 'gemini-2.0-flash', 'gemini-flash-lite-latest'];
+    let lastErr = '';
     for (let i = 0; i < models.length; i++) {
       const url = 'https://generativelanguage.googleapis.com/v1beta/models/' + models[i] + ':generateContent?key=' + encodeURIComponent(apiKey);
       const res = UrlFetchApp.fetch(url, {
@@ -2438,11 +2439,15 @@ function askAiOutbound(pesanUser, riwayat, isPic, actorOpsId, actorName) {
         payload: JSON.stringify({ contents: contents, systemInstruction: { parts: [{ text: sysText }] }, generationConfig: { temperature: 0 } })
       });
       const json = JSON.parse(res.getContentText());
+      if (json && json.error) {
+        lastErr = json.error.message || ('HTTP ' + res.getResponseCode());
+        continue;
+      }
       const replyText = json && json.candidates && json.candidates[0] && json.candidates[0].content && json.candidates[0].content.parts
         ? json.candidates[0].content.parts.map(p => p.text || '').join('\n').trim() : '';
-      if (replyText) return { success: true, reply: replyText };
+      if (replyText) return { success: true, reply: replyText, model: models[i] };
     }
-    return { success: false, fallbackLocal: true };
+    return { success: false, fallbackLocal: false, apiError: lastErr || 'Model Gemini tidak merespons.' };
   } catch (e) {
     return { success: false, fallbackLocal: true, message: e.message };
   }
