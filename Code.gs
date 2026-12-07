@@ -9,7 +9,7 @@
  * ============================================================================
  */
 
-const APP_VERSION = 'v3.0.0 (2026-12-07)';
+const APP_VERSION = 'v3.2.0 (2026-12-07)';
 
 const DEFAULT_PROPS = {
 
@@ -2433,7 +2433,11 @@ function askAiOutbound(pesanUser, riwayat, isPic, actorOpsId, actorName) {
     const models = ['gemini-2.5-flash', 'gemini-2.0-flash', 'gemini-flash-lite-latest'];
     let lastErr = '';
     for (let i = 0; i < models.length; i++) {
-      const url = 'https://generativelanguage.googleapis.com/v1beta/models/' + models[i] + ':generateContent?key=' + encodeURIComponent(apiKey);
+      const isVertexKey = apiKey.indexOf('AQ.') === 0;
+      const baseHost = isVertexKey
+        ? 'https://aiplatform.googleapis.com/v1/publishers/google/models/'
+        : 'https://generativelanguage.googleapis.com/v1beta/models/';
+      const url = baseHost + models[i] + ':generateContent?key=' + encodeURIComponent(apiKey);
       const res = UrlFetchApp.fetch(url, {
         method: 'post', contentType: 'application/json', muteHttpExceptions: true,
         payload: JSON.stringify({ contents: contents, systemInstruction: { parts: [{ text: sysText }] }, generationConfig: { temperature: 0 } })
