@@ -9,7 +9,7 @@
  * ============================================================================
  */
 
-const APP_VERSION = 'v3.3.0 (2026-12-07)';
+const APP_VERSION = 'v3.5.0 (2026-12-07)';
 
 const DEFAULT_PROPS = {
 
@@ -2405,9 +2405,12 @@ function askAiOutbound(pesanUser, riwayat, isPic, actorOpsId, actorName) {
       totalAdo: (r.packed || 0) + (r.inFacility || 0), slot: r.slot, etd: r.etdOrigin, actionPlan: r.actionPlan
     })) : [];
 
-    const schList = (sch && sch.outbound) ? sch.outbound.slice(0, 60).map(s => ({
+    const rawSchArr = (sch && sch.outbound && Array.isArray(sch.outbound.data))
+      ? sch.outbound.data
+      : (Array.isArray(sch && sch.outbound) ? sch.outbound : []);
+    const schList = rawSchArr.slice(0, 60).map(s => ({
       route: s.route, slot: s.slot, etd: s.etdOrigin, cot: s.cot, status: s.status
-    })) : [];
+    }));
 
     const gateList = (gates || []).filter(g => (g.routes && g.routes.length) || (g.owners && g.owners.length));
 
@@ -2459,6 +2462,6 @@ function askAiOutbound(pesanUser, riwayat, isPic, actorOpsId, actorName) {
     }
     return { success: false, fallbackLocal: false, apiError: lastErr || 'Model Gemini tidak merespons.' };
   } catch (e) {
-    return { success: false, fallbackLocal: true, message: e.message };
+    return { success: false, fallbackLocal: false, apiError: 'Server AI Error: ' + e.message };
   }
 }
