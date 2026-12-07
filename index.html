@@ -1605,6 +1605,32 @@
     }
     .sb-utility-card .nav-item { white-space: nowrap !important; font-size: 10.5px !important; height: 30px !important; }
 
+  
+    /* ===== V3.3.0: FULL-WIDTH TABLE + KPI/DARK SUMMARY TOP GRID + HARMONI WARNA SLATE-GOLD ===== */
+    .kpi-summary-split {
+      display: grid; grid-template-columns: minmax(0, 1fr) 290px; gap: 16px; align-items: stretch; margin-bottom: 20px;
+    }
+    .kpi-summary-split .kpi-grid { margin-bottom: 0 !important; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)) !important; }
+    .kpi-summary-split .dash-dark-summary { position: static !important; height: 100%; justify-content: space-between; }
+    @media (max-width: 1120px) {
+      .kpi-summary-split { grid-template-columns: 1fr; }
+    }
+
+    /* Harmoni Badge ke Slate-Teal & Gold */
+    .badge-hadir, .badge-cuti, .period-pill {
+      background: rgba(58, 80, 79, 0.10) !important;
+      color: var(--text-primary) !important;
+      border-color: rgba(58, 80, 79, 0.22) !important;
+    }
+    .badge-sage {
+      background: rgba(201, 150, 54, 0.14) !important;
+      color: var(--accent-text) !important;
+      border-color: rgba(201, 150, 54, 0.30) !important;
+    }
+    .btn-quick-start, .btn-quick-end {
+      background: var(--accent) !important; color: #fff !important; border-radius: 999px !important;
+    }
+
   </style>
 </head>
 <body>
@@ -1706,7 +1732,7 @@
           Akses penuh tersedia untuk role <strong>PIC</strong>.<br>Role Operator &amp; Regular memiliki akses menu operasional.
         </div>
         <div style="text-align:center; font-size:11px; color:var(--text-muted); border-top:1px solid var(--border); padding-top:10px;">
-          &copy; 2026 Outbound Team B. All rights reserved. &bull; <span id="loginVersionBadge">v3.2.0 (2026-12-07)</span>
+          &copy; 2026 Outbound Team B. All rights reserved. &bull; <span id="loginVersionBadge">v3.3.0 (2026-12-07)</span>
         </div>
       </div>
 
@@ -1928,7 +1954,8 @@
             </div>
           </section>
 
-          <section class="kpi-grid">
+          <div class="kpi-summary-split">
+            <section class="kpi-grid">
             <div class="kpi-card" onclick="showStatDetail('total')">
               <div>
                 <div class="kpi-top"><span class="kpi-label">Total Anggota Tim</span><span class="kpi-chip badge-hadir">Shift Aktif</span></div>
@@ -1948,9 +1975,26 @@
             <div class="kpi-card" onclick="showStatDetail('kembali')"><div class="kpi-top"><span class="kpi-label">Sudah Kembali</span><span class="kpi-chip badge-hadir">Selesai</span></div><div class="kpi-num" style="color:var(--hadir-text);" id="statMasuk">0</div></div>
             <div class="kpi-card" onclick="showStatDetail('overtime')"><div class="kpi-top"><span class="kpi-label">Overtime (<span id="statYearLabel">2026</span>)</span><span class="kpi-chip badge-cuti">Jadwal OT</span></div><div class="kpi-num" id="statTotalOT">0 Hari</div></div>
           </section>
+            <aside class="dash-dark-summary" id="dashDarkSummaryCard">
+            <div>
+              <div style="font-size:10.5px; color:var(--sb-muted); font-weight:700; letter-spacing:0.05em;">RINGKASAN LIVE</div>
+              <div style="font-size:18px; font-weight:800; margin-top:2px;">MEDAN DC &rarr; OUTBOUND</div>
+            </div>
+            <div class="dds-box">
+              <div><div class="dds-val" id="ddsHadirCount">-</div><div class="dds-lbl">Hadir</div></div>
+              <div><div class="dds-val" id="ddsBreakCount">-</div><div class="dds-lbl">Sedang Break</div></div>
+              <div><div class="dds-val" id="ddsTotalAdo">-</div><div class="dds-lbl">Total ADO</div></div>
+              <div><div class="dds-val" id="ddsCritRoutes">-</div><div class="dds-lbl">Rute Kritis</div></div>
+            </div>
+            <div>
+              <div style="font-size:10.5px; color:var(--sb-muted); font-weight:700;">KEBERANGKATAN TERDEKAT</div>
+              <div style="font-size:13.5px; font-weight:800; margin-top:3px;" id="ddsNextEtdTitle">Memuat jadwal...</div>
+              <div style="font-size:11px; color:var(--sb-muted); margin-top:2px;" id="ddsNextEtdSub">-</div>
+            </div>
+          </aside>
+          </div>
 
-          <div class="dash-split-grid">
-          <section class="panel" style="margin-bottom:0;">
+          <section class="panel">
             <div class="panel-head">
               <div class="segment-group" role="tablist">
                 <button type="button" class="segment-btn active" onclick="setFilter('ALL', this)">Semua</button>
@@ -1993,24 +2037,6 @@
               </table>
             </div>
           </section>
-          <aside class="dash-dark-summary" id="dashDarkSummaryCard">
-            <div>
-              <div style="font-size:10.5px; color:var(--sb-muted); font-weight:700; letter-spacing:0.05em;">RINGKASAN LIVE</div>
-              <div style="font-size:18px; font-weight:800; margin-top:2px;">MEDAN DC &rarr; OUTBOUND</div>
-            </div>
-            <div class="dds-box">
-              <div><div class="dds-val" id="ddsHadirCount">-</div><div class="dds-lbl">Hadir</div></div>
-              <div><div class="dds-val" id="ddsBreakCount">-</div><div class="dds-lbl">Sedang Break</div></div>
-              <div><div class="dds-val" id="ddsTotalAdo">-</div><div class="dds-lbl">Total ADO</div></div>
-              <div><div class="dds-val" id="ddsCritRoutes">-</div><div class="dds-lbl">Rute Kritis</div></div>
-            </div>
-            <div>
-              <div style="font-size:10.5px; color:var(--sb-muted); font-weight:700;">KEBERANGKATAN TERDEKAT</div>
-              <div style="font-size:13.5px; font-weight:800; margin-top:3px;" id="ddsNextEtdTitle">Memuat jadwal...</div>
-              <div style="font-size:11px; color:var(--sb-muted); margin-top:2px;" id="ddsNextEtdSub">-</div>
-            </div>
-          </aside>
-        </div>
         </div>
 
         <!-- VIEW 2: SCHEDULE OUTBOUND (WEB APP 2) -->
@@ -2430,7 +2456,7 @@
                   </div>
                   <div style="display:flex; justify-content:flex-end; gap:8px;">
                     <button type="button" class="btn btn-ghost" onclick="resetAdminOpsDefaults()">Reset Standar</button>
-                    <button type="button" class="btn btn-ghost" onclick="promptSetGeminiKey()">Atur API Key AI</button>
+                    <button type="button" class="btn btn-ghost" id="btnSetGeminiKey" onclick="promptSetGeminiKey()">Atur API Key AI</button>
                     <button type="button" class="btn btn-primary" id="btnSaveOpsConfig" onclick="saveAdminOpsConfigForm()">Simpan Parameter</button>
                   </div>
                 </div>
@@ -2565,7 +2591,7 @@
         </div>
 
         <footer class="app-footer-main" style="text-align:center; padding-top:10px; margin-top:auto; font-size:12px; color:var(--text-muted);">
-          &copy; <span id="currentYearFooter">2026</span> <span id="footerAppName">Outbound Team B</span>. All rights reserved. &bull; <span id="appVersionBadge" style="font-weight:700; color:var(--accent-text);">v3.2.0 (2026-12-07)</span>
+          &copy; <span id="currentYearFooter">2026</span> <span id="footerAppName">Outbound Team B</span>. All rights reserved. &bull; <span id="appVersionBadge" style="font-weight:700; color:var(--accent-text);">v3.3.0 (2026-12-07)</span>
         </footer>
       </main>
     </div>
@@ -4584,6 +4610,7 @@
       $('sidebarAppName').textContent = appSettings.appName;
       $('sidebarAppSub').textContent = appSettings.appSubtitle;
       $('footerAppName').textContent = 'Outbound Team B';
+      if ($('btnSetGeminiKey')) $('btnSetGeminiKey').textContent = s.hasGeminiKey ? 'API Key AI: Aktif (Ubah)' : 'Atur API Key AI';
       if (s.appVersion) { if ($('appVersionBadge')) $('appVersionBadge').textContent = s.appVersion; if ($('loginVersionBadge')) $('loginVersionBadge').textContent = s.appVersion; }
       renderLogoSlot($('sidebarBrandMark'), appSettings.appLogo, appSettings.appName);
       renderLogoSlot($('loginBrandMark'), appSettings.appLogo, appSettings.appName);
