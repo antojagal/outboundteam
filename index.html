@@ -1818,6 +1818,103 @@
       .header-controls { width: 100% !important; justify-content: space-between !important; flex-wrap: wrap !important; }
     }
 
+
+    /* ===== V3.7.0: SEAMLESS SIDEBAR + SMOOTH SCROLL + HP CAPSULE FIX + HP TICKET CARDS ===== */
+    @media (min-width: 769px) {
+      #sidebarNavList .sb-group-items { padding-left: 0 !important; }
+      #sidebarNavList .nav-item:not(.active) {
+        background: transparent !important;
+        box-shadow: none !important;
+      }
+      #sidebarNavList .nav-item:not(.active):hover {
+        background: rgba(255, 255, 255, 0.08) !important;
+      }
+      #sidebarNavList .nav-item.active {
+        margin-right: -1px !important;
+        padding-right: 17px !important;
+      }
+      #sidebarNavList .nav-item.active::before,
+      #sidebarNavList .nav-item.active::after {
+        right: -1px !important;
+      }
+    }
+
+    /* Hilangkan double-scroll (satu layer scroll halus di PC & HP) */
+    .panel { overflow: visible !important; }
+    .panel .table-scroll {
+      max-height: none !important;
+      overflow-y: visible !important;
+      overflow-x: auto !important;
+      -webkit-overflow-scrolling: touch !important;
+      border-radius: 0 0 22px 22px;
+    }
+
+    /* Perbaikan Kapsul Header & Kartu Tiket khusus HP */
+    @media (max-width: 768px) {
+      .workspace-body { padding: 12px 12px calc(92px + env(safe-area-inset-bottom)) !important; }
+      .workspace-header.top-capsule-header {
+        margin: 10px 12px 0 !important; padding: 12px !important; border-radius: 20px !important;
+      }
+      .cap-row-1, .cap-row-2 {
+        flex-direction: column !important; align-items: stretch !important; gap: 8px !important;
+      }
+      .cap-pair-pill { min-width: 0 !important; width: 100% !important; font-size: 11px !important; padding: 4px 10px !important; }
+      .clock-pill { align-self: flex-start !important; }
+      .title-wrap, .page-title, .page-subtitle {
+        white-space: normal !important; overflow: visible !important; text-overflow: unset !important; word-break: break-word !important;
+      }
+      .header-controls {
+        width: 100% !important; display: flex !important; flex-wrap: wrap !important; gap: 6px !important; justify-content: flex-start !important;
+      }
+      .header-controls .btn, .header-controls .cap-cta-gold {
+        flex: 1 1 auto !important; justify-content: center !important; height: 34px !important; font-size: 11px !important; padding: 0 10px !important;
+      }
+
+      /* Ubah tabel Monitoring Istirahat menjadi Kartu Potongan Tiket di HP (persis preview) */
+      #section-dashboard .panel .table-scroll { overflow-x: visible !important; background: transparent !important; }
+      #section-dashboard .tbl-sticky-name { display: block !important; width: 100% !important; }
+      #section-dashboard .tbl-sticky-name thead { display: none !important; }
+      #section-dashboard .tbl-sticky-name tbody {
+        display: flex !important; flex-direction: column !important; width: 100% !important;
+      }
+      #section-dashboard .tbl-sticky-name tbody tr {
+        display: grid !important; grid-template-columns: 1fr 1fr 1fr !important;
+        gap: 8px 6px !important; padding: 14px 16px !important;
+        background: var(--bg-card) !important; position: relative !important;
+        border-bottom: 1.5px dashed var(--border) !important;
+      }
+      #section-dashboard .tbl-sticky-name tbody tr:first-child { border-radius: 20px 20px 0 0 !important; }
+      #section-dashboard .tbl-sticky-name tbody tr:last-child { border-radius: 0 0 20px 20px !important; border-bottom: none !important; }
+      #section-dashboard .tbl-sticky-name tbody tr:only-child { border-radius: 20px !important; border-bottom: none !important; }
+      #section-dashboard .tbl-sticky-name tbody tr:not(:last-child)::before,
+      #section-dashboard .tbl-sticky-name tbody tr:not(:last-child)::after {
+        content: ""; position: absolute; bottom: -8px; width: 16px; height: 16px;
+        border-radius: 50%; background: var(--bg-app); z-index: 4;
+      }
+      #section-dashboard .tbl-sticky-name tbody tr:not(:last-child)::before { left: -8px; }
+      #section-dashboard .tbl-sticky-name tbody tr:not(:last-child)::after { right: -8px; }
+
+      #section-dashboard .tbl-sticky-name tbody td {
+        border: none !important; padding: 0 !important; background: transparent !important;
+        background-image: none !important; position: static !important; left: auto !important;
+      }
+      #section-dashboard .tbl-sticky-name tbody td:nth-child(1),
+      #section-dashboard .tbl-sticky-name tbody td:nth-child(2),
+      #section-dashboard .tbl-sticky-name tbody td:nth-child(6) { display: none !important; }
+      #section-dashboard .tbl-sticky-name tbody td:nth-child(3) { grid-column: 1 / 3; grid-row: 1; text-align: left !important; }
+      #section-dashboard .tbl-sticky-name tbody td:nth-child(8) { grid-column: 3; grid-row: 1; justify-self: end; align-self: center; text-align: right !important; }
+      #section-dashboard .tbl-sticky-name tbody td:nth-child(4) { grid-column: 1; grid-row: 2; text-align: left !important; font-size: 12px; font-weight: 700; }
+      #section-dashboard .tbl-sticky-name tbody td:nth-child(4)::before { content: "OUT"; display: block; font-size: 9px; font-weight: 800; color: var(--text-muted); }
+      #section-dashboard .tbl-sticky-name tbody td:nth-child(7) { grid-column: 2; grid-row: 2; text-align: center !important; align-self: center; }
+      #section-dashboard .tbl-sticky-name tbody td:nth-child(5) { grid-column: 3; grid-row: 2; text-align: right !important; font-size: 12px; font-weight: 700; }
+      #section-dashboard .tbl-sticky-name tbody td:nth-child(5)::before { content: "IN"; display: block; font-size: 9px; font-weight: 800; color: var(--text-muted); }
+
+      /* Empty message fallback row spanning all 3 columns */
+      #section-dashboard .tbl-sticky-name tbody td[colspan] {
+        display: block !important; grid-column: 1 / -1 !important; text-align: center !important; padding: 16px 8px !important;
+      }
+    }
+
   </style>
 </head>
 <body>
@@ -1919,7 +2016,7 @@
           Akses penuh tersedia untuk role <strong>PIC</strong>.<br>Role Operator &amp; Regular memiliki akses menu operasional.
         </div>
         <div style="text-align:center; font-size:11px; color:var(--text-muted); border-top:1px solid var(--border); padding-top:10px;">
-          &copy; 2026 Outbound Team B. All rights reserved. &bull; <span id="loginVersionBadge">v3.6.0 (2026-12-08)</span>
+          &copy; 2026 Outbound Team B. All rights reserved. &bull; <span id="loginVersionBadge">v3.7.0 (2026-12-08)</span>
         </div>
       </div>
 
@@ -2771,7 +2868,7 @@
         </div>
 
         <footer class="app-footer-main" style="text-align:center; padding-top:10px; margin-top:auto; font-size:12px; color:var(--text-muted);">
-          &copy; <span id="currentYearFooter">2026</span> <span id="footerAppName">Outbound Team B</span>. All rights reserved. &bull; <span id="appVersionBadge" style="font-weight:700; color:var(--accent-text);">v3.6.0 (2026-12-08)</span>
+          &copy; <span id="currentYearFooter">2026</span> <span id="footerAppName">Outbound Team B</span>. All rights reserved. &bull; <span id="appVersionBadge" style="font-weight:700; color:var(--accent-text);">v3.7.0 (2026-12-08)</span>
         </footer>
       </main>
     </div>
@@ -3312,7 +3409,7 @@
     const todayIso = () => getJakartaNowObj().iso;
 
     // Tempel URL Web App (/exec) dari Google Apps Script Anda di sini jika di-host di GitHub Pages:
-    const GAS_WEBAPP_URL = 'https://script.google.com/macros/s/AKfycbzT9yGxQCSWJQ2gGTM4xtnVySQOEZAfwY6UPU2vj-GpjkkoaCuTBYL2Trcyt94xQyvTXg/exec';
+    const GAS_WEBAPP_URL = '';
 
     function runGas(fn, args, onOk, onErr, btn, loadTxt, idleTxt) {
       if (btn) setBtnLoading(btn, true, loadTxt);
