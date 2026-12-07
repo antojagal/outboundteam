@@ -9,7 +9,7 @@
  * ============================================================================
  */
 
-const APP_VERSION = 'v2.5.0 (2026-12-06)';
+const APP_VERSION = 'v3.0.0 (2026-12-07)';
 
 const DEFAULT_PROPS = {
 
@@ -1085,6 +1085,7 @@ function cekJadwalOtomatisHarian() {
   if (resetWindow) {
     const props = PropertiesService.getScriptProperties();
     if (props.getProperty('LAST_SHIFT_RESET_TAG') !== resetWindow) {
+      try { autoBackupEndShiftToDrive_(resetWindow); } catch (bErr) {}
       resetShiftData_();
       props.setProperty('LAST_SHIFT_RESET_TAG', resetWindow);
     }
@@ -1331,7 +1332,7 @@ function getOutboundData() {
 
 function getGateStagingData() {
   const cache = CacheService.getScriptCache();
-  const cacheKey = "gate_staging_cache_v3";
+  const cacheKey = "gate_staging_cache_v4";
   const cachedData = cache.get(cacheKey);
   if (cachedData) {
     try { return JSON.parse(cachedData); } catch (e) {}
@@ -1346,8 +1347,28 @@ function getGateStagingData() {
                   ss.getSheets().find(s => s.getName().toLowerCase().includes("staging"));
     if (!sheet) return [];
 
-    const data = sheet.getDataRange().getDisplayValues();
+    const rangeAll = sheet.getDataRange();
+    const data = rangeAll.getDisplayValues();
     if (data.length <= 1) return [];
+
+    // Isi otomatis seluruh sel yang di-merge (baik kolom GATE maupun LOADER/PIC)
+    try {
+      const merged = rangeAll.getMergedRanges();
+      merged.forEach(mr => {
+        const r1 = mr.getRow() - 1;
+        const r2 = mr.getLastRow() - 1;
+        const c1 = mr.getColumn() - 1;
+        const c2 = mr.getLastColumn() - 1;
+        const topVal = (data[r1] && data[r1][c1] !== undefined) ? data[r1][c1] : '';
+        if (topVal !== '') {
+          for (let rr = r1; rr <= r2; rr++) {
+            for (let cc = c1; cc <= c2; cc++) {
+              if (data[rr]) data[rr][cc] = topVal;
+            }
+          }
+        }
+      });
+    } catch (mergeErr) {}
 
     let headerRowIdx = 0;
     for (let r = 0; r < Math.min(5, data.length); r++) {
@@ -1502,7 +1523,7 @@ function simpanDataKeSheet(rows) {
 
     const cache = CacheService.getScriptCache();
     cache.remove("outbound_data_cache_v5");
-    cache.remove("gate_staging_cache_v3");
+    cache.remove("gate_staging_cache_v4");
 
     return { success: true };
   } catch (error) {
@@ -2061,7 +2082,7 @@ function doPost(e) {
         recordTime, undoTime, editTimeRecord, recordAbsensi, recordAbsensiBulk, recordTimeBulk,
         simpanDataKeSheet, saveActionPlan, saveRawDataToSheet,
         saveAdminOpsConfig, saveAdminBroadcast, saveAdminPermissions,
-        verifySpreadsheetStructure, exportAdminBackupJson, getAuditLogs
+        verifySpreadsheetStructure, exportAdminBackupJson, importAdminBackupJson, saveGeminiApiKey, askAiOutbound, getAuditLogs
       };
       const fnTarget = webRpcMap[payload.fn];
       if (typeof fnTarget !== "function") {
@@ -2254,20 +2275,175 @@ function verifySpreadsheetStructure() {
   }
 }
 
+function buildFullBackupPayload_() {
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  const sheet = getMasterSheet_();
+  const members = sheet && sheet.getLastRow() > 1 ? sheet.getDataRange().getValues() : [];
+  const shFoto = ss.getSheetByName('Data Foto Anggota');
+  const fotos = shFoto && shFoto.getLastRow() > 1 ? shFoto.getDataRange().getValues() : [];
+  const shAbsen = ss.getSheetByName('Data Absensi');
+  let absensi = [];
+  if (shAbsen && shAbsen.getLastRow() > 1) {
+    const startR = Math.max(1, shAbsen.getLastRow() - 600);
+    absensi = shAbsen.getRange(startR, 1, shAbsen.getLastRow() - startR + 1, shAbsen.getLastColumn()).getValues();
+    if (startR > 1) {
+      absensi.unshift(shAbsen.getRange(1, 1, 1, shAbsen.getLastColumn()).getValues()[0]);
+    }
+  }
+  return {
+    exportedAt: Utilities.formatDate(new Date(), 'Asia/Jakarta', 'yyyy-MM-dd HH:mm:ss'),
+    appVersion: APP_VERSION,
+    settings: getAppSettings_(),
+    memberCount: Math.max(0, members.length - 1),
+    members: members,
+    fotos: fotos,
+    absensi: absensi
+  };
+}
+
 function exportAdminBackupJson() {
   try {
-    const ss = SpreadsheetApp.getActiveSpreadsheet();
-    const sheet = getMasterSheet_();
-    const members = sheet && sheet.getLastRow() > 1 ? sheet.getDataRange().getValues() : [];
-    const backup = {
-      exportedAt: Utilities.formatDate(new Date(), 'Asia/Jakarta', 'yyyy-MM-dd HH:mm:ss'),
-      settings: getAppSettings_(),
-      memberCount: Math.max(0, members.length - 1),
-      members: members
-    };
+    const backup = buildFullBackupPayload_();
     appendAuditLog_('ADMIN', 'Admin', 'Sistem', 'Export backup JSON (' + backup.memberCount + ' anggota)');
     return { success: true, json: JSON.stringify(backup, null, 2) };
   } catch (e) {
     return { success: false, message: 'Gagal export backup: ' + e.message };
+  }
+}
+
+function importAdminBackupJson(jsonStr, actorOpsId, actorName) {
+  try {
+    const parsed = JSON.parse(String(jsonStr || '{}'));
+    if (!parsed || !Array.isArray(parsed.members) || parsed.members.length < 2) {
+      return { success: false, message: 'Format file backup JSON tidak valid atau data anggota kosong.' };
+    }
+    const ss = SpreadsheetApp.getActiveSpreadsheet();
+    const sheet = getMasterSheet_();
+    sheet.clearContents();
+    sheet.getRange(1, 1, parsed.members.length, parsed.members[0].length).setValues(parsed.members);
+
+    if (Array.isArray(parsed.fotos) && parsed.fotos.length > 1) {
+      const shFoto = getSheetByNameOrCreate_('Data Foto Anggota', ['OPS ID', 'Foto Base64']);
+      shFoto.clearContents();
+      shFoto.getRange(1, 1, parsed.fotos.length, parsed.fotos[0].length).setValues(parsed.fotos);
+    }
+
+    if (parsed.settings && parsed.settings.opsConfig) {
+      const oc = parsed.settings.opsConfig;
+      const props = PropertiesService.getScriptProperties();
+      if (oc.maxBreakMins) props.setProperty('MAX_BREAK_MINS', String(oc.maxBreakMins));
+      if (oc.warnBreakMins) props.setProperty('WARN_BREAK_MINS', String(oc.warnBreakMins));
+      if (oc.critAdoLimit) props.setProperty('CRIT_ADO_LIMIT', String(oc.critAdoLimit));
+      if (oc.etdWarnMins) props.setProperty('ETD_WARN_MINS', String(oc.etdWarnMins));
+      if (oc.syncIntervalMins) props.setProperty('SYNC_INTERVAL_MINS', String(oc.syncIntervalMins));
+    }
+
+    appendAuditLog_(actorOpsId || 'ADMIN', actorName || 'Admin', 'Sistem', 'Import & pulihkan backup JSON (' + (parsed.members.length - 1) + ' anggota)');
+    return { success: true, message: 'Berhasil memulihkan ' + (parsed.members.length - 1) + ' data anggota & konfigurasi.' };
+  } catch (e) {
+    return { success: false, message: 'Gagal import backup: ' + e.message };
+  }
+}
+
+function autoBackupEndShiftToDrive_(tag) {
+  const folderName = 'Backup_Outbound_Team_B';
+  const folders = DriveApp.getFoldersByName(folderName);
+  const folder = folders.hasNext() ? folders.next() : DriveApp.createFolder(folderName);
+  const backup = buildFullBackupPayload_();
+  const fileName = 'AutoBackup_' + String(tag || Utilities.formatDate(new Date(), 'Asia/Jakarta', 'yyyy-MM-dd_HHmm')) + '.json';
+  folder.createFile(fileName, JSON.stringify(backup), MimeType.PLAIN_TEXT);
+
+  // Simpan maksimal 15 file backup terbaru agar Drive tetap rapi
+  const files = [];
+  const it = folder.getFiles();
+  while (it.hasNext()) {
+    const f = it.next();
+    files.push({ file: f, ts: f.getDateCreated().getTime() });
+  }
+  files.sort((a, b) => b.ts - a.ts);
+  files.slice(15).forEach(item => { try { item.file.setTrashed(true); } catch (e) {} });
+  appendAuditLog_('SYSTEM', 'Auto-Backup', 'Sistem', 'Cadangan otomatis End Shift: ' + fileName);
+}
+
+function saveGeminiApiKey(payload) {
+  try {
+    const props = PropertiesService.getScriptProperties();
+    const key = String((payload && payload.apiKey) || '').trim();
+    if (key) props.setProperty('GEMINI_API_KEY', key);
+    else props.deleteProperty('GEMINI_API_KEY');
+    appendAuditLog_((payload && payload.actorOpsId) || 'ADMIN', (payload && payload.actorName) || 'Admin', 'AI Outbound', key ? 'GEMINI_API_KEY diperbarui' : 'GEMINI_API_KEY dihapus');
+    return { success: true, message: key ? 'API Key Gemini tersimpan aman di ScriptProperties.' : 'API Key Gemini dihapus (mode lokal aktif).' };
+  } catch (e) {
+    return { success: false, message: e.message };
+  }
+}
+
+function askAiOutbound(pesanUser, riwayat, isPic, actorOpsId, actorName) {
+  try {
+    const props = PropertiesService.getScriptProperties();
+    const apiKey = String(props.getProperty('GEMINI_API_KEY') || '').trim();
+    if (!apiKey) return { success: false, fallbackLocal: true };
+
+    const abs = getAbsensiDashboardData();
+    const sch = getScheduleDashboardData();
+    const mon = getMonitoringDashboardData();
+    const gates = getGateStagingData();
+
+    const members = (abs && abs.data) ? abs.data.map(m => ({
+      id: m.id, nama: m.nama, role: m.kategori, status: m.status,
+      jamKeluar: m.jamKeluar, jamMasuk: m.jamMasuk, durasi: m.durasi
+    })) : [];
+
+    const monRoutes = (mon && mon.aggregatedData) ? mon.aggregatedData.map(r => ({
+      route: r.route, packed: r.packed, toPack: r.toPack, inFacility: r.inFacility,
+      totalAdo: (r.packed || 0) + (r.inFacility || 0), slot: r.slot, etd: r.etdOrigin, actionPlan: r.actionPlan
+    })) : [];
+
+    const schList = (sch && sch.outbound) ? sch.outbound.slice(0, 60).map(s => ({
+      route: s.route, slot: s.slot, etd: s.etdOrigin, cot: s.cot, status: s.status
+    })) : [];
+
+    const gateList = (gates || []).filter(g => (g.routes && g.routes.length) || (g.owners && g.owners.length));
+
+    const waktuWib = Utilities.formatDate(new Date(), 'Asia/Jakarta', "EEEE, dd MMMM yyyy HH:mm 'WIB'");
+    const sysText = [
+      "Anda adalah AI Outbound untuk Dasboard Outbound Team B (Medan DC).",
+      "Waktu sekarang: " + waktuWib + ". Shift aktif: " + ((abs && abs.shiftInfo && abs.shiftInfo.name) || '-') + ".",
+      "Pengguna saat ini: " + (actorName || '-') + " (" + (actorOpsId || '-') + "), Role PIC: " + (isPic ? 'YA' : 'TIDAK') + ".",
+      "ATURAN: Jawab langsung, akurat, ringkas dalam Bahasa Indonesia dengan angka persis dari data JSON berikut. Jika ada daftar/perbandingan, gunakan tabel Markdown valid (| Kolom | ... | dengan baris | --- |). Jangan pernah mengarang nama atau angka.",
+      "DATA AKTUAL:",
+      JSON.stringify({
+        ringkasanTim: { total: members.length, hadir: members.filter(m => m.status === 'Hadir').length },
+        anggota: members,
+        pendingTotals: mon ? mon.totals : {},
+        rutePending: monRoutes.slice(0, 45),
+        jadwalTerdekat: schList,
+        gates: gateList
+      })
+    ].join("\n");
+
+    const contents = [];
+    if (Array.isArray(riwayat)) {
+      riwayat.slice(-4).forEach(h => {
+        if (h && h.teks) contents.push({ role: h.pengirim === 'user' ? 'user' : 'model', parts: [{ text: String(h.teks).slice(0, 1200) }] });
+      });
+    }
+    contents.push({ role: 'user', parts: [{ text: String(pesanUser || '') }] });
+
+    const models = ['gemini-2.5-flash', 'gemini-flash-lite-latest'];
+    for (let i = 0; i < models.length; i++) {
+      const url = 'https://generativelanguage.googleapis.com/v1beta/models/' + models[i] + ':generateContent?key=' + encodeURIComponent(apiKey);
+      const res = UrlFetchApp.fetch(url, {
+        method: 'post', contentType: 'application/json', muteHttpExceptions: true,
+        payload: JSON.stringify({ contents: contents, systemInstruction: { parts: [{ text: sysText }] }, generationConfig: { temperature: 0 } })
+      });
+      const json = JSON.parse(res.getContentText());
+      const replyText = json && json.candidates && json.candidates[0] && json.candidates[0].content && json.candidates[0].content.parts
+        ? json.candidates[0].content.parts.map(p => p.text || '').join('\n').trim() : '';
+      if (replyText) return { success: true, reply: replyText };
+    }
+    return { success: false, fallbackLocal: true };
+  } catch (e) {
+    return { success: false, fallbackLocal: true, message: e.message };
   }
 }
