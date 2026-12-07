@@ -1602,6 +1602,7 @@
       }
       .sb-group-btn { padding: 5px 12px 2px !important; font-size: 10px !important; }
       .sb-cta-wrap, .sb-utility-card, .sb-team-stack-box, .shift-box { margin-right: 14px !important; }
+      .sb-cta-wrap { margin-bottom: 14px !important; }
     }
     .sb-utility-card .nav-item { white-space: nowrap !important; font-size: 10.5px !important; height: 30px !important; }
 
@@ -1728,6 +1729,95 @@
       transition: transform 0.32s var(--ios-spring), opacity 0.24s ease !important;
     }
 
+
+    /* ===== V3.6.0: FULL TICKET-STYLE REDESIGN + 2-ROW CAPSULE + NO DARK SUMMARY CARD + iOS SPRING ===== */
+    html, body { max-width: 100% !important; overflow-x: hidden !important; }
+    .kpi-summary-split { display: block !important; grid-template-columns: 1fr !important; margin-bottom: 18px !important; }
+    .kpi-summary-split .kpi-grid { grid-template-columns: repeat(auto-fit, minmax(165px, 1fr)) !important; }
+
+    /* 2-Row Top Capsule Header */
+    .workspace-header.top-capsule-header {
+      flex-direction: column !important; align-items: stretch !important; gap: 10px !important;
+      background: var(--bg-card) !important; border-radius: 22px !important;
+      padding: 14px 18px !important; border: 1px solid var(--border) !important;
+      box-shadow: 0 10px 28px rgba(34, 51, 50, 0.06) !important;
+      animation: iosRowIn 0.42s var(--ios-spring) both;
+    }
+    .cap-row-1, .cap-row-2 {
+      display: flex !important; flex-wrap: wrap !important; align-items: center !important; justify-content: space-between !important; gap: 10px !important;
+    }
+    .cap-pair-pill {
+      flex: 1; min-width: 240px; display: flex; align-items: center; justify-content: space-between;
+      background: var(--bg-subtle); border-radius: 999px; padding: 4px 14px; height: 38px;
+      font-size: 11.5px; font-weight: 800; color: var(--text-primary); gap: 8px;
+    }
+    .cap-swap-btn {
+      width: 28px; height: 28px; border-radius: 50%; border: none; background: var(--sb-bg); color: #fff;
+      display: inline-flex; align-items: center; justify-content: center; font-size: 13px; cursor: pointer; flex-shrink: 0;
+      transition: transform 0.3s var(--ios-spring);
+    }
+    .cap-swap-btn:hover { transform: rotate(180deg); }
+    .cap-cta-gold {
+      border: none !important; background: var(--accent) !important; color: #fff !important;
+      height: 36px !important; padding: 0 18px !important; border-radius: 999px !important;
+      font-size: 11.5px !important; font-weight: 800 !important; letter-spacing: 0.03em !important;
+      display: inline-flex !important; align-items: center !important; gap: 6px !important;
+      box-shadow: 0 6px 14px rgba(201, 150, 54, 0.28) !important;
+      transition: transform 0.22s var(--ios-spring), background 0.2s !important;
+    }
+    .cap-cta-gold:hover { background: var(--accent-hover, #b58328) !important; transform: translateY(-1px); }
+    .cap-cta-gold:active { transform: scale(0.94) !important; }
+
+    /* Perforated Ticket-Style Rows (Semi-circular Notches + Dashed Dividers) */
+    .panel {
+      border-radius: 22px !important;
+      box-shadow: 0 10px 26px rgba(34, 51, 50, 0.065) !important;
+      overflow: hidden !important;
+    }
+    .panel .table-scroll { background: var(--bg-card); }
+    .panel table { border-collapse: separate !important; border-spacing: 0 !important; width: 100%; }
+    .panel table tbody tr {
+      background: var(--bg-card);
+      transition: background-color 0.18s ease, transform 0.22s var(--ios-spring) !important;
+    }
+    .panel table tbody tr td {
+      border-bottom: 1.5px dashed var(--border) !important;
+      padding-top: 13px !important; padding-bottom: 13px !important;
+    }
+    .panel table tbody tr:last-child td { border-bottom: none !important; }
+    .panel table tbody tr:not(:last-child) td:first-child {
+      background-image: radial-gradient(circle at 0 100%, var(--bg-app) 8px, transparent 8.5px);
+      background-repeat: no-repeat;
+    }
+    .panel table tbody tr:not(:first-child) td:first-child {
+      background-image: radial-gradient(circle at 0 0, var(--bg-app) 8px, transparent 8.5px);
+      background-repeat: no-repeat;
+    }
+    .panel table tbody tr:not(:last-child):not(:first-child) td:first-child {
+      background-image:
+        radial-gradient(circle at 0 0, var(--bg-app) 8px, transparent 8.5px),
+        radial-gradient(circle at 0 100%, var(--bg-app) 8px, transparent 8.5px);
+    }
+    .panel table tbody tr:not(:last-child) td:last-child {
+      background-image: radial-gradient(circle at 100% 100%, var(--bg-app) 8px, transparent 8.5px);
+      background-repeat: no-repeat;
+    }
+    .panel table tbody tr:not(:first-child) td:last-child {
+      background-image: radial-gradient(circle at 100% 0, var(--bg-app) 8px, transparent 8.5px);
+      background-repeat: no-repeat;
+    }
+    .panel table tbody tr:not(:last-child):not(:first-child) td:last-child {
+      background-image:
+        radial-gradient(circle at 100% 0, var(--bg-app) 8px, transparent 8.5px),
+        radial-gradient(circle at 100% 100%, var(--bg-app) 8px, transparent 8.5px);
+    }
+
+    @media (max-width: 768px) {
+      .workspace-header.top-capsule-header { margin: 10px 10px 0 !important; padding: 12px !important; }
+      .cap-pair-pill { min-width: 0 !important; width: 100% !important; font-size: 11px !important; }
+      .header-controls { width: 100% !important; justify-content: space-between !important; flex-wrap: wrap !important; }
+    }
+
   </style>
 </head>
 <body>
@@ -1829,7 +1919,7 @@
           Akses penuh tersedia untuk role <strong>PIC</strong>.<br>Role Operator &amp; Regular memiliki akses menu operasional.
         </div>
         <div style="text-align:center; font-size:11px; color:var(--text-muted); border-top:1px solid var(--border); padding-top:10px;">
-          &copy; 2026 Outbound Team B. All rights reserved. &bull; <span id="loginVersionBadge">v3.5.0 (2026-12-07)</span>
+          &copy; 2026 Outbound Team B. All rights reserved. &bull; <span id="loginVersionBadge">v3.6.0 (2026-12-08)</span>
         </div>
       </div>
 
@@ -1864,10 +1954,7 @@
 
       <div class="sidebar-body">
 
-        <div class="sb-cta-wrap"><button type="button" class="btn-cta" id="btnSidebarCtaAbsensi" onclick="openAbsensiModal()">
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>
-          <span class="btn-cta-text">Input Absensi</span>
-        </button>
+
 
         <nav class="nav-list" id="sidebarNavList">
           <button type="button" class="nav-item active" id="nav-dashboard" data-keywords="istirahat absensi monitoring beranda" onclick="switchView('dashboard')">
@@ -1978,29 +2065,42 @@
     </aside>
 
     <div class="main-area">
-      <header class="workspace-header">
-        <div class="header-left">
-          <button type="button" class="mobile-menu-btn" onclick="openMobileSidebar()" aria-label="Buka Menu">
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="3" y1="12" x2="21" y2="12"></line><line x1="3" y1="6" x2="21" y2="6"></line><line x1="3" y1="18" x2="21" y2="18"></line></svg>
-          </button>
-          <div class="title-wrap">
-            <h1 class="page-title" id="headerTitle">Monitoring Istirahat &amp; Absensi</h1>
-            <p class="page-subtitle" id="headerSubtitle">Kontrol durasi istirahat (maks. 75 menit) dan kehadiran shift Outbound Team B</p>
+      <header class="workspace-header top-capsule-header">
+        <div class="cap-row-1">
+          <div class="cap-pair-pill">
+            <span>MEDAN DC</span>
+            <button type="button" class="cap-swap-btn" onclick="manualRefreshAll()" title="Sinkronkan Data">&#8644;</button>
+            <span>OUTBOUND TEAM B</span>
           </div>
-        </div>
-        <div class="header-controls">
           <div class="clock-pill">
             <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="var(--accent)" stroke-width="2.2"><circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 16 14"></polyline></svg>
             <span id="liveClock">00:00:00</span>
           </div>
-          <button type="button" class="btn btn-ghost" id="btnCopyShiftReport" onclick="copyShiftReportToClipboard()" title="Salin Laporan Shift ke WhatsApp / SeaTalk">
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2"></rect><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path></svg>
-            <span>Salin Laporan</span>
-          </button>
-          <button type="button" class="btn btn-sage" id="btnAutoRefresh" onclick="manualRefreshAll()">
-            <svg id="syncIcon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polyline points="23 4 23 10 17 10"></polyline><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"></path></svg>
-            <span>Sync (<span id="countdownText" class="num-tab">05:00</span>)</span>
-          </button>
+        </div>
+        <div class="cap-row-2">
+          <div class="header-left">
+            <button type="button" class="mobile-menu-btn" onclick="openMobileSidebar()" aria-label="Buka Menu">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="3" y1="12" x2="21" y2="12"></line><line x1="3" y1="6" x2="21" y2="6"></line><line x1="3" y1="18" x2="21" y2="18"></line></svg>
+            </button>
+            <div class="title-wrap">
+              <h1 class="page-title" id="headerTitle">Monitoring Istirahat &amp; Absensi</h1>
+              <p class="page-subtitle" id="headerSubtitle">Kontrol durasi istirahat (maks. 75 menit) dan kehadiran shift Outbound Team B</p>
+            </div>
+          </div>
+          <div class="header-controls">
+            <button type="button" class="btn btn-ghost" id="btnCopyShiftReport" onclick="copyShiftReportToClipboard()" title="Salin Laporan Shift ke WhatsApp / SeaTalk">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2"></rect><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path></svg>
+              <span>Salin Laporan</span>
+            </button>
+            <button type="button" class="btn btn-sage" id="btnAutoRefresh" onclick="manualRefreshAll()">
+              <svg id="syncIcon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polyline points="23 4 23 10 17 10"></polyline><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"></path></svg>
+              <span>Sync (<span id="countdownText" class="num-tab">05:00</span>)</span>
+            </button>
+            <button type="button" class="cap-cta-gold" id="btnSidebarCtaAbsensi" onclick="openAbsensiModal()">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>
+              <span class="btn-cta-text">Input Absensi</span>
+            </button>
+          </div>
         </div>
       </header>
 
@@ -2072,31 +2172,6 @@
             <div class="kpi-card" onclick="showStatDetail('kembali')"><div class="kpi-top"><span class="kpi-label">Sudah Kembali</span><span class="kpi-chip badge-hadir">Selesai</span></div><div class="kpi-num" style="color:var(--hadir-text);" id="statMasuk">0</div></div>
             <div class="kpi-card" onclick="showStatDetail('overtime')"><div class="kpi-top"><span class="kpi-label">Overtime (<span id="statYearLabel">2026</span>)</span><span class="kpi-chip badge-cuti">Jadwal OT</span></div><div class="kpi-num" id="statTotalOT">0 Hari</div></div>
           </section>
-            <aside class="dash-dark-summary" id="dashDarkSummaryCard">
-            <div>
-              <div style="font-size:10.5px; color:var(--sb-muted); font-weight:700; letter-spacing:0.05em;">RINGKASAN LIVE</div>
-              <div style="font-size:18px; font-weight:800; margin-top:2px;">MEDAN DC &rarr; OUTBOUND</div>
-            </div>
-            <div style="background:rgba(0,0,0,0.16); border-radius:14px; padding:10px; text-align:center;">
-              <svg width="210" height="58" viewBox="0 0 210 58" fill="none">
-                <path d="M22 44 Q 105 4 188 38" stroke="#c99636" stroke-width="2" stroke-dasharray="4 4"/>
-                <circle cx="22" cy="44" r="4.5" fill="#c99636"/>
-                <circle cx="188" cy="38" r="4.5" fill="#c99636"/>
-                <text x="105" y="53" fill="#b7cbca" font-size="9" font-weight="700" text-anchor="middle">Jalur Line Haul Aktif</text>
-              </svg>
-            </div>
-            <div class="dds-box">
-              <div><div class="dds-val" id="ddsHadirCount">-</div><div class="dds-lbl">Hadir</div></div>
-              <div><div class="dds-val" id="ddsBreakCount">-</div><div class="dds-lbl">Sedang Break</div></div>
-              <div><div class="dds-val" id="ddsTotalAdo">-</div><div class="dds-lbl">Total ADO</div></div>
-              <div><div class="dds-val" id="ddsCritRoutes">-</div><div class="dds-lbl">Rute Kritis</div></div>
-            </div>
-            <div>
-              <div style="font-size:10.5px; color:var(--sb-muted); font-weight:700;">KEBERANGKATAN TERDEKAT</div>
-              <div style="font-size:13.5px; font-weight:800; margin-top:3px;" id="ddsNextEtdTitle">Memuat jadwal...</div>
-              <div style="font-size:11px; color:var(--sb-muted); margin-top:2px;" id="ddsNextEtdSub">-</div>
-            </div>
-          </aside>
           </div>
 
           <section class="panel">
@@ -2696,7 +2771,7 @@
         </div>
 
         <footer class="app-footer-main" style="text-align:center; padding-top:10px; margin-top:auto; font-size:12px; color:var(--text-muted);">
-          &copy; <span id="currentYearFooter">2026</span> <span id="footerAppName">Outbound Team B</span>. All rights reserved. &bull; <span id="appVersionBadge" style="font-weight:700; color:var(--accent-text);">v3.5.0 (2026-12-07)</span>
+          &copy; <span id="currentYearFooter">2026</span> <span id="footerAppName">Outbound Team B</span>. All rights reserved. &bull; <span id="appVersionBadge" style="font-weight:700; color:var(--accent-text);">v3.6.0 (2026-12-08)</span>
         </footer>
       </main>
     </div>
@@ -3237,7 +3312,7 @@
     const todayIso = () => getJakartaNowObj().iso;
 
     // Tempel URL Web App (/exec) dari Google Apps Script Anda di sini jika di-host di GitHub Pages:
-    const GAS_WEBAPP_URL = 'https://script.google.com/macros/s/AKfycbzT9yGxQCSWJQ2gGTM4xtnVySQOEZAfwY6UPU2vj-GpjkkoaCuTBYL2Trcyt94xQyvTXg/exec';
+    const GAS_WEBAPP_URL = '';
 
     function runGas(fn, args, onOk, onErr, btn, loadTxt, idleTxt) {
       if (btn) setBtnLoading(btn, true, loadTxt);
