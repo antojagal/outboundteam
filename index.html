@@ -1435,6 +1435,54 @@
     .ai-act-wa { background: rgba(16, 185, 129, 0.14); color: #047857; border-color: rgba(16, 185, 129, 0.35); }
     [data-theme="dark"] .ai-act-wa { color: #34d399; }
 
+  
+    /* ===== LAYOUT PENUH REFERENSI SLATE-TEAL & GOLD ===== */
+    .sb-top-profile {
+      display: flex; flex-direction: column; align-items: center; text-align: center;
+      padding: 14px 12px 12px; gap: 6px; border-bottom: 1px solid var(--sb-border); margin-bottom: 4px;
+    }
+    .sb-top-ring {
+      width: 58px; height: 58px; border-radius: 50%; padding: 3px;
+      background: conic-gradient(var(--accent) 0deg 260deg, rgba(255,255,255,0.2) 260deg 360deg);
+      display: flex; align-items: center; justify-content: center;
+    }
+    .sb-top-avatar {
+      width: 100%; height: 100%; border-radius: 50%; background: var(--sb-surface);
+      color: #fff; font-weight: 800; font-size: 16px; display: flex; align-items: center; justify-content: center;
+      overflow: hidden; border: 2px solid var(--sb-bg);
+    }
+    .sb-top-avatar img { width: 100%; height: 100%; object-fit: cover; }
+    .sb-team-stack-box {
+      padding: 10px 12px; border-radius: 14px; background: rgba(0,0,0,0.14);
+      border: 1px solid var(--sb-border); display: flex; flex-direction: column; gap: 7px;
+    }
+    .sb-team-stack { display: flex; align-items: center; }
+    .sb-av-dot {
+      width: 26px; height: 26px; border-radius: 50%; border: 2px solid var(--sb-bg);
+      background: #52706e; color: #fff; font-size: 9.5px; font-weight: 800;
+      display: flex; align-items: center; justify-content: center; margin-left: -6px; overflow: hidden;
+    }
+    .sb-av-dot:first-child { margin-left: 0; }
+    .sb-av-dot.gold { background: var(--accent); color: #fff; }
+    .sb-av-dot img { width: 100%; height: 100%; object-fit: cover; }
+
+    .dash-split-grid { display: grid; grid-template-columns: minmax(0, 1fr) 278px; gap: 18px; align-items: start; }
+    .dash-dark-summary {
+      background: var(--sb-bg); color: #eef5f5; border-radius: 22px; padding: 18px;
+      box-shadow: 0 14px 30px rgba(34, 51, 50, 0.16); display: flex; flex-direction: column; gap: 14px;
+      position: sticky; top: 16px;
+    }
+    .dds-box {
+      background: rgba(0,0,0,0.18); border-radius: 16px; padding: 12px;
+      display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px;
+    }
+    .dds-val { font-size: 18px; font-weight: 800; color: var(--accent); font-variant-numeric: tabular-nums; }
+    .dds-lbl { font-size: 10.5px; color: var(--sb-muted); }
+    @media (max-width: 1120px) {
+      .dash-split-grid { grid-template-columns: 1fr; }
+      .dash-dark-summary { position: static; }
+    }
+
   </style>
 </head>
 <body>
@@ -1554,6 +1602,11 @@
 
   <div class="app-shell">
     <aside class="sidebar" id="sidebar">
+      <div class="sb-top-profile" id="sbTopProfile" style="display:none;">
+        <div class="sb-top-ring"><div class="sb-top-avatar" id="sbTopAvatar">OTB</div></div>
+        <div style="font-size:13px; font-weight:800; color:#fff;" id="sbTopName">-</div>
+        <div style="font-size:11px; color:var(--sb-muted);" id="sbTopRole">-</div>
+      </div>
       <div class="sidebar-header">
         <div class="brand">
           <div class="brand-mark" id="sidebarBrandMark">OTB</div>
@@ -1659,6 +1712,10 @@
           </div>
         </div>
 
+        <div class="sb-team-stack-box" id="sbTeamStackBox" style="display:none;">
+          <div style="font-size:10.5px; font-weight:700; color:var(--accent); letter-spacing:0.05em;">TIM HADIR SHIFT INI</div>
+          <div class="sb-team-stack" id="sbTeamStackAvatars"></div>
+        </div>
         <div class="shift-box" title="Status Shift Aktif & Sinkronisasi Otomatis">
           <div class="shift-row">
             <span class="status-dot"></span>
@@ -1770,7 +1827,8 @@
             <div class="kpi-card" onclick="showStatDetail('overtime')"><div class="kpi-top"><span class="kpi-label">Overtime (<span id="statYearLabel">2026</span>)</span><span class="kpi-chip badge-cuti">Jadwal OT</span></div><div class="kpi-num" id="statTotalOT">0 Hari</div></div>
           </section>
 
-          <section class="panel">
+          <div class="dash-split-grid">
+          <section class="panel" style="margin-bottom:0;">
             <div class="panel-head">
               <div class="segment-group" role="tablist">
                 <button type="button" class="segment-btn active" onclick="setFilter('ALL', this)">Semua</button>
@@ -1813,6 +1871,24 @@
               </table>
             </div>
           </section>
+          <aside class="dash-dark-summary" id="dashDarkSummaryCard">
+            <div>
+              <div style="font-size:10.5px; color:var(--sb-muted); font-weight:700; letter-spacing:0.05em;">RINGKASAN LIVE</div>
+              <div style="font-size:18px; font-weight:800; margin-top:2px;">MEDAN DC &rarr; OUTBOUND</div>
+            </div>
+            <div class="dds-box">
+              <div><div class="dds-val" id="ddsHadirCount">-</div><div class="dds-lbl">Hadir</div></div>
+              <div><div class="dds-val" id="ddsBreakCount">-</div><div class="dds-lbl">Sedang Break</div></div>
+              <div><div class="dds-val" id="ddsTotalAdo">-</div><div class="dds-lbl">Total ADO</div></div>
+              <div><div class="dds-val" id="ddsCritRoutes">-</div><div class="dds-lbl">Rute Kritis</div></div>
+            </div>
+            <div>
+              <div style="font-size:10.5px; color:var(--sb-muted); font-weight:700;">KEBERANGKATAN TERDEKAT</div>
+              <div style="font-size:13.5px; font-weight:800; margin-top:3px;" id="ddsNextEtdTitle">Memuat jadwal...</div>
+              <div style="font-size:11px; color:var(--sb-muted); margin-top:2px;" id="ddsNextEtdSub">-</div>
+            </div>
+          </aside>
+        </div>
         </div>
 
         <!-- VIEW 2: SCHEDULE OUTBOUND (WEB APP 2) -->
@@ -4414,8 +4490,10 @@
       if (kioskBar) kioskBar.style.display = fullAccess ? 'flex' : 'none';
       if ($('schBtnPasteData')) $('schBtnPasteData').style.display = fullAccess ? 'inline-flex' : 'none';
       if ($('monBtnPasteRaw')) $('monBtnPasteRaw').style.display = fullAccess ? 'inline-flex' : 'none';
+      updateSlateGoldSummaryUI_();
       if (typeof renderTable === 'function' && globalData && globalData.length) renderTable();
       if (typeof monFilterTable === 'function' && monAggregatedData && monAggregatedData.length) monFilterTable();
+      updateSlateGoldSummaryUI_();
     }
 
     function switchAdminTab(tabId, btn) {
@@ -7336,6 +7414,8 @@
                 <button type="button" class="ai-act-mini ai-act-wa" onclick="sendAiBubbleToWa(this)">Kirim WA</button>
               </div>`;
             aiChatHistory.push({ pengirim: 'user', teks: q }, { pengirim: 'bot', teks: res.reply });
+          } else if (res && res.apiError) {
+            lastBubble.innerHTML = '<strong>Koneksi Gemini bermasalah:</strong> ' + escapeHtml(res.apiError);
           } else {
             lastBubble.innerHTML = 'Maaf, pertanyaan belum dikenali secara lokal. (Isi <strong>API Key AI</strong> di Pengaturan Admin untuk mengaktifkan mode Gemini penuh, atau ketik <strong>"bantuan"</strong>.)';
           }
@@ -7405,6 +7485,59 @@
         }
       };
     })();
+
+  
+    function updateSlateGoldSummaryUI_() {
+      if (currentUserSession) {
+        if ($('sbTopProfile')) $('sbTopProfile').style.display = 'flex';
+        if ($('sbTopName')) $('sbTopName').textContent = currentUserSession.nama || currentUserSession.id;
+        if ($('sbTopRole')) $('sbTopRole').textContent = `${currentUserSession.id} • ${currentUserSession.role}`;
+        if ($('sbTopAvatar')) {
+          $('sbTopAvatar').innerHTML = currentUserSession.foto
+            ? `<img src="${currentUserSession.foto}" alt="">`
+            : escapeHtml(getInitials(currentUserSession.nama || currentUserSession.id));
+        }
+      } else {
+        if ($('sbTopProfile')) $('sbTopProfile').style.display = 'none';
+      }
+
+      const list = globalData || [];
+      const hadir = list.filter(m => String(m.status || '').toLowerCase() === 'hadir');
+      const brk = list.filter(m => m.jamKeluar && !m.jamMasuk);
+      if ($('ddsHadirCount')) $('ddsHadirCount').textContent = hadir.length;
+      if ($('ddsBreakCount')) $('ddsBreakCount').textContent = brk.length;
+
+      if ($('sbTeamStackBox') && $('sbTeamStackAvatars')) {
+        if (hadir.length) {
+          $('sbTeamStackBox').style.display = 'flex';
+          const top4 = hadir.slice(0, 4).map(m => `<div class="sb-av-dot" title="${escapeHtml(m.nama)}">${m.foto ? `<img src="${m.foto}" alt="">` : escapeHtml(getInitials(m.nama))}</div>`).join('');
+          const rem = hadir.length > 4 ? `<div class="sb-av-dot gold">+${hadir.length - 4}</div>` : '';
+          $('sbTeamStackAvatars').innerHTML = top4 + rem;
+        }
+      }
+
+      const critLim = Number(appSettings?.opsConfig?.critAdoLimit) || 6500;
+      let totAdo = 0, critCnt = 0;
+      (monAggregatedData || []).forEach(r => {
+        const a = (r.packed || 0) + (r.inFacility || 0);
+        totAdo += a;
+        if (a > critLim) critCnt++;
+      });
+      if ($('ddsTotalAdo')) $('ddsTotalAdo').textContent = totAdo ? totAdo.toLocaleString('id-ID') : '-';
+      if ($('ddsCritRoutes')) $('ddsCritRoutes').textContent = critCnt + ' Rute';
+
+      const nowMins = new Date().getHours() * 60 + new Date().getMinutes();
+      const nextDeps = (schMasterData || []).filter(i => i.isTodayActive && i.totalMenit >= nowMins && i.totalMenit !== 9999).sort((a, b) => a.totalMenit - b.totalMenit);
+      if ($('ddsNextEtdTitle') && $('ddsNextEtdSub')) {
+        if (nextDeps.length) {
+          $('ddsNextEtdTitle').textContent = `${nextDeps[0].etdOrigin} WIB • ${nextDeps[0].route}`;
+          $('ddsNextEtdSub').textContent = `Slot ${nextDeps[0].slot || '-'} • ${nextDeps[0].totalMenit - nowMins} menit lagi`;
+        } else {
+          $('ddsNextEtdTitle').textContent = 'Tidak ada ETD tersisa';
+          $('ddsNextEtdSub').textContent = 'Seluruh jadwal hari ini selesai';
+        }
+      }
+    }
 
   </script>
 </body>
