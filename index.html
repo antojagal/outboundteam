@@ -2006,6 +2006,23 @@
     .ai-table tr:last-child td { border-bottom: none; }
     .ai-table-summary { margin-bottom: 6px; font-weight: 500; line-height: 1.5; }
 
+
+    /* ===== V4.0.0: REKAP OUTGOING MEDAN DC + SPREADSHEET BUJAS + RINGKASAN KODE ===== */
+    .rtt-filter-grid { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px; }
+    .rtt-fbox label { display: block; font-size: 10px; font-weight: 700; color: var(--text-muted); margin-bottom: 3px; text-transform: uppercase; }
+    .rtt-fbox input, .rtt-fbox select {
+      width: 100%; height: 34px; border-radius: 999px; border: 1px solid var(--border);
+      background: var(--bg-subtle); color: var(--text-primary); padding: 0 12px; font: 600 11.5px inherit; outline: none;
+    }
+    .rtt-kpi-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin: 14px 0; }
+    .rtt-charts-grid { display: grid; grid-template-columns: 1.5fr 1fr; gap: 14px; margin-bottom: 14px; }
+    .bujas-embed-frame { width: 100%; height: 560px; border: 1px solid var(--border); border-radius: 16px; background: #fff; }
+    @media (max-width: 960px) {
+      .rtt-filter-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .rtt-kpi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .rtt-charts-grid { grid-template-columns: 1fr; }
+    }
+
   </style>
 </head>
 <body>
@@ -2107,7 +2124,7 @@
           Akses penuh tersedia untuk role <strong>PIC</strong>.<br>Role Operator &amp; Regular memiliki akses menu operasional.
         </div>
         <div style="text-align:center; font-size:11px; color:var(--text-muted); border-top:1px solid var(--border); padding-top:10px;">
-          &copy; 2026 Outbound Team B. All rights reserved. &bull; <span id="loginVersionBadge">v3.8.0 (2026-12-08)</span>
+          &copy; 2026 Outbound Team B. All rights reserved. &bull; <span id="loginVersionBadge">v4.0.0 (2026-12-08)</span>
         </div>
       </div>
 
@@ -2167,6 +2184,14 @@
               <button type="button" class="nav-item" id="nav-gate" data-keywords="gate outbound staging pintu pic" onclick="closeMobileSidebar(); schOpenAllGatesModal();">
                 <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path><polyline points="9 22 9 12 15 12 15 22"></polyline></svg>
                 <span class="nav-label">Gate Outbound</span>
+              </button>
+              <button type="button" class="nav-item" id="nav-rtt" data-keywords="rekap outgoing medan dc rtt parcel to issue" onclick="switchView('rtt')">
+                <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M3 3v18h18"></path><path d="M18 17V9"></path><path d="M13 17V5"></path><path d="M8 17v-3"></path></svg>
+                <span class="nav-label">Rekap Outgoing Medan DC</span>
+              </button>
+              <button type="button" class="nav-item" id="nav-bujas" data-keywords="spreadsheet bujas sheet pic" onclick="switchView('bujas')">
+                <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><rect x="3" y="3" width="18" height="18" rx="2"></rect><line x1="3" y1="9" x2="21" y2="9"></line><line x1="9" y1="21" x2="9" y2="9"></line></svg>
+                <span class="nav-label">Spreadsheet Bujas</span>
               </button>
             </div>
           </div>
@@ -2896,6 +2921,10 @@
                     </div>
                     <label class="otb-switch"><input type="checkbox" id="permOpLeaderboardInput"><span class="otb-slider"></span></label>
                   </div>
+                  <div class="perm-row" style="display:flex;justify-content:space-between;align-items:center;padding:8px 0;border-top:1px dashed var(--border);">
+                    <div><strong>Rekap Outgoing Medan DC</strong><div style="font-size:11.5px;color:var(--text-muted);">Izinkan Operator &amp; Regular melihat menu Rekap Outgoing</div></div>
+                    <label class="otb-switch"><input type="checkbox" id="permOpRttInput" checked><span class="otb-slider"></span></label>
+                  </div>
                   <div style="display:flex; justify-content:flex-end;">
                     <button type="button" class="btn btn-primary" id="btnSavePerms" onclick="saveAdminPermissionsForm()">Simpan Hak Akses</button>
                   </div>
@@ -2958,6 +2987,114 @@
           </div>
         </div>
 
+        <!-- VIEW 10: REKAP OUTGOING MEDAN DC (RTT) -->
+        <div id="section-rtt" style="display:none;">
+          <section class="panel" style="padding:14px 16px; margin-bottom:14px;">
+            <div style="display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:10px; margin-bottom:10px;">
+              <div class="segment-group" id="rttSheetPills">
+                <button type="button" class="segment-btn active" onclick="setRttSheetFilter(\'\', this)" >Semua Bulan</button>
+              </div>
+              <div style="display:flex; gap:8px; flex-wrap:wrap;">
+                <button type="button" class="btn btn-primary btn-xs" onclick="exportRttFilteredCsv()">Export Detail CSV</button>
+                <button type="button" class="btn btn-sage btn-xs" onclick="loadRttData(true)">Refresh RTT</button>
+              </div>
+            </div>
+            <div class="rtt-filter-grid">
+              <div class="rtt-fbox"><label>Dari Tanggal</label><input type="date" id="rttStartDate" onchange="applyRttFilters()"></div>
+              <div class="rtt-fbox"><label>Sampai Tanggal</label><input type="date" id="rttEndDate" onchange="applyRttFilters()"></div>
+              <div class="rtt-fbox"><label>Destinasi Hub</label><select id="rttDestFilter" onchange="applyRttFilters()"><option value="">Semua Destinasi</option></select></div>
+              <div class="rtt-fbox"><label>Slot</label><select id="rttSlotFilter" onchange="applyRttFilters()"><option value="">Semua Slot</option></select></div>
+              <div class="rtt-fbox"><label>Status Issue</label><select id="rttIssueFilter" onchange="applyRttFilters()"><option value="">Semua Status</option><option value="ISSUE">Ada Issue</option><option value="NO_ISSUE">Lancar (No Issue)</option></select></div>
+            </div>
+          </section>
+
+          <div class="rtt-kpi-grid">
+            <div class="kpi-card"><div class="kpi-top"><span class="kpi-label">Total Shipment / Trips</span></div><div class="kpi-num" id="rttKpiTrips">0</div></div>
+            <div class="kpi-card"><div class="kpi-top"><span class="kpi-label">Total Parcels</span></div><div class="kpi-num" style="color:var(--hadir-text);" id="rttKpiParcels">0</div></div>
+            <div class="kpi-card"><div class="kpi-top"><span class="kpi-label">Total Transfer Orders (TO)</span></div><div class="kpi-num" id="rttKpiTo">0</div></div>
+            <div class="kpi-card"><div class="kpi-top"><span class="kpi-label">Total Kendala / Issue</span></div><div class="kpi-num" style="color:var(--sakit-text);" id="rttKpiIssues">0</div></div>
+          </div>
+
+          <div class="rtt-charts-grid">
+            <section class="panel">
+              <div class="panel-head"><div class="panel-title-wrap"><h2 class="panel-title">Trend Distribution Parcels per Slot</h2></div></div>
+              <div style="padding:14px;"><canvas id="rttSlotCanvas" width="520" height="170" style="width:100%; height:170px;"></canvas></div>
+            </section>
+            <section class="panel">
+              <div class="panel-head"><div class="panel-title-wrap"><h2 class="panel-title">Rasio Operational Issues</h2></div></div>
+              <div style="padding:14px; display:flex; align-items:center; justify-content:center;"><canvas id="rttIssueCanvas" width="260" height="170" style="max-width:260px; height:170px;"></canvas></div>
+            </section>
+          </div>
+
+          <section class="panel" id="rttSummaryPanel" style="margin-bottom:14px;">
+            <div class="panel-head">
+              <div class="panel-title-wrap"><h2 class="panel-title">Rata-rata Pencapaian per Destinasi (Harian)</h2></div>
+              <div style="display:flex; gap:6px; flex-wrap:wrap;">
+                <button type="button" class="btn btn-ghost btn-xs" onclick="copyElementAsPng_('rttSummaryPanel', 'Rata-rata Rekap Outgoing')">Salin Gambar Tabel</button>
+                <button type="button" class="btn btn-ghost btn-xs" onclick="printRttPdf()">Cetak PDF A4</button>
+                <button type="button" class="btn btn-sage btn-xs" onclick="exportRttSummaryCsv()">Export Rata-rata</button>
+              </div>
+            </div>
+            <div class="table-scroll">
+              <table class="data-table">
+                <thead><tr><th>Destinasi Hub</th><th style="text-align:center;">Hari Aktif</th><th style="text-align:center;">Total Trip</th><th style="text-align:right;">Rata-rata TO / Hari</th><th style="text-align:right;">Rata-rata Parcels / Hari</th><th style="text-align:right;">Rata-rata Parcels / Trip</th></tr></thead>
+                <tbody id="rttSummaryBody"><tr><td colspan="6" class="empty-msg">Membuka Rekap Outgoing Medan DC...</td></tr></tbody>
+              </table>
+            </div>
+          </section>
+
+          <section class="panel">
+            <div class="panel-head">
+              <div class="panel-title-wrap"><h2 class="panel-title">Detail Transaksi per Pencapaian</h2><span class="period-pill" id="rttRowCount">0 Records</span></div>
+            </div>
+            <div class="table-scroll">
+              <table class="data-table">
+                <thead><tr><th>Tanggal</th><th>Destinasi Hub</th><th style="text-align:center;">Slot</th><th>LT Number</th><th style="text-align:right;">Qty TO</th><th style="text-align:right;">Qty Parcels</th><th>ETD</th><th style="text-align:center;">GH / Status</th><th>Operational Issue</th></tr></thead>
+                <tbody id="rttDetailBody"><tr><td colspan="9" class="empty-msg">Memuat detail transaksi...</td></tr></tbody>
+              </table>
+            </div>
+          </section>
+        </div>
+
+        <!-- VIEW 11: SPREADSHEET BUJAS (KHUSUS PIC) -->
+        <div id="section-bujas" style="display:none;">
+          <section class="panel" style="padding:14px 16px; margin-bottom:14px;">
+            <div style="display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:10px; margin-bottom:10px;">
+              <div class="segment-group" id="bujasSheetTabs"><button type="button" class="segment-btn active">Memuat sheet...</button></div>
+              <div style="display:flex; gap:8px; flex-wrap:wrap;">
+                <a class="btn btn-primary btn-xs" href="https://docs.google.com/spreadsheets/d/1UzHUcMi5l5wPoO4_RvJFdUVlrS5cU5ffj3D6eNF_iiE/edit?gid=0#gid=0" target="_blank" rel="noopener">Buka Google Sheets &#8599;</a>
+                <button type="button" class="btn btn-sage btn-xs" onclick="loadBujasData(bujasActiveSheet)">Refresh Sheet</button>
+              </div>
+            </div>
+            <div style="display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:10px;">
+              <div class="search-box" style="flex:1; min-width:200px;">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
+                <input type="text" id="bujasSearchInput" class="field search-input" placeholder="Cari data di Spreadsheet Bujas..." oninput="renderBujasTable()">
+              </div>
+              <div class="segment-group">
+                <button type="button" class="segment-btn active" id="bujasModeTblBtn" onclick="setBujasMode('table')">Tabel Interaktif</button>
+                <button type="button" class="segment-btn" id="bujasModeEmbedBtn" onclick="setBujasMode('embed')">Tampilan Asli Sheet</button>
+              </div>
+            </div>
+          </section>
+
+          <section class="panel" id="bujasMainPanel">
+            <div class="panel-head">
+              <div class="panel-title-wrap"><h2 class="panel-title" id="bujasSheetTitle">Spreadsheet Bujas</h2><span class="period-pill">Khusus PIC</span></div>
+              <div style="display:flex; gap:6px; flex-wrap:wrap;">
+                <button type="button" class="btn btn-ghost btn-xs" onclick="copyElementAsPng_('bujasMainPanel', 'Spreadsheet Bujas')">Salin Gambar Tabel</button>
+                <button type="button" class="btn btn-sage btn-xs" onclick="exportBujasCsv()">Export CSV</button>
+              </div>
+            </div>
+            <div class="table-scroll" id="bujasTableWrap">
+              <table class="data-table"><thead id="bujasThead"></thead><tbody id="bujasTbody"><tr><td class="empty-msg">Memuat data Spreadsheet Bujas...</td></tr></tbody></table>
+            </div>
+            <div id="bujasEmbedWrap" style="display:none; padding:14px;">
+              <iframe class="bujas-embed-frame" src="https://docs.google.com/spreadsheets/d/1UzHUcMi5l5wPoO4_RvJFdUVlrS5cU5ffj3D6eNF_iiE/edit?rm=minimal" title="Spreadsheet Bujas"></iframe>
+            </div>
+          </section>
+        </div>
+
         <!-- VIEW 9: AI OUTBOUND LAYAR PENUH (HYBRID LOKAL + GEMINI + TABEL DATA) -->
         <div id="section-assistant" style="display:none;">
           <section class="ai-workspace-panel">
@@ -2998,7 +3135,7 @@
         </div>
 
         <footer class="app-footer-main" style="text-align:center; padding-top:10px; margin-top:auto; font-size:12px; color:var(--text-muted);">
-          &copy; <span id="currentYearFooter">2026</span> <span id="footerAppName">Outbound Team B</span>. All rights reserved. &bull; <span id="appVersionBadge" style="font-weight:700; color:var(--accent-text);">v3.8.0 (2026-12-08)</span>
+          &copy; <span id="currentYearFooter">2026</span> <span id="footerAppName">Outbound Team B</span>. All rights reserved. &bull; <span id="appVersionBadge" style="font-weight:700; color:var(--accent-text);">v4.0.0 (2026-12-08)</span>
         </footer>
       </main>
     </div>
@@ -3500,7 +3637,7 @@
     const todayIso = () => getJakartaNowObj().iso;
 
     // Tempel URL Web App (/exec) dari Google Apps Script Anda di sini jika di-host di GitHub Pages:
-    const GAS_WEBAPP_URL = 'https://script.google.com/macros/s/AKfycbzT9yGxQCSWJQ2gGTM4xtnVySQOEZAfwY6UPU2vj-GpjkkoaCuTBYL2Trcyt94xQyvTXg/exec';
+    const GAS_WEBAPP_URL = '';
 
     function runGas(fn, args, onOk, onErr, btn, loadTxt, idleTxt) {
       if (btn) setBtnLoading(btn, true, loadTxt);
@@ -3606,7 +3743,7 @@
     function switchView(view) {
       closeMobileSidebar();
       const pmCheck = (appSettings && appSettings.permissions) ? appSettings.permissions : {};
-      const blockedForNonPic = ['anggota', 'admin'].concat(pmCheck.opLeaderboard ? [] : ['peringkat']);
+      const blockedForNonPic = ['anggota', 'admin', 'bujas'].concat(pmCheck.opLeaderboard ? [] : ['peringkat']).concat(pmCheck.opRtt === false ? ['rtt'] : []);
       if (currentUserSession && !isPicUser(currentUserSession) && blockedForNonPic.includes(view)) {
         showNotification('Akses Dibatasi', 'Hanya role PIC yang dapat mengakses fitur ini.');
         view = 'dashboard';
@@ -3620,7 +3757,9 @@
         kalender: ['Jadwal Shift & Hari Libur Nasional', 'Pola rotasi shift 12 hari dan daftar jadwal overtime tim'],
         peringkat: ['Peringkat Kedisiplinan Tim', 'Apresiasi kecepatan istirahat dan konsistensi kehadiran anggota'],
         admin: ['Pengaturan Admin', 'Kelola identitas aplikasi dan PIN keamanan'],
-        assistant: ['AI Outbound', 'Asisten cerdas berbasis data tim, absensi, schedule, gate, dan pending line haul']
+        assistant: ['AI Outbound', 'Asisten cerdas berbasis data tim, absensi, schedule, gate, dan pending line haul'],
+        rtt: ['Rekap Outgoing Medan DC', 'Monitoring pencapaian destinasi, slot, rata-rata harian, dan issue operasional'],
+        bujas: ['Spreadsheet Bujas', 'Pusat data kerja Spreadsheet Bujas (Khusus Role PIC)']
       };
       Object.keys(views).forEach(v => {
         if ($(`section-${v}`)) $(`section-${v}`).style.display = v === view ? 'block' : 'none';
@@ -3634,6 +3773,8 @@
       if (view === 'rekap') loadRekapData();
       if (view === 'anggota') renderTabelAnggota();
       if (view === 'peringkat') renderPageBreakLeaderboard();
+      if (view === 'rtt') loadRttData(false);
+      if (view === 'bujas') loadBujasData(bujasActiveSheet);
       if (view === 'admin') resetAdminFormFromState();
       if (view === 'schedule') schFetchData();
       if (view === 'monitoring') monLoadData();
@@ -3846,6 +3987,7 @@
       toggleEl('nav-anggota', fullAccess);
       toggleEl('nav-peringkat', fullAccess);
       toggleEl('nav-admin', fullAccess);
+      toggleEl('nav-bujas', fullAccess);
       toggleEl('schBtnGateOutbound', fullAccess);
       if ($('picKioskBar')) $('picKioskBar').style.display = fullAccess ? 'flex' : 'none';
       if ($('btnHeaderScanQr')) $('btnHeaderScanQr').style.display = fullAccess ? 'inline-flex' : 'none';
@@ -4989,7 +5131,7 @@
       $('sidebarAppSub').textContent = appSettings.appSubtitle;
       $('footerAppName').textContent = 'Outbound Team B';
       if ($('btnSetGeminiKey')) $('btnSetGeminiKey').textContent = s.hasGeminiKey ? 'API Key AI: Aktif (Ubah)' : 'Atur API Key AI';
-      const CLIENT_APP_VERSION = 'v3.8.0 (2026-12-08)'; if ($('appVersionBadge')) $('appVersionBadge').textContent = CLIENT_APP_VERSION; if ($('loginVersionBadge')) $('loginVersionBadge').textContent = CLIENT_APP_VERSION;
+      const CLIENT_APP_VERSION = 'v4.0.0 (2026-12-08)'; if ($('appVersionBadge')) $('appVersionBadge').textContent = CLIENT_APP_VERSION; if ($('loginVersionBadge')) $('loginVersionBadge').textContent = CLIENT_APP_VERSION;
       renderLogoSlot($('sidebarBrandMark'), appSettings.appLogo, appSettings.appName);
       renderLogoSlot($('loginBrandMark'), appSettings.appLogo, appSettings.appName);
       resetAdminFormFromState();
@@ -5049,6 +5191,7 @@
       const pm = appSettings.permissions || {};
       if ($('permOpGateInput')) $('permOpGateInput').checked = !!pm.opGate;
       if ($('permOpLeaderboardInput')) $('permOpLeaderboardInput').checked = !!pm.opLeaderboard;
+      if ($('permOpRttInput')) $('permOpRttInput').checked = pm.opRtt !== false;
       if ($('permKioskLockInput')) $('permKioskLockInput').checked = !!pm.kioskLock;
     }
 
@@ -5142,6 +5285,7 @@
       const payload = {
         opGate: $('permOpGateInput').checked,
         opLeaderboard: $('permOpLeaderboardInput').checked,
+        opRtt: $('permOpRttInput') ? $('permOpRttInput').checked : true,
         kioskLock: false,
         actorOpsId: (typeof currentUserSession !== 'undefined' && currentUserSession) ? currentUserSession.opsId : 'ADMIN',
         actorName: (typeof currentUserSession !== 'undefined' && currentUserSession) ? currentUserSession.nama : 'Admin'
@@ -8065,6 +8209,363 @@
         }
       }
     }
+
+
+    /* ================= V4.0.0: REKAP OUTGOING MEDAN DC + BUJAS + AI TABEL PNG & PENALARAN ================= */
+    let rttAllData = [], rttFilteredData = [], rttSummaryData = [], rttActiveSheet = '';
+    let bujasAllSheets = [], bujasActiveSheet = '', bujasHeaders = [], bujasRows = [];
+
+    function loadRttData(forceRefresh) {
+      if (rttAllData.length && !forceRefresh) { applyRttFilters(); return; }
+      if ($('rttSummaryBody')) $('rttSummaryBody').innerHTML = '<tr><td colspan="6" class="empty-msg">Memuat data Rekap Outgoing Medan DC...</td></tr>';
+      runGas('getRTTData', [], res => {
+        if (res && res.success) {
+          rttAllData = res.data || [];
+          const sheets = res.sheets || [];
+          if ($('rttSheetPills')) {
+            $('rttSheetPills').innerHTML = '<button type="button" class="segment-btn ' + (!rttActiveSheet ? 'active' : '') + '" onclick="setRttSheetFilter(\'\', this)" >Semua Bulan</button>' +
+              sheets.map(s => `<button type="button" class="segment-btn ${rttActiveSheet === s ? 'active' : ''}" onclick="setRttSheetFilter('${escapeHtml(s)}', this)">${escapeHtml(s)}</button>`).join('');
+          }
+          const dests = [...new Set(rttAllData.map(d => d.destination).filter(d => d && d !== '-'))].sort();
+          const slots = [...new Set(rttAllData.map(d => d.slot).filter(s => s && s !== '-'))].sort();
+          if ($('rttDestFilter')) $('rttDestFilter').innerHTML = '<option value="">Semua Destinasi</option>' + dests.map(d => `<option value="${escapeHtml(d)}">${escapeHtml(d)}</option>`).join('');
+          if ($('rttSlotFilter')) $('rttSlotFilter').innerHTML = '<option value="">Semua Slot</option>' + slots.map(s => `<option value="${escapeHtml(s)}">Slot ${escapeHtml(s)}</option>`).join('');
+          applyRttFilters();
+        } else {
+          if ($('rttSummaryBody')) $('rttSummaryBody').innerHTML = `<tr><td colspan="6" class="empty-msg">Gagal memuat RTT: ${escapeHtml(res?.error || 'Cek izin akses Spreadsheet')}</td></tr>`;
+        }
+      }, () => {
+        if ($('rttSummaryBody')) $('rttSummaryBody').innerHTML = '<tr><td colspan="6" class="empty-msg">Gagal menghubungi server Apps Script.</td></tr>';
+      });
+    }
+
+    function setRttSheetFilter(sheetName, btn) {
+      rttActiveSheet = sheetName;
+      document.querySelectorAll('#rttSheetPills .segment-btn').forEach(b => b.classList.remove('active'));
+      if (btn) btn.classList.add('active');
+      applyRttFilters();
+    }
+
+    function applyRttFilters() {
+      const sDate = $('rttStartDate')?.value || '';
+      const eDate = $('rttEndDate')?.value || '';
+      const dest = $('rttDestFilter')?.value || '';
+      const slot = $('rttSlotFilter')?.value || '';
+      const iss = $('rttIssueFilter')?.value || '';
+
+      rttFilteredData = (rttAllData || []).filter(r => {
+        if (rttActiveSheet && r.sheetName !== rttActiveSheet) return false;
+        if (sDate && r.date && r.date < sDate) return false;
+        if (eDate && r.date && r.date > eDate) return false;
+        if (dest && r.destination !== dest) return false;
+        if (slot && r.slot !== slot) return false;
+        const hasIss = Boolean(r.issue && r.issue !== '-' && r.issue !== 'undefined' && r.issue !== 'null');
+        if (iss === 'ISSUE' && !hasIss) return false;
+        if (iss === 'NO_ISSUE' && hasIss) return false;
+        return true;
+      });
+
+      if ($('rttKpiTrips')) $('rttKpiTrips').textContent = rttFilteredData.length.toLocaleString('id-ID');
+      if ($('rttKpiParcels')) $('rttKpiParcels').textContent = rttFilteredData.reduce((a, b) => a + (b.quantityParcels || 0), 0).toLocaleString('id-ID');
+      if ($('rttKpiTo')) $('rttKpiTo').textContent = rttFilteredData.reduce((a, b) => a + (b.quantityTO || 0), 0).toLocaleString('id-ID');
+      if ($('rttKpiIssues')) $('rttKpiIssues').textContent = rttFilteredData.filter(r => r.issue && r.issue !== '-' && r.issue !== 'undefined').length.toLocaleString('id-ID');
+
+      renderRttSummaryTable();
+      renderRttDetailTable();
+      drawRttCharts();
+    }
+
+    function renderRttSummaryTable() {
+      const body = $('rttSummaryBody');
+      if (!body) return;
+      if (!rttFilteredData.length) {
+        body.innerHTML = '<tr><td colspan="6" class="empty-msg">Tidak ada data untuk dihitung.</td></tr>';
+        rttSummaryData = [];
+        return;
+      }
+      const grp = {};
+      rttFilteredData.forEach(item => {
+        const d = item.destination || '-';
+        if (!grp[d]) grp[d] = { dest: d, dates: new Set(), trips: 0, to: 0, parcels: 0 };
+        if (item.date) grp[d].dates.add(item.date);
+        grp[d].trips++;
+        grp[d].to += (item.quantityTO || 0);
+        grp[d].parcels += (item.quantityParcels || 0);
+      });
+      rttSummaryData = Object.values(grp).map(g => {
+        const days = g.dates.size || 1;
+        return { dest: g.dest, days, trips: g.trips, to: g.to, parcels: g.parcels, avgTo: g.to / days, avgParcelsDay: g.parcels / days, avgParcelsTrip: g.parcels / g.trips };
+      }).sort((a, b) => a.dest.localeCompare(b.dest));
+
+      let html = rttSummaryData.map(r => `<tr><td><strong>${escapeHtml(r.dest)}</strong></td><td style="text-align:center;">${r.days} Hari</td><td style="text-align:center;">${r.trips}</td><td style="text-align:right;">${r.avgTo.toLocaleString('id-ID', {maximumFractionDigits: 1})}</td><td style="text-align:right;font-weight:700;color:var(--hadir-text);">${r.avgParcelsDay.toLocaleString('id-ID', {maximumFractionDigits: 1})}</td><td style="text-align:right;font-weight:700;">${r.avgParcelsTrip.toLocaleString('id-ID', {maximumFractionDigits: 1})}</td></tr>`).join('');
+      const totDays = new Set(rttFilteredData.map(d => d.date).filter(Boolean)).size || 1;
+      const totTrips = rttFilteredData.length;
+      const totTo = rttFilteredData.reduce((a, b) => a + (b.quantityTO || 0), 0);
+      const totP = rttFilteredData.reduce((a, b) => a + (b.quantityParcels || 0), 0);
+      html += `<tr style="background:var(--bg-subtle);font-weight:800;"><td>RATA-RATA BULANAN (ALL HUB)</td><td style="text-align:center;">${totDays} Hari</td><td style="text-align:center;">${totTrips} Trips</td><td style="text-align:right;">${(totTo/totDays).toLocaleString('id-ID', {maximumFractionDigits: 1})}</td><td style="text-align:right;color:var(--hadir-text);">${(totP/totDays).toLocaleString('id-ID', {maximumFractionDigits: 1})}</td><td style="text-align:right;">${(totP/(totTrips||1)).toLocaleString('id-ID', {maximumFractionDigits: 1})}</td></tr>`;
+      body.innerHTML = html;
+    }
+
+    function renderRttDetailTable() {
+      const body = $('rttDetailBody');
+      if (!body) return;
+      if ($('rttRowCount')) $('rttRowCount').textContent = rttFilteredData.length + ' Records';
+      if (!rttFilteredData.length) {
+        body.innerHTML = '<tr><td colspan="9" class="empty-msg">Tidak ada data transaksi yang cocok.</td></tr>';
+        return;
+      }
+      body.innerHTML = rttFilteredData.slice(0, 300).map(r => {
+        const hasIss = Boolean(r.issue && r.issue !== '-' && r.issue !== 'undefined' && r.issue !== 'null');
+        const badge = hasIss ? `<span class="badge badge-sakit">${escapeHtml(r.issue)}</span>` : '<span class="badge badge-hadir">Lancar</span>';
+        return `<tr><td>${escapeHtml(r.date || '-')}</td><td><strong>${escapeHtml(r.destination)}</strong></td><td style="text-align:center;"><span class="badge badge-sage">${escapeHtml(r.slot)}</span></td><td>${escapeHtml(r.ltNumber)}</td><td style="text-align:right;">${(r.quantityTO||0).toLocaleString('id-ID')}</td><td style="text-align:right;font-weight:700;color:var(--hadir-text);">${(r.quantityParcels||0).toLocaleString('id-ID')}</td><td>${escapeHtml(r.etd)}</td><td style="text-align:center;">${escapeHtml(r.gh)}</td><td>${badge}</td></tr>`;
+      }).join('');
+    }
+
+    function drawRttCharts() {
+      const c1 = $('rttSlotCanvas');
+      if (c1 && c1.getContext) {
+        const ctx = c1.getContext('2d');
+        ctx.clearRect(0, 0, c1.width, c1.height);
+        const sMap = {};
+        rttFilteredData.forEach(r => { if (r.slot && r.slot !== '-') sMap[r.slot] = (sMap[r.slot] || 0) + (r.quantityParcels || 0); });
+        const keys = Object.keys(sMap).sort().slice(0, 6);
+        const maxV = Math.max(1, ...keys.map(k => sMap[k]));
+        const step = keys.length ? Math.floor((c1.width - 60) / keys.length) : 100;
+        keys.forEach((k, i) => {
+          const h = Math.round((sMap[k] / maxV) * 110);
+          const x = 40 + i * step, y = 135 - h;
+          ctx.fillStyle = i % 2 === 1 ? '#c99636' : '#3a504f';
+          ctx.fillRect(x, y, Math.min(54, step - 18), h);
+          ctx.fillStyle = '#6c807f'; ctx.font = 'bold 10.5px sans-serif';
+          ctx.fillText(k, x + 4, 154);
+        });
+      }
+      const c2 = $('rttIssueCanvas');
+      if (c2 && c2.getContext) {
+        const ctx2 = c2.getContext('2d');
+        ctx2.clearRect(0, 0, c2.width, c2.height);
+        const iss = rttFilteredData.filter(r => r.issue && r.issue !== '-' && r.issue !== 'undefined').length;
+        const ok = Math.max(0, rttFilteredData.length - iss);
+        const tot = Math.max(1, iss + ok);
+        const angOk = (ok / tot) * Math.PI * 2;
+        ctx2.lineWidth = 22;
+        ctx2.strokeStyle = '#059669'; ctx2.beginPath(); ctx2.arc(130, 80, 48, 0, angOk); ctx2.stroke();
+        ctx2.strokeStyle = '#dc2626'; ctx2.beginPath(); ctx2.arc(130, 80, 48, angOk, Math.PI * 2); ctx2.stroke();
+        ctx2.fillStyle = '#6c807f'; ctx2.font = 'bold 11px sans-serif';
+        ctx2.fillText('Lancar: ' + ok + ' • Issue: ' + iss, 54, 156);
+      }
+    }
+
+    function exportRttFilteredCsv() {
+      if (!rttFilteredData.length) return showNotification('Info', 'Tidak ada data RTT untuk diexport.');
+      const headers = ['Sheet','Tanggal','Origin','Destinasi','Slot','LT Number','Qty TO','Qty Parcels','ETD','GH','Issue'];
+      const rows = rttFilteredData.map(r => [r.sheetName, r.date, r.origin, r.destination, r.slot, r.ltNumber, r.quantityTO, r.quantityParcels, r.etd, r.gh, r.issue || 'Lancar']);
+      downloadCsvFile_('Rekap_Outgoing_Detail.csv', headers, rows);
+    }
+
+    function exportRttSummaryCsv() {
+      if (!rttSummaryData.length) return showNotification('Info', 'Tidak ada data rata-rata untuk diexport.');
+      const headers = ['Destinasi Hub','Hari Aktif','Total Trip','Rata-rata TO/Hari','Rata-rata Parcels/Hari','Rata-rata Parcels/Trip'];
+      const rows = rttSummaryData.map(r => [r.dest, r.days, r.trips, r.avgTo.toFixed(2), r.avgParcelsDay.toFixed(2), r.avgParcelsTrip.toFixed(2)]);
+      downloadCsvFile_('Rekap_Outgoing_Ratarata.csv', headers, rows);
+    }
+
+    function downloadCsvFile_(filename, headers, rows) {
+      const esc = v => '"' + String(v ?? '').replace(/"/g, '""') + '"';
+      const csv = '\uFEFF' + headers.map(esc).join(',') + '\n' + rows.map(r => r.map(esc).join(',')).join('\n');
+      const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob); a.download = filename; a.click();
+    }
+
+    function printRttPdf() { window.print(); }
+
+    /* ================= SPREADSHEET BUJAS (KHUSUS PIC) ================= */
+    function loadBujasData(sheetName) {
+      if (!isPicUser(currentUserSession)) return;
+      if ($('bujasTbody')) $('bujasTbody').innerHTML = '<tr><td class="empty-msg">Memuat data Spreadsheet Bujas...</td></tr>';
+      runGas('getBujasSpreadsheetData', [sheetName || ''], res => {
+        if (res && res.success) {
+          bujasAllSheets = res.sheets || [];
+          bujasActiveSheet = res.activeSheet || '';
+          bujasHeaders = res.headers || [];
+          bujasRows = res.rows || [];
+          if ($('bujasSheetTitle')) $('bujasSheetTitle').textContent = 'Spreadsheet Bujas — ' + (bujasActiveSheet || '-');
+          if ($('bujasSheetTabs')) {
+            $('bujasSheetTabs').innerHTML = bujasAllSheets.map(s => `<button type="button" class="segment-btn ${s === bujasActiveSheet ? 'active' : ''}" onclick="loadBujasData('${escapeHtml(s)}')">${escapeHtml(s)}</button>`).join('');
+          }
+          renderBujasTable();
+        } else {
+          if ($('bujasTbody')) $('bujasTbody').innerHTML = `<tr><td class="empty-msg">Gagal memuat Bujas: ${escapeHtml(res?.error || 'Cek izin Spreadsheet')}</td></tr>`;
+        }
+      });
+    }
+
+    function setBujasMode(mode) {
+      const isEmbed = mode === 'embed';
+      if ($('bujasModeTblBtn')) $('bujasModeTblBtn').classList.toggle('active', !isEmbed);
+      if ($('bujasModeEmbedBtn')) $('bujasModeEmbedBtn').classList.toggle('active', isEmbed);
+      if ($('bujasTableWrap')) $('bujasTableWrap').style.display = isEmbed ? 'none' : '';
+      if ($('bujasEmbedWrap')) $('bujasEmbedWrap').style.display = isEmbed ? 'block' : 'none';
+    }
+
+    function renderBujasTable() {
+      const thead = $('bujasThead'), tbody = $('bujasTbody');
+      if (!thead || !tbody) return;
+      const q = ($('bujasSearchInput')?.value || '').toLowerCase();
+      thead.innerHTML = bujasHeaders.length ? ('<tr>' + bujasHeaders.map(h => `<th>${escapeHtml(h)}</th>`).join('') + '</tr>') : '';
+      const filtered = bujasRows.filter(r => !q || r.some(c => String(c || '').toLowerCase().includes(q)));
+      if (!filtered.length) {
+        tbody.innerHTML = `<tr><td colspan="${Math.max(1, bujasHeaders.length)}" class="empty-msg">Tidak ada data cocok.</td></tr>`;
+        return;
+      }
+      tbody.innerHTML = filtered.slice(0, 300).map(r => '<tr>' + bujasHeaders.map((_, idx) => `<td>${escapeHtml(r[idx] || '')}</td>`).join('') + '</tr>').join('');
+    }
+
+    function exportBujasCsv() {
+      if (!bujasRows.length) return showNotification('Info', 'Belum ada data Bujas untuk diexport.');
+      downloadCsvFile_(`Spreadsheet_Bujas_${bujasActiveSheet || 'Sheet'}.csv`, bujasHeaders, bujasRows);
+    }
+
+    /* ================= SALIN & KIRIM WA GAMBAR TABEL PNG HD ================= */
+    function renderBubbleToPngBlob_(el, summaryText, cb) {
+      if (typeof html2canvas === 'function' && el) {
+        html2canvas(el, { scale: 2, backgroundColor: '#ffffff', useCORS: true }).then(canvas => {
+          canvas.toBlob(blob => cb(blob), 'image/png');
+        }).catch(() => cb(null));
+      } else {
+        cb(null);
+      }
+    }
+
+    function copyElementAsPng_(elId, label) {
+      const el = $(elId);
+      renderBubbleToPngBlob_(el, label, blob => {
+        if (blob && navigator.clipboard && window.ClipboardItem) {
+          navigator.clipboard.write([new ClipboardItem({ 'image/png': blob })])
+            .then(() => showNotification('Disalin', `${label} disalin sebagai gambar tabel HD (siap Ctrl+V ke WhatsApp).`))
+            .catch(() => showNotification('Info', 'Browser membatasi salin gambar otomatis.'));
+        } else {
+          showNotification('Info', 'Fitur gambar sedang disiapkan.');
+        }
+      });
+    }
+
+    copyAiBubble = function(btn) {
+      const bubble = btn.closest('.ai-bubble');
+      const txt = bubbleToWaText_(bubble);
+      const clone = bubble.cloneNode(true);
+      clone.querySelectorAll('.ai-msg-actions').forEach(a => a.remove());
+      clone.style.cssText = 'position:fixed;left:-9999px;top:0;width:780px;background:#ffffff;color:#223332;padding:16px;border-radius:16px;border:1px solid #d5e0e0;z-index:-1;';
+      document.body.appendChild(clone);
+      renderBubbleToPngBlob_(clone, txt, blob => {
+        clone.remove();
+        if (blob && navigator.clipboard && window.ClipboardItem) {
+          navigator.clipboard.write([new ClipboardItem({ 'image/png': blob })])
+            .then(() => showNotification('Disalin', 'Gambar tabel AI Outbound disalin! Tinggal Ctrl+V di WhatsApp.'))
+            .catch(() => { navigator.clipboard?.writeText(txt); showNotification('Disalin', 'Teks & ringkasan disalin.'); });
+        } else {
+          navigator.clipboard?.writeText(txt);
+          showNotification('Disalin', 'Ringkasan AI Outbound disalin.');
+        }
+      });
+    };
+
+    sendAiBubbleToWa = function(btn) {
+      const bubble = btn.closest('.ai-bubble');
+      const txt = bubbleToWaText_(bubble);
+      const clone = bubble.cloneNode(true);
+      clone.querySelectorAll('.ai-msg-actions').forEach(a => a.remove());
+      clone.style.cssText = 'position:fixed;left:-9999px;top:0;width:780px;background:#ffffff;color:#223332;padding:16px;border-radius:16px;border:1px solid #d5e0e0;z-index:-1;';
+      document.body.appendChild(clone);
+      renderBubbleToPngBlob_(clone, txt, blob => {
+        clone.remove();
+        if (blob) {
+          const file = new File([blob], 'AI_Outbound_Tabel.png', { type: 'image/png' });
+          if (navigator.canShare && navigator.canShare({ files: [file] })) {
+            navigator.share({ files: [file], text: txt.slice(0, 200) }).catch(() => {});
+            return;
+          }
+          if (navigator.clipboard && window.ClipboardItem) {
+            navigator.clipboard.write([new ClipboardItem({ 'image/png': blob })]).catch(() => {});
+          }
+        }
+        showNotification('Siap Kirim WA', 'Gambar tabel disalin — tekan Ctrl+V di chat WhatsApp tujuan.');
+        window.open('https://wa.me/?text=' + encodeURIComponent(txt), '_blank');
+      });
+    };
+
+    /* ================= PERLUAS PENALARAN LOKAL AI (NAMA DULU + RTT + PERINGKAT) ================= */
+    const _v38RunSmartCommand = runSmartCommand;
+    runSmartCommand = function(rawInput) {
+      const q = String(rawInput || '').trim();
+      if (!q) return;
+      const norm = normalizeIndoQuery_(q);
+
+      // 1. Prioritas deteksi NAMA ANGGOTA / OPS ID / "saya" untuk pertanyaan absensi/rekap/profil/istirahat pribadi
+      const mentionsTimUmum = /(semua|seluruh|tim|anggota yang|tidak hadir|tidak masuk|siapa saja)/.test(norm);
+      if (!mentionsTimUmum && (globalData || []).length) {
+        let hitMember = null;
+        if (/(saya|aku|diriku|punyaku)/.test(norm) && currentUserSession) {
+          hitMember = globalData.find(u => String(u.id).toUpperCase() === String(currentUserSession.id).toUpperCase()) || currentUserSession;
+        } else {
+          hitMember = globalData.find(u => {
+            const uid = String(u.id || '').toLowerCase();
+            const uname = String(u.nama || '').toLowerCase();
+            if (uid && norm.includes(uid)) return true;
+            if (uname && norm.includes(uname)) return true;
+            return uname.split(/\s+/).filter(p => p.length >= 3).some(p => new RegExp('\\b' + p.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '\\b').test(norm));
+          });
+        }
+        if (hitMember && !/^(mulai|mulaiin|catat|keluar|selesai|akhiri|balik|masuk)\s+istirahat/.test(norm)) {
+          appendCmdMsg('user', escapeHtml(q));
+          const brk = (hitMember.jamKeluar && !hitMember.jamMasuk)
+            ? `Sedang Istirahat (keluar ${hitMember.jamKeluar})`
+            : (hitMember.jamMasuk ? `Selesai (${hitMember.jamKeluar} - ${hitMember.jamMasuk}, ${hitMember.durasi || '-'})` : 'Standby');
+          let shiftLbl = '-';
+          try { if (typeof getShiftCodeForMemberDate === 'function') shiftLbl = getShiftCodeForMemberDate(hitMember.id, new Date()) || '-'; } catch (e) {}
+          const html = `<div class="ai-table-summary">Berikut data lengkap &amp; status kehadiran <strong>${escapeHtml(hitMember.nama)} (${escapeHtml(hitMember.id)})</strong>:</div>` +
+            aiBuildTable_(['Parameter', 'Data', 'Keterangan'], [
+              ['Role &amp; Shift', escapeHtml(hitMember.kategori || hitMember.role || '-'), 'Shift Hari Ini: ' + escapeHtml(shiftLbl)],
+              ['Kehadiran Hari Ini', `<strong>${escapeHtml(hitMember.status || '-')}</strong>`, 'Monitoring Istirahat'],
+              ['Status Istirahat', escapeHtml(brk), 'Batas 75 menit']
+            ]);
+          appendCmdMsg('bot', html);
+          aiChatHistory.push({ pengirim: 'user', teks: q }, { pengirim: 'bot', teks: html.replace(/<[^>]+>/g, ' ') });
+          return;
+        }
+      }
+
+      // 2. Tanya Rekap Outgoing Medan DC (RTT)
+      if ((norm.includes('outgoing') || norm.includes('rtt') || norm.includes('parcel')) && (rttAllData || []).length) {
+        appendCmdMsg('user', escapeHtml(q));
+        const totP = rttAllData.reduce((a, b) => a + (b.quantityParcels || 0), 0);
+        const totTo = rttAllData.reduce((a, b) => a + (b.quantityTO || 0), 0);
+        const issCnt = rttAllData.filter(r => r.issue && r.issue !== '-' && r.issue !== 'undefined').length;
+        const byHub = {};
+        rttAllData.forEach(r => {
+          const d = r.destination || '-';
+          if (!byHub[d]) byHub[d] = { trips: 0, parcels: 0, iss: 0 };
+          byHub[d].trips++; byHub[d].parcels += (r.quantityParcels || 0);
+          if (r.issue && r.issue !== '-') byHub[d].iss++;
+        });
+        const topHubs = Object.entries(byHub).sort((a, b) => b[1].parcels - a[1].parcels).slice(0, 6);
+        const html = `<div class="ai-table-summary">Ringkasan <strong>Rekap Outgoing Medan DC</strong> (${rttAllData.length} trips, total <strong>${totP.toLocaleString('id-ID')} parcels</strong>, ${totTo.toLocaleString('id-ID')} TO, ${issCnt} issue):</div>` +
+          aiBuildTable_(['Destinasi Hub', 'Total Trip', 'Total Parcels', 'Issue'], topHubs.map(([h, v]) => [
+            `<strong>${escapeHtml(h)}</strong>`, v.trips, `<strong>${v.parcels.toLocaleString('id-ID')}</strong>`, v.iss
+          ]));
+        appendCmdMsg('bot', html);
+        aiChatHistory.push({ pengirim: 'user', teks: q }, { pengirim: 'bot', teks: html.replace(/<[^>]+>/g, ' ') });
+        return;
+      }
+
+      _v38RunSmartCommand(q);
+      const log = $('cmdChatLog');
+      const lastB = log && log.lastElementChild ? log.lastElementChild.querySelector('.ai-bubble') : null;
+      if (lastB && !lastB.textContent.includes('Menghubungkan ke AI Outbound')) {
+        aiChatHistory.push({ pengirim: 'user', teks: q }, { pengirim: 'bot', teks: lastB.textContent.trim().slice(0, 1000) });
+      }
+    };
 
   </script>
 </body>

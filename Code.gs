@@ -9,7 +9,7 @@
  * ============================================================================
  */
 
-const APP_VERSION = 'v3.8.0 (2026-12-08)';
+const APP_VERSION = 'v4.0.0 (2026-12-08)';
 
 const DEFAULT_PROPS = {
 
@@ -2083,7 +2083,7 @@ function doPost(e) {
         recordTime, undoTime, editTimeRecord, recordAbsensi, recordAbsensiBulk, recordTimeBulk,
         simpanDataKeSheet, saveActionPlan, saveRawDataToSheet,
         saveAdminOpsConfig, saveAdminBroadcast, saveAdminPermissions,
-        verifySpreadsheetStructure, exportAdminBackupJson, importAdminBackupJson, saveGeminiApiKey, askAiOutbound, getAuditLogs
+        verifySpreadsheetStructure, exportAdminBackupJson, importAdminBackupJson, saveGeminiApiKey, askAiOutbound, getAuditLogs, getRTTData, getBujasSpreadsheetData
       };
       const fnTarget = webRpcMap[payload.fn];
       if (typeof fnTarget !== "function") {
@@ -2379,13 +2379,109 @@ function saveGeminiApiKey(payload) {
   }
 }
 
+
+const RTT_SPREADSHEET_ID = '1qs65OlR34q3sOiq66iqaL75MQpC7PBp74duYTQmY-Xc';
+const BUJAS_SPREADSHEET_ID = '1UzHUcMi5l5wPoO4_RvJFdUVlrS5cU5ffj3D6eNF_iiE';
+
+function getRTTData() {
+  try {
+    const ss = SpreadsheetApp.openById(RTT_SPREADSHEET_ID);
+    const sheets = ss.getSheets();
+    const tz = ss.getSpreadsheetTimeZone() || 'Asia/Jakarta';
+    const records = [];
+    const loadedSheets = [];
+
+    for (let s = 0; s < sheets.length; s++) {
+      const sheet = sheets[s];
+      const sheetName = sheet.getName();
+      if (/^(v\.5|hub etd)$/i.test(sheetName.trim())) continue;
+
+      const values = sheet.getDataRange().getValues();
+      if (values.length <= 1) continue;
+
+      const headers = values[0].map(h => String(h || '').trim());
+      const idxDate = headers.findIndex(h => /date|tanggal/i.test(h));
+      const idxOrigin = headers.findIndex(h => /origin/i.test(h));
+      const idxDest = headers.findIndex(h => /destination|destinasi/i.test(h));
+      const idxSlot = headers.findIndex(h => /slot/i.test(h));
+      const idxLT = headers.findIndex(h => /lt number/i.test(h));
+      const idxTO = headers.findIndex(h => /quantity to|qty to/i.test(h));
+      const idxParcels = headers.findIndex(h => /quantity parcels|qty parcels|parcels/i.test(h));
+      const idxETD = headers.findIndex(h => /etd/i.test(h));
+      const idxGH = headers.findIndex(h => /^gh$/i.test(h) || /gh/i.test(h));
+      const idxStatus = headers.findIndex(h => /status/i.test(h));
+      const idxIssue = headers.findIndex(h => /issue/i.test(h));
+      const idxEvidence = headers.findIndex(h => /evidence/i.test(h));
+
+      if (idxDest === -1 || (idxTO === -1 && idxParcels === -1 && idxSlot === -1)) continue;
+      loadedSheets.push(sheetName);
+
+      for (let i = 1; i < values.length; i++) {
+        const row = values[i];
+        if (!row[idxDest] && (idxDate === -1 || !row[idxDate])) continue;
+
+        let formattedDate = '';
+        if (idxDate !== -1 && row[idxDate]) {
+          const rawDate = row[idxDate];
+          const d = rawDate instanceof Date ? rawDate : new Date(rawDate);
+          formattedDate = !isNaN(d.getTime()) ? Utilities.formatDate(d, tz, 'yyyy-MM-dd') : String(rawDate).trim();
+        }
+
+        let etdStr = '-';
+        if (idxETD !== -1 && row[idxETD]) {
+          const rawEtd = row[idxETD];
+          etdStr = rawEtd instanceof Date ? Utilities.formatDate(rawEtd, tz, 'HH:mm') : String(rawEtd).trim();
+        }
+
+        records.push({
+          id: records.length + 1,
+          sheetName: sheetName,
+          date: formattedDate,
+          origin: idxOrigin !== -1 && row[idxOrigin] ? String(row[idxOrigin]).trim() : '-',
+          destination: row[idxDest] ? String(row[idxDest]).trim() : '-',
+          slot: idxSlot !== -1 && row[idxSlot] ? String(row[idxSlot]).trim().toUpperCase() : '-',
+          ltNumber: idxLT !== -1 && row[idxLT] ? String(row[idxLT]).trim() : '-',
+          quantityTO: idxTO !== -1 ? (Number(row[idxTO]) || 0) : 0,
+          quantityParcels: idxParcels !== -1 ? (Number(row[idxParcels]) || 0) : 0,
+          etd: etdStr,
+          gh: idxGH !== -1 && row[idxGH] ? String(row[idxGH]).trim() : '-',
+          status: idxStatus !== -1 && row[idxStatus] ? String(row[idxStatus]).trim() : '-',
+          issue: idxIssue !== -1 && row[idxIssue] ? String(row[idxIssue]).trim() : '',
+          evidence: idxEvidence !== -1 && row[idxEvidence] ? String(row[idxEvidence]).trim() : ''
+        });
+      }
+    }
+
+    return { success: true, sheets: loadedSheets, data: records };
+  } catch (err) {
+    return { success: false, error: err.toString(), sheets: [], data: [] };
+  }
+}
+
+function getBujasSpreadsheetData(sheetName) {
+  try {
+    const ss = SpreadsheetApp.openById(BUJAS_SPREADSHEET_ID);
+    const allSheets = ss.getSheets().map(s => s.getName());
+    if (!allSheets.length) return { success: true, sheets: [], activeSheet: '', headers: [], rows: [] };
+    const targetName = (sheetName && allSheets.indexOf(sheetName) !== -1) ? sheetName : allSheets[0];
+    const sheet = ss.getSheetByName(targetName);
+    const values = sheet.getDataRange().getDisplayValues();
+    if (!values.length) return { success: true, sheets: allSheets, activeSheet: targetName, headers: [], rows: [] };
+    const headers = values[0].map((h, i) => String(h || ('Kolom ' + (i + 1))).trim());
+    const rows = values.slice(1).filter(r => r.some(c => String(c || '').trim() !== ''));
+    return { success: true, sheets: allSheets, activeSheet: targetName, headers: headers, rows: rows.slice(0, 500) };
+  } catch (err) {
+    return { success: false, error: err.toString(), sheets: [], activeSheet: '', headers: [], rows: [] };
+  }
+}
+
 function askAiOutbound(pesanUser, riwayat, isPic, actorOpsId, actorName) {
   try {
     const props = PropertiesService.getScriptProperties();
     const apiKey = String(props.getProperty('GEMINI_API_KEY') || '').trim();
     if (!apiKey) {
       if (String(pesanUser || '').toLowerCase().includes('koneksi')) {
-        return { success: false, fallbackLocal: false, apiError: 'GEMINI_API_KEY belum tersimpan di ScriptProperties Apps Script (buka Pengaturan Admin -> Atur API Key AI, lalu pastikan Kode.gs sudah di-Deploy Versi Baru).' };
+        return { success: false, fallbackLocal: false, apiError: 'GEMINI_API_KEY belum tersimpan di ScriptProperties Apps Script (buka Pengaturan Admin -> Atur API Key AI, lalu Deploy New Version).' };
       }
       return { success: false, fallbackLocal: true };
     }
@@ -2394,6 +2490,50 @@ function askAiOutbound(pesanUser, riwayat, isPic, actorOpsId, actorName) {
     const sch = getScheduleDashboardData();
     const mon = getMonitoringDashboardData();
     const gates = getGateStagingData();
+
+    let rekapList = [];
+    try {
+      const ym = Utilities.formatDate(new Date(), 'Asia/Jakarta', 'yyyy-MM');
+      const rk = getRekapAbsensi(ym);
+      if (rk && Array.isArray(rk.data)) {
+        rekapList = rk.data.map(r => ({
+          id: r.id, nama: r.nama, role: r.kategori,
+          hadir: r.hadir || 0, sakit: r.sakit || 0, izin: r.izin || 0, cuti: r.cuti || 0, off: r.off || 0, alpa: r.alpa || 0
+        }));
+      }
+    } catch (e) {}
+
+    let rttSummary = {};
+    try {
+      const rtt = getRTTData();
+      if (rtt && rtt.success && Array.isArray(rtt.data)) {
+        const byHub = {};
+        let totP = 0, totTo = 0, totIss = 0;
+        rtt.data.forEach(item => {
+          totP += item.quantityParcels || 0;
+          totTo += item.quantityTO || 0;
+          const hasIss = item.issue && item.issue !== '-' && item.issue !== 'undefined';
+          if (hasIss) totIss++;
+          const d = item.destination || '-';
+          if (!byHub[d]) byHub[d] = { trips: 0, parcels: 0, to: 0, issues: 0 };
+          byHub[d].trips++;
+          byHub[d].parcels += item.quantityParcels || 0;
+          byHub[d].to += item.quantityTO || 0;
+          if (hasIss) byHub[d].issues++;
+        });
+        rttSummary = { sheets: rtt.sheets, totalTrips: rtt.data.length, totalParcels: totP, totalTO: totTo, totalIssues: totIss, perHub: byHub };
+      }
+    } catch (e) {}
+
+    let bujasSummary = null;
+    if (isPic) {
+      try {
+        const bj = getBujasSpreadsheetData('');
+        if (bj && bj.success) {
+          bujasSummary = { sheets: bj.sheets, activeSheet: bj.activeSheet, headers: bj.headers, sampleRows: (bj.rows || []).slice(0, 60) };
+        }
+      } catch (e) {}
+    }
 
     const members = (abs && abs.data) ? abs.data.map(m => ({
       id: m.id, nama: m.nama, role: m.kategori, status: m.status,
@@ -2408,50 +2548,68 @@ function askAiOutbound(pesanUser, riwayat, isPic, actorOpsId, actorName) {
     const rawSchArr = (sch && sch.outbound && Array.isArray(sch.outbound.data))
       ? sch.outbound.data
       : (Array.isArray(sch && sch.outbound) ? sch.outbound : []);
-    const schList = rawSchArr.slice(0, 60).map(s => ({
+    const schList = rawSchArr.map(s => ({
       route: s.route, slot: s.slot, etd: s.etdOrigin, cot: s.cot, status: s.status
     }));
 
     const gateList = (gates || []).filter(g => (g.routes && g.routes.length) || (g.owners && g.owners.length));
-
     const waktuWib = Utilities.formatDate(new Date(), 'Asia/Jakarta', "EEEE, dd MMMM yyyy HH:mm 'WIB'");
+
     const sysText = [
-      "Anda adalah AI Outbound untuk Dasboard Outbound Team B (Medan DC).",
+      "Anda adalah AI Outbound cerdas untuk Dasboard Outbound Team B (Medan DC).",
       "Waktu sekarang: " + waktuWib + ". Shift aktif: " + ((abs && abs.shiftInfo && abs.shiftInfo.name) || '-') + ".",
       "Pengguna saat ini: " + (actorName || '-') + " (" + (actorOpsId || '-') + "), Role PIC: " + (isPic ? 'YA' : 'TIDAK') + ".",
-      "ATURAN: Jawab langsung, akurat, ringkas dalam Bahasa Indonesia dengan angka persis dari data JSON berikut. Jika ada daftar/perbandingan, gunakan tabel Markdown valid (| Kolom | ... | dengan baris | --- |). Jangan pernah mengarang nama atau angka.",
+      "KEMAMPUAN & ATURAN:",
+      "1. Anda mampu menjawab SEMUA jenis pertanyaan: operasional gudang (absensi harian & rekap bulanan, istirahat, jadwal shift/OT/libur, schedule ETD, pending line haul, gate 1-20, rekap outgoing RTT" + (isPic ? ", dan Spreadsheet Bujas" : "") + "), maupun pertanyaan umum, analisis perbandingan, perhitungan, rekomendasi armada/loader, hingga penyusunan ringkasan laporan.",
+      "2. Untuk data gudang, gunakan HANYA angka & nama persis dari JSON DATA AKTUAL berikut (jangan mengarang angka/nama).",
+      "3. Selalu awali dengan 1-2 kalimat ringkasan yang jelas, lalu sertakan tabel Markdown valid (| Kolom | ... | dengan garis | --- |) setiap kali menyajikan daftar, perbandingan, rekap, atau ringkasan.",
       "DATA AKTUAL:",
       JSON.stringify({
         ringkasanTim: { total: members.length, hadir: members.filter(m => m.status === 'Hadir').length },
-        anggota: members,
+        anggotaHariIni: members,
+        rekapBulanIni: rekapList,
+        overtimeTahunIni: (abs && abs.overtime) ? abs.overtime.slice(0, 60) : [],
         pendingTotals: mon ? mon.totals : {},
-        rutePending: monRoutes.slice(0, 45),
-        jadwalTerdekat: schList,
-        gates: gateList
+        rutePending: monRoutes,
+        scheduleOutbound: schList,
+        gates: gateList,
+        rekapOutgoingMedanDC: rttSummary,
+        spreadsheetBujas: bujasSummary
       })
     ].join("\n");
 
     const contents = [];
     if (Array.isArray(riwayat)) {
-      riwayat.slice(-4).forEach(h => {
-        if (h && h.teks) contents.push({ role: h.pengirim === 'user' ? 'user' : 'model', parts: [{ text: String(h.teks).slice(0, 1200) }] });
+      riwayat.slice(-8).forEach(h => {
+        if (h && h.teks) contents.push({ role: h.pengirim === 'user' ? 'user' : 'model', parts: [{ text: String(h.teks).slice(0, 1500) }] });
       });
     }
     contents.push({ role: 'user', parts: [{ text: String(pesanUser || '') }] });
 
     const models = ['gemini-2.5-flash', 'gemini-2.0-flash', 'gemini-flash-lite-latest'];
+    const endpoints = [
+      { host: 'https://generativelanguage.googleapis.com/v1beta/models/', useHeader: true },
+      { host: 'https://aiplatform.googleapis.com/v1/publishers/google/models/', useHeader: false }
+    ];
     let lastErr = '';
     for (let i = 0; i < models.length; i++) {
-      const isVertexKey = apiKey.indexOf('AQ.') === 0;
-      const baseHost = isVertexKey
-        ? 'https://aiplatform.googleapis.com/v1/publishers/google/models/'
-        : 'https://generativelanguage.googleapis.com/v1beta/models/';
-      const url = baseHost + models[i] + ':generateContent?key=' + encodeURIComponent(apiKey);
+      const url = endpoints[0].host + models[i] + ':generateContent';
       const res = UrlFetchApp.fetch(url, {
-        method: 'post', contentType: 'application/json', muteHttpExceptions: true,
-        payload: JSON.stringify({ contents: contents, systemInstruction: { parts: [{ text: sysText }] }, generationConfig: { temperature: 0 } })
+        method: 'post',
+        contentType: 'application/json',
+        headers: { 'x-goog-api-key': apiKey },
+        muteHttpExceptions: true,
+        payload: JSON.stringify({ contents: contents, systemInstruction: { parts: [{ text: sysText }] }, generationConfig: { temperature: 0.1 } })
       });
-      const json = JSON.parse(res.getContentText());
+      let json = JSON.parse(res.getContentText());
+      if (json && json.error && apiKey.indexOf('AQ.') === 0 && String(json.error.message || '').indexOf('API key not valid') !== -1) {
+        const vUrl = endpoints[1].host + models[i] + ':generateContent?key=' + encodeURIComponent(apiKey);
+        const vRes = UrlFetchApp.fetch(vUrl, {
+          method: 'post', contentType: 'application/json', muteHttpExceptions: true,
+          payload: JSON.stringify({ contents: contents, systemInstruction: { parts: [{ text: sysText }] }, generationConfig: { temperature: 0.1 } })
+        });
+        json = JSON.parse(vRes.getContentText());
+      }
       if (json && json.error) {
         lastErr = json.error.message || ('HTTP ' + res.getResponseCode());
         continue;
@@ -2461,8 +2619,12 @@ function askAiOutbound(pesanUser, riwayat, isPic, actorOpsId, actorName) {
       if (replyText) return { success: true, reply: replyText, model: models[i] };
     }
     return { success: false, fallbackLocal: false, apiError: lastErr || 'Model Gemini tidak merespons.' };
-  } catch (e) {
-    return { success: false, fallbackLocal: false, apiError: 'Server AI Error: ' + e.message };
+  } catch (err) {
+    const em = String(err && err.message ? err.message : err);
+    if (em.indexOf('script.external_request') !== -1 || em.indexOf('UrlFetchApp') !== -1) {
+      return { success: false, fallbackLocal: false, apiError: 'Izin internet Apps Script belum diaktifkan. Buka editor Apps Script -> pilih fungsi otorisasiAksesAI -> klik Run -> Izinkan -> lalu Deploy New Version.' };
+    }
+    return { success: false, fallbackLocal: false, apiError: 'Server AI Error: ' + em };
   }
 }
 
