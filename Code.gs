@@ -324,7 +324,6 @@ function ensureJoinDateHeader_(sheet) {
   if (!sheet.getRange(1, 8).getValue()) sheet.getRange(1, 8).setValue('Join Date').setFontWeight('bold');
 }
 
-
 /* ================= LOGIN AKSES ANGGOTA (ROLE-BASED) ================= */
 function loginAnggota(opsIdInput, pinInput, bioVerified) {
   try {
@@ -1186,7 +1185,6 @@ function getRekapAbsensi(bulan, tahun) {
   }
 }
 
-
 /* ============================================================================
  * BAGIAN 2: SCHEDULE OUTBOUND MEDAN DC (WEB APP 2)
  * ============================================================================ */
@@ -1660,7 +1658,6 @@ function hitungShift(totalMenit) {
   return 'Lainnya';
 }
 
-
 /* ============================================================================
  * BAGIAN 3: MONITORING OUTBOUND / PENDING LINE HAUL (WEB APP 3)
  * ============================================================================ */
@@ -2069,7 +2066,6 @@ function getMonitoringDashboardData() {
   }
 }
 
-
 /* ============================================================================
  * UNIFIED API ENDPOINT (doPost)
  * ============================================================================ */
@@ -2155,7 +2151,6 @@ function doPost(e) {
   }
 }
 
-
 /* ================= PENGATURAN ADMIN LANJUTAN & AUDIT LOG ================= */
 function appendAuditLog_(actorOpsId, actorName, category, detail) {
   try {
@@ -2194,7 +2189,6 @@ function getAuditLogs(limit) {
     return { success: false, message: e.message, logs: [] };
   }
 }
-
 
 function isActorPic_(opsId) {
   const clean = String(opsId || '').trim().toLowerCase();
@@ -2411,7 +2405,6 @@ function saveGeminiApiKey(payload) {
     return { success: false, message: e.message };
   }
 }
-
 
 const RTT_SPREADSHEET_ID = '1qs65OlR34q3sOiq66iqaL75MQpC7PBp74duYTQmY-Xc';
 const BUJAS_SPREADSHEET_ID = '1UzHUcMi5l5wPoO4_RvJFdUVlrS5cU5ffj3D6eNF_iiE';
