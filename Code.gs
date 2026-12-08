@@ -9,7 +9,7 @@
  * ============================================================================
  */
 
-const APP_VERSION = 'v4.0.0 (2026-12-08)';
+const APP_VERSION = 'v4.1.0 (2026-12-08)';
 
 const DEFAULT_PROPS = {
 
@@ -350,13 +350,22 @@ function loginAnggota(opsIdInput, pinInput, bioVerified) {
         const role = String(rows[i][2] || 'OPERATOR').toUpperCase().trim();
         const isPic = role === 'PIC' || role.includes('PIC') || role.includes('LEAD');
         if (isPic && bioVerified !== true) {
+          const cache = CacheService.getScriptCache();
+          const failKey = 'pin_fail_' + id.toLowerCase();
+          const failCount = parseInt(cache.get(failKey) || '0', 10) || 0;
+          if (failCount >= 5) {
+            return { success: false, requirePin: true, nama: nama, message: 'Terlalu banyak percobaan PIN salah. Tunggu 5 menit sebelum mencoba lagi.' };
+          }
           const cleanPin = String(pinInput || '').trim();
           if (!cleanPin) {
             return { success: false, requirePin: true, nama: nama, message: 'Akun PIC memerlukan PIN Keamanan saat login.' };
           }
           if (!verifyPin_(cleanPin)) {
-            return { success: false, requirePin: true, nama: nama, message: 'PIN Keamanan PIC tidak sesuai.' };
+            cache.put(failKey, String(failCount + 1), 300);
+            const sisa = Math.max(0, 4 - failCount);
+            return { success: false, requirePin: true, nama: nama, message: 'PIN Keamanan PIC tidak sesuai.' + (sisa <= 2 ? ' (Sisa percobaan: ' + sisa + ')' : '') };
           }
+          cache.remove(failKey);
         }
         return {
           success: true,
@@ -2186,9 +2195,30 @@ function getAuditLogs(limit) {
   }
 }
 
+
+function isActorPic_(opsId) {
+  const clean = String(opsId || '').trim().toLowerCase();
+  if (!clean) return false;
+  const sheet = getMasterSheet_();
+  const lastRow = sheet.getLastRow();
+  if (lastRow < 2) return false;
+  const rows = sheet.getRange(2, 2, lastRow - 1, 3).getValues();
+  for (let i = 0; i < rows.length; i++) {
+    const id = String(rows[i][0] || '').trim().toLowerCase();
+    if (id === clean) {
+      const role = String(rows[i][2] || '').toUpperCase().trim();
+      return role === 'PIC' || role.includes('PIC') || role.includes('LEAD');
+    }
+  }
+  return false;
+}
+
 function saveAdminOpsConfig(payload) {
   try {
     if (!payload) return { success: false, message: 'Payload kosong.' };
+    if (!isActorPic_(payload.actorOpsId) && !verifyPin_(payload.pin)) {
+      return { success: false, message: 'Akses ditolak: Hanya PIC yang berhak mengubah parameter operasional.' };
+    }
     const props = PropertiesService.getScriptProperties();
     const maxBreak = Math.max(15, Math.min(180, parseInt(payload.maxBreakMins, 10) || 75));
     const warnBreak = Math.max(10, Math.min(maxBreak, parseInt(payload.warnBreakMins, 10) || 60));
@@ -2243,6 +2273,9 @@ function saveAdminBroadcast(payload) {
 function saveAdminPermissions(payload) {
   try {
     if (!payload) return { success: false, message: 'Payload kosong.' };
+    if (!isActorPic_(payload.actorOpsId) && !verifyPin_(payload.pin)) {
+      return { success: false, message: 'Akses ditolak: Hanya PIC yang berhak mengubah hak akses.' };
+    }
     const props = PropertiesService.getScriptProperties();
     const opGate = Boolean(payload.opGate);
     const opLeaderboard = Boolean(payload.opLeaderboard);
@@ -2458,8 +2491,11 @@ function getRTTData() {
   }
 }
 
-function getBujasSpreadsheetData(sheetName) {
+function getBujasSpreadsheetData(sheetName, actorOpsId) {
   try {
+    if (!isActorPic_(actorOpsId)) {
+      return { success: false, error: 'Akses ditolak: Spreadsheet Bujas khusus role PIC.', sheets: [], activeSheet: '', headers: [], rows: [] };
+    }
     const ss = SpreadsheetApp.openById(BUJAS_SPREADSHEET_ID);
     const allSheets = ss.getSheets().map(s => s.getName());
     if (!allSheets.length) return { success: true, sheets: [], activeSheet: '', headers: [], rows: [] };
@@ -2528,7 +2564,7 @@ function askAiOutbound(pesanUser, riwayat, isPic, actorOpsId, actorName) {
     let bujasSummary = null;
     if (isPic) {
       try {
-        const bj = getBujasSpreadsheetData('');
+        const bj = getBujasSpreadsheetData('', actorOpsId);
         if (bj && bj.success) {
           bujasSummary = { sheets: bj.sheets, activeSheet: bj.activeSheet, headers: bj.headers, sampleRows: (bj.rows || []).slice(0, 60) };
         }

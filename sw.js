@@ -1,4 +1,4 @@
-const CACHE_NAME = 'otb-pwa-v400';
+const CACHE_NAME = 'otb-pwa-v410';
 self.addEventListener('install', e => {
   self.skipWaiting();
 });

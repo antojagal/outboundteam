@@ -22,6 +22,7 @@
   <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.min.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/animejs/3.2.2/anime.min.js"></script>
   <style>
     :root {
       --bg-app: #dfece3; --bg-card: #f6fbf8; --bg-subtle: #e9f4ed; --bg-hover: #dcebe0;
@@ -2023,9 +2024,45 @@
       .rtt-charts-grid { grid-template-columns: 1fr; }
     }
 
+
+    /* ===== V4.1.0: SHIMMER LOADING + ANIMASI TOMBOL HIDUP + FADE-IN ON SCROLL ===== */
+    .skel-bar {
+      height: 12px; border-radius: 999px; width: 100%;
+      background: linear-gradient(90deg, var(--bg-subtle) 25%, rgba(201,150,54,0.22) 50%, var(--bg-subtle) 75%);
+      background-size: 200% 100%;
+      animation: otbShimmer 1.25s ease-in-out infinite;
+    }
+    .skel-bar.sm { width: 62%; }
+    .skel-bar.xs { width: 38%; }
+    @keyframes otbShimmer { 0% { background-position: 200% 0; } 100% { background-position: -200% 0; } }
+
+    .btn-anim-busy { position: relative; overflow: hidden; pointer-events: none; opacity: 0.92; }
+    .btn-anim-busy::after {
+      content: ""; position: absolute; left: 0; bottom: 0; height: 3px; width: 100%;
+      background: linear-gradient(90deg, transparent, var(--accent), transparent);
+      animation: otbBtnSweep 0.8s linear infinite;
+    }
+    @keyframes otbBtnSweep { from { transform: translateX(-100%); } to { transform: translateX(100%); } }
+    .btn-anim-done {
+      background: #059669 !important; color: #fff !important; border-color: #059669 !important;
+      animation: otbPopDone 0.36s var(--ios-spring);
+    }
+    @keyframes otbPopDone { 0% { transform: scale(0.92); } 55% { transform: scale(1.05); } 100% { transform: scale(1); } }
+
+    .cam-flash-overlay { position: fixed; inset: 0; background: #fff; opacity: 0; pointer-events: none; z-index: 9999; }
+    .cam-flash-overlay.fire { animation: otbCamFlash 0.42s ease-out; }
+    @keyframes otbCamFlash { 0% { opacity: 0.6; } 100% { opacity: 0; } }
+
+    .reveal-on-scroll {
+      opacity: 0; transform: translateY(14px) scale(0.99);
+      transition: opacity 0.48s var(--ios-spring), transform 0.52s var(--ios-spring);
+    }
+    .reveal-on-scroll.is-visible { opacity: 1; transform: translateY(0) scale(1); }
+
   </style>
 </head>
 <body>
+  <div class="cam-flash-overlay" id="camFlashOverlay"></div>
   <!-- LOGIN AKSES ANGGOTA (ANIMATED) -->
   <div class="login-overlay" id="loginOverlay">
     <svg class="login-bg-svg" viewBox="0 0 1200 800" preserveAspectRatio="xMidYMid slice" fill="none">
@@ -2124,7 +2161,7 @@
           Akses penuh tersedia untuk role <strong>PIC</strong>.<br>Role Operator &amp; Regular memiliki akses menu operasional.
         </div>
         <div style="text-align:center; font-size:11px; color:var(--text-muted); border-top:1px solid var(--border); padding-top:10px;">
-          &copy; 2026 Outbound Team B. All rights reserved. &bull; <span id="loginVersionBadge">v4.0.0 (2026-12-08)</span>
+          &copy; 2026 Outbound Team B. All rights reserved. &bull; <span id="loginVersionBadge">v4.1.0 (2026-12-08)</span>
         </div>
       </div>
 
@@ -3135,7 +3172,7 @@
         </div>
 
         <footer class="app-footer-main" style="text-align:center; padding-top:10px; margin-top:auto; font-size:12px; color:var(--text-muted);">
-          &copy; <span id="currentYearFooter">2026</span> <span id="footerAppName">Outbound Team B</span>. All rights reserved. &bull; <span id="appVersionBadge" style="font-weight:700; color:var(--accent-text);">v4.0.0 (2026-12-08)</span>
+          &copy; <span id="currentYearFooter">2026</span> <span id="footerAppName">Outbound Team B</span>. All rights reserved. &bull; <span id="appVersionBadge" style="font-weight:700; color:var(--accent-text);">v4.1.0 (2026-12-08)</span>
         </footer>
       </main>
     </div>
@@ -3637,7 +3674,7 @@
     const todayIso = () => getJakartaNowObj().iso;
 
     // Tempel URL Web App (/exec) dari Google Apps Script Anda di sini jika di-host di GitHub Pages:
-    const GAS_WEBAPP_URL = 'https://script.google.com/macros/s/AKfycbzT9yGxQCSWJQ2gGTM4xtnVySQOEZAfwY6UPU2vj-GpjkkoaCuTBYL2Trcyt94xQyvTXg/exec';
+    const GAS_WEBAPP_URL = '';
 
     function runGas(fn, args, onOk, onErr, btn, loadTxt, idleTxt) {
       if (btn) setBtnLoading(btn, true, loadTxt);
@@ -5131,7 +5168,7 @@
       $('sidebarAppSub').textContent = appSettings.appSubtitle;
       $('footerAppName').textContent = 'Outbound Team B';
       if ($('btnSetGeminiKey')) $('btnSetGeminiKey').textContent = s.hasGeminiKey ? 'API Key AI: Aktif (Ubah)' : 'Atur API Key AI';
-      const CLIENT_APP_VERSION = 'v4.0.0 (2026-12-08)'; if ($('appVersionBadge')) $('appVersionBadge').textContent = CLIENT_APP_VERSION; if ($('loginVersionBadge')) $('loginVersionBadge').textContent = CLIENT_APP_VERSION;
+      const CLIENT_APP_VERSION = 'v4.1.0 (2026-12-08)'; if ($('appVersionBadge')) $('appVersionBadge').textContent = CLIENT_APP_VERSION; if ($('loginVersionBadge')) $('loginVersionBadge').textContent = CLIENT_APP_VERSION;
       renderLogoSlot($('sidebarBrandMark'), appSettings.appLogo, appSettings.appName);
       renderLogoSlot($('loginBrandMark'), appSettings.appLogo, appSettings.appName);
       resetAdminFormFromState();
@@ -7672,17 +7709,28 @@
       $('breakPlannerModal').classList.add('show');
     }
 
+    function isBreakPlannerEligible_(m) {
+      if (!m || String(m.status || '').toLowerCase() !== 'hadir') return false;
+      const cat = String(m.kategori || '').toUpperCase();
+      return !['PIC', 'TEAM LEAD'].some(r => cat.includes(r));
+    }
+
     function autoDistributeBreakWaves(notify) {
       const count = parseInt($('bpWaveCountSelect') ? $('bpWaveCountSelect').value : '3', 10) || 3;
-      const hadirList = (globalData || []).filter(m => String(m.status || '').toLowerCase() === 'hadir');
-      const pics = hadirList.filter(m => ['PIC', 'TEAM LEAD'].some(r => String(m.kategori || '').toUpperCase().includes(r)));
-      const ops = hadirList.filter(m => String(m.kategori || '').toUpperCase().includes('OPERATOR'));
-      const regs = hadirList.filter(m => !pics.includes(m) && !ops.includes(m));
-      [...pics, ...ops, ...regs].forEach((m, idx) => {
+      const eligible = (globalData || []).filter(isBreakPlannerEligible_);
+      const ops = eligible.filter(m => String(m.kategori || '').toUpperCase().includes('OPERATOR'));
+      const regs = eligible.filter(m => !ops.includes(m));
+      const mixed = [];
+      const maxLen = Math.max(ops.length, regs.length);
+      for (let i = 0; i < maxLen; i++) {
+        if (i < ops.length) mixed.push(ops[i]);
+        if (i < regs.length) mixed.push(regs[i]);
+      }
+      mixed.forEach((m, idx) => {
         bpAssignments[m.id] = (idx % count) + 1;
       });
       renderBreakPlannerModal();
-      if (notify) showNotification('Kloter Disusun', `Pembagian ${count} kloter istirahat untuk ${hadirList.length} anggota hadir berhasil diseimbangkan.`);
+      if (notify) showNotification('Kloter Disusun', `Pembagian ${count} kloter untuk ${mixed.length} anggota (Operator & Regular, tanpa PIC) berhasil diseimbangkan.`);
     }
 
     function moveBreakPlannerMember(opsId, waveNum) {
@@ -7694,7 +7742,7 @@
       const shiftCode = $('bpShiftSelect') ? $('bpShiftSelect').value : 'S1';
       const count = parseInt($('bpWaveCountSelect') ? $('bpWaveCountSelect').value : '3', 10) || 3;
       const windows = getBreakSlotWindows_(shiftCode, count);
-      const hadirList = (globalData || []).filter(m => String(m.status || '').toLowerCase() === 'hadir');
+      const hadirList = (globalData || []).filter(isBreakPlannerEligible_);
 
       // ETD strip dari jadwal hari ini
       const etdStrip = $('bpEtdStrip');
@@ -7716,13 +7764,11 @@
         return;
       }
 
-      let allHavePic = true;
       let html = '';
       for (let w = 1; w <= count; w++) {
         const members = hadirList.filter(m => (bpAssignments[m.id] || 1) === w);
-        const picCount = members.filter(m => ['PIC', 'TEAM LEAD'].some(r => String(m.kategori || '').toUpperCase().includes(r))).length;
-        const opCount = members.length - picCount;
-        if (picCount === 0) allHavePic = false;
+        const opCount = members.filter(m => String(m.kategori || '').toUpperCase().includes('OPERATOR')).length;
+        const regCount = members.length - opCount;
 
         const opts = Array.from({ length: count }, (_, i) => i + 1)
           .map(n => `<option value="${n}" ${n === w ? 'selected' : ''}>Kloter ${n}</option>`).join('');
@@ -7737,9 +7783,8 @@
               <span class="period-pill">${members.length} Orang</span>
             </div>
             <div style="display:flex;flex-wrap:wrap;gap:6px;">
-              <span class="period-pill">PIC/Lead: ${picCount}</span>
-              <span class="period-pill">Op/Reg: ${opCount}</span>
-              ${picCount === 0 ? '<span class="period-pill" style="background:#fef3c7;color:#92400e;border-color:#fde68a;">Tanpa PIC</span>' : ''}
+              <span class="period-pill">Operator: ${opCount}</span>
+              <span class="period-pill">Regular: ${regCount}</span>
             </div>
             <div style="display:flex;flex-direction:column;gap:7px;max-height:340px;overflow-y:auto;">
               ${members.map(m => `
@@ -7760,9 +7805,9 @@
       grid.innerHTML = html;
 
       if ($('bpCoverageBadge')) {
-        $('bpCoverageBadge').textContent = allHavePic ? 'PIC & Tim Seimbang' : 'Ada Kloter Tanpa PIC';
-        $('bpCoverageBadge').style.background = allHavePic ? '' : '#fef3c7';
-        $('bpCoverageBadge').style.color = allHavePic ? '' : '#92400e';
+        $('bpCoverageBadge').textContent = 'Mix Operator & Regular (Tanpa PIC)';
+        $('bpCoverageBadge').style.background = '';
+        $('bpCoverageBadge').style.color = '';
       }
     }
 
@@ -7771,7 +7816,7 @@
       const shiftCode = $('bpShiftSelect') ? $('bpShiftSelect').value : 'S1';
       const count = parseInt($('bpWaveCountSelect') ? $('bpWaveCountSelect').value : '3', 10) || 3;
       const windows = getBreakSlotWindows_(shiftCode, count);
-      const hadirList = (globalData || []).filter(m => String(m.status || '').toLowerCase() === 'hadir');
+      const hadirList = (globalData || []).filter(isBreakPlannerEligible_);
       const lines = [`*JADWAL KLOTER ISTIRAHAT — ${shiftTxt}*`];
       for (let w = 1; w <= count; w++) {
         const members = hadirList.filter(m => (bpAssignments[m.id] || 1) === w);
@@ -8217,7 +8262,7 @@
 
     function loadRttData(forceRefresh) {
       if (rttAllData.length && !forceRefresh) { applyRttFilters(); return; }
-      if ($('rttSummaryBody')) $('rttSummaryBody').innerHTML = '<tr><td colspan="6" class="empty-msg">Memuat data Rekap Outgoing Medan DC...</td></tr>';
+      if ($('rttSummaryBody')) $('rttSummaryBody').innerHTML = renderSkeletonRows_(6, 4);
       runGas('getRTTData', [], res => {
         if (res && res.success) {
           rttAllData = res.data || [];
@@ -8383,8 +8428,8 @@
     /* ================= SPREADSHEET BUJAS (KHUSUS PIC) ================= */
     function loadBujasData(sheetName) {
       if (!isPicUser(currentUserSession)) return;
-      if ($('bujasTbody')) $('bujasTbody').innerHTML = '<tr><td class="empty-msg">Memuat data Spreadsheet Bujas...</td></tr>';
-      runGas('getBujasSpreadsheetData', [sheetName || ''], res => {
+      if ($('bujasTbody')) $('bujasTbody').innerHTML = renderSkeletonRows_(Math.max(4, bujasHeaders.length || 5), 4);
+      runGas('getBujasSpreadsheetData', [sheetName || '', currentUserSession?.id || ''], res => {
         if (res && res.success) {
           bujasAllSheets = res.sheets || [];
           bujasActiveSheet = res.activeSheet || '';
@@ -8566,6 +8611,70 @@
         aiChatHistory.push({ pengirim: 'user', teks: q }, { pengirim: 'bot', teks: lastB.textContent.trim().slice(0, 1000) });
       }
     };
+
+
+    /* ================= V4.1.0: SHIMMER SKELETON + ANIMASI TOMBOL HIDUP + FADE-IN ON SCROLL ================= */
+    function renderSkeletonRows_(cols, count) {
+      let out = '';
+      for (let r = 0; r < (count || 4); r++) {
+        out += '<tr>' + Array.from({ length: cols }, (_, c) =>
+          `<td><div class="skel-bar ${c === 0 ? '' : (c % 2 ? 'sm' : 'xs')}"></div></td>`
+        ).join('') + '</tr>';
+      }
+      return out;
+    }
+
+    function flashActionBtn_(btn, doneText, isCam) {
+      if (!btn) return;
+      if (isCam) {
+        const fl = $('camFlashOverlay');
+        if (fl) { fl.classList.remove('fire'); void fl.offsetWidth; fl.classList.add('fire'); }
+      }
+      if (typeof anime === 'function') {
+        anime({ targets: btn, scale: [0.92, 1.05, 1], duration: 360, easing: 'easeOutElastic(1, .6)' });
+      }
+      const orig = btn.dataset.origHtml || btn.innerHTML;
+      btn.dataset.origHtml = orig;
+      btn.classList.remove('btn-anim-busy');
+      btn.classList.add('btn-anim-done');
+      btn.innerHTML = `<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6"><polyline points="20 6 9 17 4 12"></polyline></svg><span>${escapeHtml(doneText || 'Berhasil!')}</span>`;
+      clearTimeout(btn._doneTimer);
+      btn._doneTimer = setTimeout(() => {
+        btn.classList.remove('btn-anim-done');
+        btn.innerHTML = orig;
+      }, 1500);
+    }
+
+    document.addEventListener('click', e => {
+      const btn = e.target.closest('button');
+      if (!btn) return;
+      const txt = (btn.textContent || '').toLowerCase();
+      if (txt.includes('salin') || txt.includes('copy')) flashActionBtn_(btn, 'Tersalin!', false);
+      else if (txt.includes('kirim wa')) flashActionBtn_(btn, 'Siap di WA!', false);
+      else if (txt.includes('screenshot')) flashActionBtn_(btn, 'PNG HD Siap!', true);
+      else if (txt.includes('pdf')) flashActionBtn_(btn, 'PDF Siap!', false);
+      else if (txt.includes('export') || txt.includes('unduh')) flashActionBtn_(btn, 'Terunduh!', false);
+    });
+
+    let _otbScrollObs = null;
+    function initScrollReveal_() {
+      if (typeof IntersectionObserver !== 'function') return;
+      if (_otbScrollObs) _otbScrollObs.disconnect();
+      const targets = document.querySelectorAll('.kpi-card, .panel, .personal-card');
+      _otbScrollObs = new IntersectionObserver(entries => {
+        entries.forEach(en => {
+          if (en.isIntersecting) {
+            en.target.classList.add('is-visible');
+            _otbScrollObs.unobserve(en.target);
+          }
+        });
+      }, { threshold: 0.06, rootMargin: '0px 0px -16px 0px' });
+      targets.forEach(el => {
+        if (!el.classList.contains('reveal-on-scroll')) el.classList.add('reveal-on-scroll');
+        _otbScrollObs.observe(el);
+      });
+    }
+    setTimeout(initScrollReveal_, 120);
 
   </script>
 </body>
