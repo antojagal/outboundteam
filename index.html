@@ -1926,6 +1926,14 @@ box-shadow: 0 8px 18px rgba(201,150,54,0.28) !important;
 .lt-body-v43 .field {
 border-radius: 14px !important; background: var(--bg-subtle) !important;
 }
+.btn-guest {
+height: 44px; width: 100%; border-radius: 999px !important;
+background: #eef3f2 !important; color: #243433 !important;
+border: 1px solid #d2dedc !important; font-size: 12.5px; font-weight: 700;
+}
+.btn-guest:hover { background: #e3ecea !important; border-color: #9cb2ae !important; }
+.lt-head-v43.state-error { background: linear-gradient(135deg, #3b2323, #5c2b2b) !important; }
+.lt-head-v43.state-success { background: linear-gradient(135deg, #1b3a2e, #245743) !important; }
 </style>
 </head>
 <body>
@@ -1939,7 +1947,7 @@ border-radius: 14px !important; background: var(--bg-subtle) !important;
       <circle class="log-hub-pulse" cx="560" cy="590" r="5" fill="#c99636" />
     </svg>
     <form class="login-card login-ticket-v43" id="loginCardBox" onsubmit="event.preventDefault(); submitMemberLogin(false);">
-      <div class="lt-head-v43">
+      <div class="lt-head-v43" id="ltHeadBox">
         <div class="lt-route-bar">
           <div>
             <div class="lt-hub-sub">ORIGIN HUB</div>
@@ -1974,6 +1982,7 @@ border-radius: 14px !important; background: var(--bg-subtle) !important;
           <input type="password" id="loginPinInput" class="field pin-input" maxlength="6" inputmode="numeric" style="height:46px; font-weight:700; letter-spacing:4px;" placeholder="••••" autocomplete="current-password">
         </div>
         <button type="submit" class="btn btn-primary" id="btnLoginSubmit" style="height:46px; width:100%; font-size:13.5px; font-weight:800;">Masuk ke Dasboard</button>
+        <button type="button" class="btn btn-guest" id="btnGuestLogin" onclick="loginAsGuest()"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg><span>Masuk sebagai Tamu</span></button>
         <button type="button" class="btn btn-ghost" id="btnBiometricLogin" onclick="loginWithBiometric()" style="display:none; height:44px; width:100%; font-size:12.5px; border-radius:999px; border-color:var(--accent);">
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--accent)" stroke-width="2"><path d="M12 11c0 3.517-1.009 6.799-2.753 9.571m-3.44-2.04l.054-.09A13.916 13.916 0 0 0 8 11a4 4 0 1 1 8 0c0 1.017-.07 2.019-.203 3m-2.118 6.844A21.88 21.88 0 0 0 15.171 17m3.839 1.132c.645-2.266.99-4.659.99-7.132A8 8 0 0 0 8 4.07M3 15.364c.64-1.319 1-2.8 1-4.364 0-1.457.39-2.823 1.07-4"></path></svg>
           <span id="btnBiometricText">Masuk dengan Sidik Jari / Wajah</span>
@@ -1981,10 +1990,10 @@ border-radius: 14px !important; background: var(--bg-subtle) !important;
         <button type="button" class="btn btn-sage" id="btnInstallPwa" onclick="triggerPwaInstall()" style="display:none; height:42px; width:100%; font-size:12.5px; border-radius:999px;">Install Aplikasi ke HP</button>
         <div id="loginLockNotice" style="display:none; font-size:11.5px; color:#b45309; background:#fffbeb; border:1px solid #fde68a; border-radius:10px; padding:7px 10px; text-align:center; font-weight:600;"></div>
         <div style="font-size:11.5px; color:var(--text-muted); text-align:center; line-height:1.45;">
-          Akses penuh tersedia untuk role <strong>PIC</strong>.<br>Role Operator &amp; Regular memiliki akses menu operasional.
+          Akses penuh tersedia untuk role <strong>PIC</strong>.<br>Mode <strong>Tamu</strong> hanya dapat melihat Schedule Outbound &amp; Pending Line Haul.
         </div>
         <div style="text-align:center; font-size:11px; color:var(--text-muted); border-top:1px dashed var(--border); padding-top:10px;">
-          &copy; 2026 Outbound Team B. All rights reserved. &bull; <span id="loginVersionBadge" class="mono">v4.3.1 (2026-12-08)</span>
+          &copy; 2026 Outbound Team B. All rights reserved. &bull; <span id="loginVersionBadge" class="mono">v4.3.3 (2026-12-10)</span>
         </div>
       </div>
     </form>
@@ -2923,7 +2932,7 @@ border-radius: 14px !important; background: var(--bg-subtle) !important;
           </section>
         </div>
         <footer class="app-footer-main" style="text-align:center; padding-top:10px; margin-top:auto; font-size:12px; color:var(--text-muted);">
-          &copy; <span id="currentYearFooter">2026</span> <span id="footerAppName">Outbound Team B</span>. All rights reserved. &bull; <span id="appVersionBadge" style="font-weight:700; color:var(--accent-text);">v4.3.1 (2026-12-08)</span>
+          &copy; <span id="currentYearFooter">2026</span> <span id="footerAppName">Outbound Team B</span>. All rights reserved. &bull; <span id="appVersionBadge" style="font-weight:700; color:var(--accent-text);">v4.3.3 (2026-12-10)</span>
         </footer>
       </main>
     </div>
@@ -3399,7 +3408,7 @@ border-radius: 14px !important; background: var(--bg-subtle) !important;
     const todayIso = () => getJakartaNowObj().iso;
 
     // Tempel URL Web App (/exec) dari Google Apps Script Anda di sini jika di-host di GitHub Pages:
-    const GAS_WEBAPP_URL = 'https://script.google.com/macros/s/AKfycbzT9yGxQCSWJQ2gGTM4xtnVySQOEZAfwY6UPU2vj-GpjkkoaCuTBYL2Trcyt94xQyvTXg/exec';
+    const GAS_WEBAPP_URL = '';
 
     function runGas(fn, args, onOk, onErr, btn, loadTxt, idleTxt) {
       if (btn) setBtnLoading(btn, true, loadTxt);
@@ -3504,6 +3513,10 @@ border-radius: 14px !important; background: var(--bg-subtle) !important;
 
     function switchView(view) {
       closeMobileSidebar();
+      if (isGuestUser(currentUserSession) && view !== 'schedule' && view !== 'monitoring') {
+        showNotification('Mode Tamu', 'Akses Tamu hanya dapat melihat Schedule Outbound dan Pending Line Haul.');
+        view = 'schedule';
+      }
       const pmCheck = (appSettings && appSettings.permissions) ? appSettings.permissions : {};
       const blockedForNonPic = ['anggota', 'admin', 'bujas'].concat(pmCheck.opLeaderboard ? [] : ['peringkat']).concat(pmCheck.opRtt === false ? ['rtt'] : []);
       if (currentUserSession && !isPicUser(currentUserSession) && blockedForNonPic.includes(view)) {
@@ -3723,6 +3736,23 @@ border-radius: 14px !important; background: var(--bg-subtle) !important;
       return user.isPic === true || r === 'PIC' || r.includes('PIC') || r.includes('LEAD');
     }
 
+    function isGuestUser(user) {
+      if (!user) return false;
+      const r = String(user.role || '').toUpperCase().trim();
+      return user.isGuest === true || r === 'TAMU';
+    }
+
+    function loginAsGuest() {
+      const guestUser = { id: 'TAMU', nama: 'Tamu', role: 'TAMU', isPic: false, isGuest: true, foto: '' };
+      localStorage.setItem('otb_user_session_v1', JSON.stringify(guestUser));
+      if ($('loginPinGroup')) $('loginPinGroup').style.display = 'none';
+      if ($('loginPinInput')) $('loginPinInput').value = '';
+      if ($('loginErrorMsg')) $('loginErrorMsg').style.display = 'none';
+      applyRoleAccess(guestUser);
+      switchView('schedule');
+      showNotification('Mode Tamu Aktif', 'Anda masuk sebagai Tamu (hanya lihat Schedule Outbound & Pending Line Haul).');
+    }
+
     function applyRoleAccess(user) {
       currentUserSession = user || null;
       if (!user) {
@@ -3733,15 +3763,25 @@ border-radius: 14px !important; background: var(--bg-subtle) !important;
 
       $('loginOverlay').style.display = 'none';
       $('sbUserCard').style.display = 'flex';
+      const guestMode = isGuestUser(user);
+      const fullAccess = !guestMode && isPicUser(user);
       $('sbUserName').textContent = user.nama || user.id;
-      $('sbUserRole').textContent = isPicUser(user) ? `${user.role} • Akses Penuh` : `${user.role} • Terbatas`;
+      $('sbUserRole').textContent = guestMode ? 'TAMU • Hanya Lihat' : (fullAccess ? `${user.role} • Akses Penuh` : `${user.role} • Terbatas`);
       $('sbUserAvatar').innerHTML = user.foto ? `<img src="${user.foto}" alt="">` : escapeHtml(getInitials(user.nama || user.id));
 
-      const fullAccess = isPicUser(user);
-      // Menu sesuai role:
-      // PIC: seluruh fitur terbuka
-      // Operator / Regular: hanya Monitoring Istirahat, Schedule Outbound, Pending Line Haul, Rekap Kehadiran, Jadwal Shift
       const toggleEl = (id, show) => { if ($(id)) $(id).style.display = show ? '' : 'none'; };
+      toggleEl('nav-dashboard', !guestMode);
+      toggleEl('nav-schedule', true);
+      toggleEl('nav-monitoring', true);
+      toggleEl('nav-rekap', !guestMode);
+      toggleEl('nav-kalender', !guestMode);
+      toggleEl('nav-rtt', !guestMode);
+      toggleEl('nav-assistant', !guestMode);
+      toggleEl('mb-nav-dashboard', !guestMode);
+      toggleEl('mb-nav-schedule', true);
+      toggleEl('mb-nav-monitoring', true);
+      toggleEl('mb-nav-rekap', !guestMode);
+      toggleEl('mb-nav-assistant', !guestMode);
       toggleEl('btnSidebarCtaAbsensi', fullAccess);
       toggleEl('nav-gate', fullAccess);
       toggleEl('nav-anggota', fullAccess);
@@ -3751,11 +3791,12 @@ border-radius: 14px !important; background: var(--bg-subtle) !important;
       toggleEl('schBtnGateOutbound', fullAccess);
       if ($('picKioskBar')) $('picKioskBar').style.display = fullAccess ? 'flex' : 'none';
       if ($('btnHeaderScanQr')) $('btnHeaderScanQr').style.display = fullAccess ? 'inline-flex' : 'none';
+      if ($('btnRegisterBiometric')) $('btnRegisterBiometric').style.display = guestMode ? 'none' : '';
       renderPersonalSummaryCard();
 
       applyMemberRolePermissions();
       localStorage.setItem(LAST_ACTIVE_KEY, String(Date.now()));
-      if (typeof refreshBiometricUI_ === 'function') refreshBiometricUI_();
+      if (!guestMode && typeof refreshBiometricUI_ === 'function') refreshBiometricUI_();
       if (typeof renderBroadcastBanner === 'function') renderBroadcastBanner();
     }
 
@@ -3766,6 +3807,7 @@ border-radius: 14px !important; background: var(--bg-subtle) !important;
           const parsed = JSON.parse(raw);
           if (parsed && parsed.id) {
             applyRoleAccess(parsed);
+            if (isGuestUser(parsed)) switchView('schedule');
             return;
           }
         }
@@ -3776,16 +3818,17 @@ border-radius: 14px !important; background: var(--bg-subtle) !important;
 
     function resetLoginStageMood() {
       if ($('loginPinGroup') && !$('loginPinInput')?.value) $('loginPinGroup').style.display = 'none';
+      if ($('ltHeadBox')) $('ltHeadBox').classList.remove('state-error', 'state-success');
       if ($('sqStageBox')) $('sqStageBox').classList.remove('angry', 'success');
       if ($('loginEmojiOrb')) $('loginEmojiOrb').textContent = '🔐';
       if ($('loginStageText')) {
-        $('loginStageText').textContent = 'Masukkan OPS ID untuk membuka kunci akses';
-        $('loginStageText').style.color = 'var(--text-secondary)';
+        $('loginStageText').textContent = 'Masukkan OPS ID untuk akses operasional';
+        $('loginStageText').style.color = 'rgba(238,245,245,0.78)';
       }
       if ($('loginErrorMsg')) $('loginErrorMsg').style.display = 'none';
     }
 
-    function submitMemberLogin(bioVerified = false) {
+    function submitMemberLogin(bioVerified = false, bioToken = '') {
       const opsId = ($('loginOpsIdInput')?.value || '').trim();
       const pinVal = ($('loginPinInput')?.value || '').trim();
       const errBox = $('loginErrorMsg');
@@ -3796,17 +3839,17 @@ border-radius: 14px !important; background: var(--bg-subtle) !important;
         return;
       }
 
-      // Cek cache lokal terlebih dahulu jika sedang offline
       if (!navigator.onLine && globalData && globalData.length) {
         const localMatch = globalData.find(m => String(m.id || '').trim().toLowerCase() === opsId.toLowerCase());
         if (localMatch) {
           const r = String(localMatch.kategori || 'OPERATOR').toUpperCase().trim();
           const isPic = r === 'PIC' || r.includes('PIC') || r.includes('LEAD');
-          if (isPic && bioVerified !== true) {
-            triggerLoginError('Akun PIC wajib terhubung ke internet (atau memakai Sidik Jari terdaftar) untuk verifikasi PIN.');
+          if (isPic) {
+            errBox.textContent = 'Akun PIC wajib terhubung ke internet untuk verifikasi keamanan server.';
+            errBox.style.display = 'block';
             return;
           }
-          const user = { id: localMatch.id, nama: localMatch.nama, role: r, isPic: isPic, foto: localMatch.foto || '', verifiedPin: isPic ? '__PIC_SESSION_VERIFIED__' : '' };
+          const user = { id: localMatch.id, nama: localMatch.nama, role: r, isPic: false, foto: localMatch.foto || '' };
           localStorage.setItem('otb_user_session_v1', JSON.stringify(user));
           applyRoleAccess(user);
           switchView('dashboard');
@@ -3816,6 +3859,10 @@ border-radius: 14px !important; background: var(--bg-subtle) !important;
       }
 
       const triggerLoginSuccessAnim = user => {
+        if ($('ltHeadBox')) {
+          $('ltHeadBox').classList.remove('state-error');
+          $('ltHeadBox').classList.add('state-success');
+        }
         if ($('sqStageBox')) {
           $('sqStageBox').classList.remove('angry');
           $('sqStageBox').classList.add('success');
@@ -3823,7 +3870,7 @@ border-radius: 14px !important; background: var(--bg-subtle) !important;
         if ($('loginEmojiOrb')) $('loginEmojiOrb').textContent = '🥳';
         if ($('loginStageText')) {
           $('loginStageText').textContent = `Selamat datang, ${user.nama} (${user.role})!`;
-          $('loginStageText').style.color = '#86efac';
+          $('loginStageText').style.color = '#a7f3d0';
         }
         if ($('btnLoginSubmit')) {
           $('btnLoginSubmit').style.background = '#059669';
@@ -3844,23 +3891,27 @@ border-radius: 14px !important; background: var(--bg-subtle) !important;
               $('btnLoginSubmit').textContent = 'Masuk ke Dasboard';
             }
             applyRoleAccess(user);
-            switchView('dashboard');
+            switchView(isGuestUser(user) ? 'schedule' : 'dashboard');
             resetLoginStageMood();
           }, 380);
         }, 480);
       };
 
-      const triggerLoginError = msg => {
+      const triggerLoginError = (msg, stageLabel = 'Verifikasi Login Gagal', focusEl = null) => {
         errBox.textContent = msg;
         errBox.style.display = 'block';
+        if ($('ltHeadBox')) {
+          $('ltHeadBox').classList.remove('state-success');
+          $('ltHeadBox').classList.add('state-error');
+        }
         if ($('sqStageBox')) {
           $('sqStageBox').classList.remove('success');
           $('sqStageBox').classList.add('angry');
         }
         if ($('loginEmojiOrb')) $('loginEmojiOrb').textContent = '😡';
         if ($('loginStageText')) {
-          $('loginStageText').textContent = 'OPS ID tidak terdaftar di Master!';
-          $('loginStageText').style.color = 'var(--sakit-text)';
+          $('loginStageText').textContent = stageLabel;
+          $('loginStageText').style.color = '#fecaca';
         }
         const card = $('loginCardBox');
         if (card) {
@@ -3868,42 +3919,43 @@ border-radius: 14px !important; background: var(--bg-subtle) !important;
           void card.offsetWidth;
           card.classList.add('shake');
         }
+        if (focusEl) setTimeout(() => focusEl.focus(), 60);
       };
 
       const btn = $('btnLoginSubmit');
-      runGas('loginAnggota', [opsId, pinVal, bioVerified === true], res => {
+      runGas('loginAnggota', [opsId, pinVal, bioVerified === true, bioToken || ''], res => {
         if (res && res.success && res.user) {
-          if (res.user.isPic && !pinVal && bioVerified !== true) {
+          if (res.user.isPic && !res.user.sessionToken) {
             if ($('loginPinGroup')) $('loginPinGroup').style.display = 'flex';
-            setTimeout(() => $('loginPinInput')?.focus(), 60);
-            errBox.textContent = 'Akun PIC wajib memasukkan PIN Keamanan.';
-            errBox.style.display = 'block';
+            triggerLoginError('Sesi PIC tidak valid. Silakan masukkan PIN Keamanan.', 'Verifikasi PIN PIC', $('loginPinInput'));
             return;
           }
-          if (res.user.isPic) res.user.verifiedPin = pinVal || '__PIC_SESSION_VERIFIED__';
           if ($('loginPinGroup')) $('loginPinGroup').style.display = 'none';
           if ($('loginPinInput')) $('loginPinInput').value = '';
           localStorage.setItem('otb_user_session_v1', JSON.stringify(res.user));
           triggerLoginSuccessAnim(res.user);
         } else if (res && res.requirePin) {
           if ($('loginPinGroup')) $('loginPinGroup').style.display = 'flex';
-          setTimeout(() => $('loginPinInput')?.focus(), 60);
-          errBox.textContent = res.message || 'Akun PIC wajib memasukkan PIN Keamanan.';
-          errBox.style.display = 'block';
+          const lbl = res.rateLimited ? 'Akses Dikunci Sementara' : (pinVal ? 'PIN Keamanan Tidak Sesuai' : 'Verifikasi PIN PIC');
+          triggerLoginError(res.message || 'Akun PIC wajib memasukkan PIN Keamanan.', lbl, $('loginPinInput'));
         } else {
-          triggerLoginError(res?.message || 'OPS ID tidak ditemukan.');
+          triggerLoginError(res?.message || 'OPS ID tidak ditemukan.', 'OPS ID Tidak Terdaftar', $('loginOpsIdInput'));
         }
       }, err => {
-        triggerLoginError(err?.message || 'Gagal memverifikasi OPS ID ke server.');
-      }, btn, 'Memverifikasi...', 'Masuk Dashboard');
+        triggerLoginError(err?.message || 'Gagal memverifikasi OPS ID ke server.', 'Koneksi Server Gagal');
+      }, btn, 'Memverifikasi...', 'Masuk ke Dasboard');
     }
 
     function logoutAnggota() {
       localStorage.removeItem('otb_user_session_v1');
       if ($('loginOpsIdInput')) $('loginOpsIdInput').value = '';
+      if ($('loginPinInput')) $('loginPinInput').value = '';
+      if ($('loginPinGroup')) $('loginPinGroup').style.display = 'none';
+      if ($('loginLockNotice')) $('loginLockNotice').style.display = 'none';
       if ($('loginErrorMsg')) $('loginErrorMsg').style.display = 'none';
-      switchView('dashboard');
+      resetLoginStageMood();
       applyRoleAccess(null);
+      switchView('dashboard');
       setTimeout(() => $('loginOpsIdInput')?.focus(), 100);
     }
 
@@ -4892,7 +4944,7 @@ border-radius: 14px !important; background: var(--bg-subtle) !important;
       $('sidebarAppSub').textContent = appSettings.appSubtitle;
       $('footerAppName').textContent = 'Outbound Team B';
       if ($('btnSetGeminiKey')) $('btnSetGeminiKey').textContent = s.hasGeminiKey ? 'API Key AI: Aktif (Ubah)' : 'Atur API Key AI';
-      const CLIENT_APP_VERSION = 'v4.3.1 (2026-12-08)'; if ($('appVersionBadge')) $('appVersionBadge').textContent = CLIENT_APP_VERSION; if ($('loginVersionBadge')) $('loginVersionBadge').textContent = CLIENT_APP_VERSION;
+      const CLIENT_APP_VERSION = 'v4.3.3 (2026-12-10)'; if ($('appVersionBadge')) $('appVersionBadge').textContent = CLIENT_APP_VERSION; if ($('loginVersionBadge')) $('loginVersionBadge').textContent = CLIENT_APP_VERSION;
       renderLogoSlot($('sidebarBrandMark'), appSettings.appLogo, appSettings.appName);
       renderLogoSlot($('loginBrandMark'), appSettings.appLogo, appSettings.appName);
       resetAdminFormFromState();
@@ -4903,7 +4955,8 @@ border-radius: 14px !important; background: var(--bg-subtle) !important;
 
     function applyMemberRolePermissions() {
       if (!currentUserSession) return;
-      const fullAccess = isPicUser(currentUserSession);
+      const guestMode = isGuestUser(currentUserSession);
+      const fullAccess = !guestMode && isPicUser(currentUserSession);
       const pm = (appSettings && appSettings.permissions) ? appSettings.permissions : {};
       const allowGate = fullAccess || !!pm.opGate;
       const allowPeringkat = fullAccess || !!pm.opLeaderboard;
@@ -4920,6 +4973,11 @@ border-radius: 14px !important; background: var(--bg-subtle) !important;
       if (kioskBar) kioskBar.style.display = fullAccess ? 'flex' : 'none';
       if ($('schBtnPasteData')) $('schBtnPasteData').style.display = fullAccess ? 'inline-flex' : 'none';
       if ($('monBtnPasteRaw')) $('monBtnPasteRaw').style.display = fullAccess ? 'inline-flex' : 'none';
+      if (guestMode) {
+        if ($('nav-gate')) $('nav-gate').style.display = 'none';
+        if ($('nav-peringkat')) $('nav-peringkat').style.display = 'none';
+        if ($('schBtnGateOutbound')) $('schBtnGateOutbound').style.display = 'none';
+      }
       updateSlateGoldSummaryUI_();
       if (typeof renderTable === 'function' && globalData && globalData.length) renderTable();
       if (typeof monFilterTable === 'function' && monAggregatedData && monAggregatedData.length) monFilterTable();
@@ -5909,8 +5967,8 @@ border-radius: 14px !important; background: var(--bg-subtle) !important;
              <ul style="padding-left:16px; margin-top:4px;">${warningList.map(w => `<li>${escapeHtml(w)}</li>`).join('')}</ul>
            </div>`
         : '';
-      if (currentUserSession && isPicUser(currentUserSession)) {
-        const sessionPin = currentUserSession.verifiedPin || '__PIC_SESSION_VERIFIED__';
+      if (currentUserSession && isPicUser(currentUserSession) && currentUserSession.sessionToken) {
+        const sessionPin = currentUserSession.sessionToken;
         return Swal.fire({
           title: 'Konfirmasi PIC',
           html: `<div>${escapeHtml(text)}</div>${warnHtml}`,
@@ -6727,7 +6785,7 @@ border-radius: 14px !important; background: var(--bg-subtle) !important;
       if (rows.length <= 1) return showNotification('Perhatian', 'Data minimal harus terdiri dari header dan 1 baris isi.');
 
       const btn = $('schBtnSaveRawPaste');
-      runGas('simpanDataKeSheet', [rows], res => {
+      runGas('simpanDataKeSheet', [rows, currentUserSession?.role || ''], res => {
         if (res && res.success) {
           schToggleRawModal();
           showNotification('Berhasil', `Berhasil menyinkronkan ${rows.length - 1} jadwal ke Spreadsheet!`);
@@ -6740,17 +6798,31 @@ border-radius: 14px !important; background: var(--bg-subtle) !important;
       }, btn, 'Menyimpan...', 'Simpan ke Spreadsheet & Proses');
     }
 
+    function calcUltraHdScale_(el, minTargetPx = 2560, maxDimPx = 7600) {
+      const w = Math.max(el?.scrollWidth || 0, el?.offsetWidth || 0, 780);
+      const h = Math.max(el?.scrollHeight || 0, el?.offsetHeight || 0, 400);
+      let sc = Math.min(4, Math.max(3, Math.ceil(minTargetPx / w)));
+      if (w * sc > maxDimPx) sc = Math.max(2, Math.floor((maxDimPx / w) * 10) / 10);
+      if (h * sc > maxDimPx) sc = Math.max(2, Math.floor((maxDimPx / h) * 10) / 10);
+      return sc;
+    }
+
     function schExportHDScreenshot() {
       const target = $('schTablesApp');
       if (!target) return;
-      showNotification('Memproses', 'Menyiapkan tangkapan layar tabel jadwal HD...');
+      showNotification('Memproses', 'Menyiapkan tangkapan layar tabel jadwal Ultra HD...');
       const isDark = document.documentElement.getAttribute('data-theme') === 'dark';
+      const renderW = Math.max(target.scrollWidth || 0, 1180);
+      const uhdScale = calcUltraHdScale_({ scrollWidth: renderW, scrollHeight: target.scrollHeight || 900 }, 2800);
       html2canvas(target, {
-        scale: 2, useCORS: true, logging: false,
+        scale: uhdScale, useCORS: true, logging: false,
+        windowWidth: renderW,
         backgroundColor: isDark ? '#09130e' : '#e4efe7',
         onclone: clonedDoc => {
           const container = clonedDoc.getElementById('schTablesApp');
           if (container) {
+            container.style.width = renderW + 'px';
+            container.style.maxWidth = 'none';
             const wm = clonedDoc.createElement('div');
             wm.style.cssText = `text-align:center; padding:12px 0; font-size:11px; font-weight:700; color:${isDark ? '#87a394' : '#547160'};`;
             wm.innerHTML = '&copy; Outbound Team B. All rights reserved.';
@@ -6761,9 +6833,9 @@ border-radius: 14px !important; background: var(--bg-subtle) !important;
       }).then(canvas => {
         const link = document.createElement('a');
         link.href = canvas.toDataURL('image/png', 1.0);
-        link.download = `Schedule-Outbound_${todayIso()}.png`;
+        link.download = `Schedule-Outbound_UHD_${todayIso()}.png`;
         link.click();
-        showNotification('Berhasil', 'Screenshot Jadwal HD berhasil diunduh.');
+        showNotification('Berhasil', `Screenshot Jadwal Ultra HD (${canvas.width}x${canvas.height}px) berhasil diunduh.`);
       }).catch(() => showNotification('Gagal', 'Tidak dapat mengambil tangkapan layar.'));
     }
 
@@ -7069,7 +7141,7 @@ border-radius: 14px !important; background: var(--bg-subtle) !important;
     function monSubmitRawData() {
       if (!monParsedRawArray.length) return;
       const btn = $('monBtnSubmitRawData');
-      runGas('saveRawDataToSheet', [monParsedRawArray], res => {
+      runGas('saveRawDataToSheet', [monParsedRawArray, currentUserSession?.role || ''], res => {
         if (res?.error) showNotification('Gagal', res.error);
         else {
           showNotification('Berhasil', res.message);
@@ -7086,7 +7158,7 @@ border-radius: 14px !important; background: var(--bg-subtle) !important;
       const r = monAggregatedData[index];
       if (!r) return;
       showNotification('Menyimpan', 'Memperbarui action plan...');
-      runGas('saveActionPlan', [r.route, selectElem.value], res => {
+      runGas('saveActionPlan', [r.route, selectElem.value, currentUserSession?.role || ''], res => {
         if (res?.error) showNotification('Gagal', res.error);
         else { showNotification('Tersimpan', 'Action plan berhasil diperbarui.'); monLoadData(); }
       }, err => showNotification('Error', (err && err.message) || 'Gagal memperbarui action plan.'));
@@ -7095,10 +7167,13 @@ border-radius: 14px !important; background: var(--bg-subtle) !important;
     function monCaptureDashboardHD() {
       const target = $('section-monitoring');
       if (!target) return;
-      showNotification('Memproses', 'Menyiapkan tangkapan layar Pending Line Haul HD...');
+      showNotification('Memproses', 'Menyiapkan tangkapan layar Pending Line Haul Ultra HD...');
       const isDark = document.documentElement.getAttribute('data-theme') === 'dark';
+      const renderW = Math.max(target.scrollWidth || 0, 1180);
+      const uhdScale = calcUltraHdScale_({ scrollWidth: renderW, scrollHeight: target.scrollHeight || 900 }, 2800);
       html2canvas(target, {
-        scale: 2, useCORS: true, logging: false,
+        scale: uhdScale, useCORS: true, logging: false,
+        windowWidth: renderW,
         backgroundColor: isDark ? '#09130e' : '#e4efe7',
         onclone: clonedDoc => {
           clonedDoc.querySelectorAll('#section-monitoring .table-scroll').forEach(el => { el.style.maxHeight = 'none'; el.style.overflow = 'visible'; });
@@ -7111,6 +7186,8 @@ border-radius: 14px !important; background: var(--bg-subtle) !important;
           });
           const sec = clonedDoc.getElementById('section-monitoring');
           if (sec) {
+            sec.style.width = renderW + 'px';
+            sec.style.maxWidth = 'none';
             const wm = clonedDoc.createElement('div');
             wm.style.cssText = `text-align:center; padding:12px 0; font-size:11px; font-weight:700; color:${isDark ? '#87a394' : '#547160'};`;
             wm.innerHTML = '&copy; Outbound Team B. All rights reserved.';
@@ -7120,9 +7197,9 @@ border-radius: 14px !important; background: var(--bg-subtle) !important;
       }).then(canvas => {
         const link = document.createElement('a');
         link.href = canvas.toDataURL('image/png', 1.0);
-        link.download = `Pending-LH_${monCurrentFilter.toUpperCase()}_${todayIso()}.png`;
+        link.download = `Pending-LH_${monCurrentFilter.toUpperCase()}_UHD_${todayIso()}.png`;
         link.click();
-        showNotification('Berhasil', 'Screenshot HD berhasil diunduh.');
+        showNotification('Berhasil', `Screenshot Ultra HD (${canvas.width}x${canvas.height}px) berhasil diunduh.`);
       }).catch(() => showNotification('Gagal', 'Tidak dapat mengambil tangkapan layar.'));
     }
 
@@ -7670,13 +7747,19 @@ border-radius: 14px !important; background: var(--bg-subtle) !important;
           });
           if (cred && cred.rawId) credIdB64 = bufToB64_(cred.rawId);
         }
-        localStorage.setItem(BIO_CRED_KEY, JSON.stringify({
-          opsId: currentUserSession.id,
-          nama: currentUserSession.nama,
-          credId: credIdB64
-        }));
-        refreshBiometricUI_();
-        showNotification('Biometrik Aktif', 'Login sidik jari / wajah berhasil didaftarkan untuk perangkat ini.');
+        runGas('registerBiometricToken', [currentUserSession.id, currentUserSession.sessionToken || ''], bioRes => {
+          if (!bioRes || !bioRes.success || !bioRes.bioToken) {
+            return showNotification('Gagal', bioRes?.message || 'Gagal mendaftarkan token biometrik di server.');
+          }
+          localStorage.setItem(BIO_CRED_KEY, JSON.stringify({
+            opsId: currentUserSession.id,
+            nama: currentUserSession.nama,
+            credId: credIdB64,
+            bioToken: bioRes.bioToken
+          }));
+          refreshBiometricUI_();
+          showNotification('Biometrik Aktif', 'Login sidik jari / wajah berhasil didaftarkan untuk perangkat ini.');
+        });
       } catch (err) {
         showNotification('Dibatalkan', 'Pendaftaran sidik jari / wajah dibatalkan atau tidak diizinkan perangkat.');
       }
@@ -7701,7 +7784,7 @@ border-radius: 14px !important; background: var(--bg-subtle) !important;
         if ($('loginOpsIdInput')) $('loginOpsIdInput').value = savedBio.opsId;
         if ($('loginLockNotice')) $('loginLockNotice').style.display = 'none';
         localStorage.setItem(LAST_ACTIVE_KEY, String(Date.now()));
-        submitMemberLogin(true);
+        submitMemberLogin(true, savedBio.bioToken || '');
       } catch (err) {
         showNotification('Verifikasi Gagal', 'Verifikasi sidik jari / wajah dibatalkan. Silakan masukkan OPS ID.');
       }
@@ -8190,8 +8273,9 @@ border-radius: 14px !important; background: var(--bg-subtle) !important;
     /* ================= SALIN & KIRIM WA GAMBAR TABEL PNG HD ================= */
     function renderBubbleToPngBlob_(el, summaryText, cb) {
       if (typeof html2canvas === 'function' && el) {
-        html2canvas(el, { scale: 2, backgroundColor: '#ffffff', useCORS: true }).then(canvas => {
-          canvas.toBlob(blob => cb(blob), 'image/png');
+        const uhdScale = calcUltraHdScale_(el, 2600);
+        html2canvas(el, { scale: uhdScale, backgroundColor: '#ffffff', useCORS: true, logging: false }).then(canvas => {
+          canvas.toBlob(blob => cb(blob), 'image/png', 1.0);
         }).catch(() => cb(null));
       } else {
         cb(null);

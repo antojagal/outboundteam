@@ -156,11 +156,51 @@ function initSecurityProps_() {
   }
 }
 
+function issuePicSessionToken_(opsId) {
+  const token = 'pic_sess_' + Utilities.getUuid().replace(/-/g, '');
+  CacheService.getScriptCache().put(token, String(opsId || '').trim().toLowerCase(), 1800);
+  return token;
+}
+
+function verifyPicSessionToken_(token) {
+  const clean = String(token || '').trim();
+  if (!clean || !clean.startsWith('pic_sess_')) return false;
+  const cache = CacheService.getScriptCache();
+  const owner = cache.get(clean);
+  if (!owner) return false;
+  cache.put(clean, owner, 1800);
+  return true;
+}
+
+function verifyBiometricToken_(opsId, bioToken) {
+  const cleanId = String(opsId || '').trim().toLowerCase();
+  const cleanTok = String(bioToken || '').trim();
+  if (!cleanId || !cleanTok) return false;
+  const savedHash = PropertiesService.getScriptProperties().getProperty('BIO_TOK_' + cleanId);
+  if (!savedHash) return false;
+  return hashSecret_(cleanTok) === savedHash;
+}
+
+function registerBiometricToken(opsId, pinOrSessionToken) {
+  try {
+    const cleanId = String(opsId || '').trim();
+    if (!cleanId) return { success: false, message: 'OPS ID tidak valid.' };
+    if (isActorPic_(cleanId) && !verifyPin_(pinOrSessionToken)) {
+      return { success: false, message: 'Otorisasi PIC diperlukan untuk mendaftarkan biometrik.' };
+    }
+    const rawToken = 'bio_' + Utilities.getUuid().replace(/-/g, '');
+    PropertiesService.getScriptProperties().setProperty('BIO_TOK_' + cleanId.toLowerCase(), hashSecret_(rawToken));
+    return { success: true, bioToken: rawToken };
+  } catch (e) {
+    return { success: false, message: e.message };
+  }
+}
+
 function verifyPin_(pin) {
   initSecurityProps_();
   const clean = String(pin || '').trim();
   if (!clean) return false;
-  if (clean === '__PIC_SESSION_VERIFIED__') return true;
+  if (verifyPicSessionToken_(clean)) return true;
   const savedHash = PropertiesService.getScriptProperties().getProperty('APP_PIN_HASH') || DEFAULT_PIN_HASH_;
   return hashSecret_(clean) === savedHash;
 }
@@ -325,7 +365,21 @@ function ensureJoinDateHeader_(sheet) {
 }
 
 /* ================= LOGIN AKSES ANGGOTA (ROLE-BASED) ================= */
-function loginAnggota(opsIdInput, pinInput, bioVerified) {
+function loginTamu() {
+  return {
+    success: true,
+    user: {
+      id: 'TAMU',
+      nama: 'Tamu',
+      role: 'TAMU',
+      isPic: false,
+      isGuest: true,
+      foto: ''
+    }
+  };
+}
+
+function loginAnggota(opsIdInput, pinInput, bioVerified, bioToken) {
   try {
     const cleanInput = String(opsIdInput || '').trim().toLowerCase();
     if (!cleanInput) {
@@ -348,23 +402,35 @@ function loginAnggota(opsIdInput, pinInput, bioVerified) {
         const nama = formatProperCase_(String(rows[i][1] || '').trim());
         const role = String(rows[i][2] || 'OPERATOR').toUpperCase().trim();
         const isPic = role === 'PIC' || role.includes('PIC') || role.includes('LEAD');
-        if (isPic && bioVerified !== true) {
-          const cache = CacheService.getScriptCache();
-          const failKey = 'pin_fail_' + id.toLowerCase();
-          const failCount = parseInt(cache.get(failKey) || '0', 10) || 0;
-          if (failCount >= 5) {
-            return { success: false, requirePin: true, nama: nama, message: 'Terlalu banyak percobaan PIN salah. Tunggu 5 menit sebelum mencoba lagi.' };
+        let sessionToken = '';
+        if (isPic) {
+          const bioValid = (bioVerified === true) && verifyBiometricToken_(id, bioToken);
+          if (!bioValid) {
+            const cache = CacheService.getScriptCache();
+            const failKey = 'pin_fail_' + id.toLowerCase();
+            const failCount = parseInt(cache.get(failKey) || '0', 10) || 0;
+            if (failCount >= 5) {
+              return { success: false, requirePin: true, rateLimited: true, nama: nama, message: 'Terlalu banyak percobaan PIN salah. Tunggu 5 menit sebelum mencoba lagi.' };
+            }
+            const cleanPin = String(pinInput || '').trim();
+            if (!cleanPin) {
+              return {
+                success: false,
+                requirePin: true,
+                nama: nama,
+                message: bioVerified === true
+                  ? 'Verifikasi biometrik belum terdaftar di server. Masukkan PIN Keamanan PIC.'
+                  : 'Akun PIC memerlukan PIN Keamanan saat login.'
+              };
+            }
+            if (!verifyPin_(cleanPin)) {
+              cache.put(failKey, String(failCount + 1), 300);
+              const sisa = Math.max(0, 4 - failCount);
+              return { success: false, requirePin: true, nama: nama, message: 'PIN Keamanan PIC tidak sesuai.' + (sisa <= 2 ? ' (Sisa percobaan: ' + sisa + ')' : '') };
+            }
+            cache.remove(failKey);
           }
-          const cleanPin = String(pinInput || '').trim();
-          if (!cleanPin) {
-            return { success: false, requirePin: true, nama: nama, message: 'Akun PIC memerlukan PIN Keamanan saat login.' };
-          }
-          if (!verifyPin_(cleanPin)) {
-            cache.put(failKey, String(failCount + 1), 300);
-            const sisa = Math.max(0, 4 - failCount);
-            return { success: false, requirePin: true, nama: nama, message: 'PIN Keamanan PIC tidak sesuai.' + (sisa <= 2 ? ' (Sisa percobaan: ' + sisa + ')' : '') };
-          }
-          cache.remove(failKey);
+          sessionToken = issuePicSessionToken_(id);
         }
         return {
           success: true,
@@ -373,6 +439,7 @@ function loginAnggota(opsIdInput, pinInput, bioVerified) {
             nama: nama,
             role: role,
             isPic: isPic,
+            sessionToken: sessionToken,
             foto: photoMap[id] || ''
           }
         };
@@ -1504,7 +1571,8 @@ function getGateStagingData() {
   }
 }
 
-function simpanDataKeSheet(rows) {
+function simpanDataKeSheet(rows, actorRole) {
+  if (String(actorRole || '').toUpperCase().trim() === 'TAMU') return { success: false, message: 'Akses ditolak: Mode Tamu bersifat Read-Only.' };
   const lock = LockService.getScriptLock();
   if (!lock.tryLock(10000)) {
     return { success: false, message: "Sistem sedang sibuk memperbarui data. Silakan coba beberapa saat lagi." };
@@ -1762,7 +1830,8 @@ function checkAndResetShiftActionPlans(ss) {
   return map;
 }
 
-function saveActionPlan(route, action) {
+function saveActionPlan(route, action, actorRole) {
+  if (String(actorRole || '').toUpperCase().trim() === 'TAMU') return { success: false, message: 'Akses ditolak: Mode Tamu bersifat Read-Only.' };
   try {
     const ss = SpreadsheetApp.getActiveSpreadsheet();
     let sheet = ss.getSheetByName("action_plan_data");
@@ -1800,7 +1869,8 @@ function saveActionPlan(route, action) {
   }
 }
 
-function saveRawDataToSheet(parsedArray) {
+function saveRawDataToSheet(parsedArray, actorRole) {
+  if (String(actorRole || '').toUpperCase().trim() === 'TAMU') return { success: false, message: 'Akses ditolak: Mode Tamu bersifat Read-Only.' };
   try {
     const ss = SpreadsheetApp.getActiveSpreadsheet();
     let sheet = ss.getSheetByName("raw data");
@@ -2083,7 +2153,7 @@ function doPost(e) {
     if (payload.mode === "web_rpc" && payload.fn) {
       const webRpcMap = {
         getAbsensiDashboardData, getScheduleDashboardData, getMonitoringDashboardData,
-        getGateStagingData, getRekapAbsensi, loginAnggota,
+        getGateStagingData, getRekapAbsensi, loginAnggota, loginTamu, registerBiometricToken,
         addAnggota, editAnggota, deleteAnggota, saveAppSettings, changeAdminPin,
         recordTime, undoTime, editTimeRecord, recordAbsensi, recordAbsensiBulk, recordTimeBulk,
         simpanDataKeSheet, saveActionPlan, saveRawDataToSheet,
