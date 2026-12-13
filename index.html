@@ -3986,14 +3986,60 @@
     const ms = typeof duration === 'number' ? duration : (type === 'loading' ? 7500 : 2500);
     toastTimer = setTimeout(() => wrap.classList.remove('show'), ms);
   }
-  function handleEvidenceDownloadClick(btn) {
-    if (btn && btn.parentElement) {
+  function dataUrlToBlob(dataUrl) {
+    const parts = String(dataUrl || '').split(',');
+    const mimeMatch = (parts[0] || '').match(/:(.*?);/);
+    const mime = mimeMatch ? mimeMatch[1] : 'application/octet-stream';
+    const bstr = atob(parts[1] || '');
+    const u8 = new Uint8Array(bstr.length);
+    for (let i = 0; i < bstr.length; i++) u8[i] = bstr.charCodeAt(i);
+    return new Blob([u8], { type: mime });
+  }
+
+  function openCurrentEvidenceInNewTab() {
+    const url = window._currentEvidenceOpenUrl || '';
+    if (!url) return showPillToast('Tautan evidence tidak tersedia', 'warn');
+    if (url.indexOf('data:') === 0) {
+      try {
+        const blobUrl = URL.createObjectURL(dataUrlToBlob(url));
+        window.open(blobUrl, '_blank', 'noopener');
+        return;
+      } catch (e) {}
+    }
+    window.open(url, '_blank', 'noopener');
+  }
+
+  function handleEvidenceDownloadClick(btn, ev) {
+    if (btn) {
       btn.classList.remove('is-action-pulse');
       void btn.offsetWidth;
       btn.classList.add('is-action-pulse');
     }
-    showPillToast('Menyiapkan unduhan Evidence...', 'loading', 900);
-    setTimeout(() => showPillToast('Evidence berhasil diunduh', 'download'), 420);
+    const href = btn ? btn.getAttribute('href') : '';
+    const fname = (btn && btn.getAttribute('download')) || 'evidence.png';
+    if (!href || href === '#') {
+      if (ev) ev.preventDefault();
+      return false;
+    }
+    if (href.indexOf('data:') === 0) {
+      if (ev) ev.preventDefault();
+      try {
+        const blobUrl = URL.createObjectURL(dataUrlToBlob(href));
+        const a = document.createElement('a');
+        a.href = blobUrl;
+        a.download = fname;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        setTimeout(() => URL.revokeObjectURL(blobUrl), 4000);
+        showPillToast('Evidence berhasil diunduh', 'download');
+      } catch (e) {
+        showPillToast('Gagal mengunduh evidence', 'err');
+      }
+      return false;
+    }
+    showPillToast('Membuka unduhan Evidence...', 'download');
+    return true;
   }
   function syncThemeIcons(theme) {
     const isDark = theme === 'dark';
@@ -9164,8 +9210,11 @@
       <div class="modal-body" style="display:flex; flex-direction:column; gap:12px;">
         <div id="evPreviewBox" style="border-radius:16px; overflow:hidden; border:1px solid var(--border); background:var(--surface); min-height:220px; display:flex; align-items:center; justify-content:center; padding:10px;"></div>
       </div>
-      <div class="modal-foot" style="justify-content:space-between;">
-        <a id="evDownloadBtn" href="#" download="evidence.png" class="btn btn-primary btn-sm" style="text-decoration:none;" onclick="handleEvidenceDownloadClick(this)">Unduh Evidence</a>
+      <div class="modal-foot" style="justify-content:space-between; gap:8px; flex-wrap:wrap;">
+        <div style="display:flex; gap:8px; flex-wrap:wrap;">
+          <a id="evDownloadBtn" href="#" download="evidence.png" class="btn btn-primary btn-sm" style="text-decoration:none;" onclick="return handleEvidenceDownloadClick(this, event)">Unduh Evidence</a>
+          <button type="button" id="evOpenTabBtn" class="btn btn-ghost btn-sm" onclick="openCurrentEvidenceInNewTab()">Buka Tab Baru</button>
+        </div>
         <button type="button" class="btn btn-ghost btn-sm" onclick="closeEvidenceModal()">Tutup</button>
       </div>
     </div>
@@ -9245,18 +9294,74 @@
   function openEvidencePreview(memberId) {
     var m = (typeof members !== 'undefined') ? members.find(function(x){ return x.id === memberId; }) : null;
     if (!m) return;
-    document.getElementById('evModalTitle').textContent = m.ev || 'Lampiran Evidence';
-    document.getElementById('evModalSub').textContent = m.nama + ' (' + m.id + ') • ' + m.att + (m.ket ? ' — ' + m.ket : '');
-    var src = m.evData || ((m.ev && (m.ev.indexOf('http') === 0 || m.ev.indexOf('data:') === 0)) ? m.ev : makeDemoEvidenceDataUrl(m.ev, m.nama, m.att, m.ket));
+    renderEvidenceModalContent(m.ev || 'Lampiran Evidence', m.nama + ' (' + m.id + ') • ' + m.att + (m.ket ? ' — ' + m.ket : ''), m.ev, m.evData, m.nama, m.att, m.ket);
+  }
+  function parseGoogleDriveFileId(url) {
+    var s = String(url || '').trim();
+    if (!/drive\.google\.com|docs\.google\.com/i.test(s)) return '';
+    var m1 = s.match(/\/d\/([a-zA-Z0-9_-]{10,})/);
+    if (m1) return m1[1];
+    var m2 = s.match(/[?&]id=([a-zA-Z0-9_-]{10,})/);
+    return m2 ? m2[1] : '';
+  }
+  function renderEvidenceModalContent(evName, subText, rawEv, rawEvData, personName, statusLabel, ketText) {
+    document.getElementById('evModalTitle').textContent = evName || 'Lampiran Evidence';
+    document.getElementById('evModalSub').textContent = subText || '';
+    var src = rawEvData || ((rawEv && (String(rawEv).indexOf('http') === 0 || String(rawEv).indexOf('data:') === 0)) ? String(rawEv).trim() : makeDemoEvidenceDataUrl(evName, personName, statusLabel, ketText));
+    var driveId = parseGoogleDriveFileId(src);
     var box = document.getElementById('evPreviewBox');
-    if (src.indexOf('data:application/pdf') === 0 || (m.ev && m.ev.toLowerCase().endsWith('.pdf') && !m.evData)) {
-      box.innerHTML = '<iframe src="' + src + '" style="width:100%; height:440px; border:none; border-radius:12px;"></iframe>';
-    } else {
-      box.innerHTML = '<img src="' + src + '" alt="Evidence" style="width:100%; max-height:70vh; border-radius:12px; object-fit:contain; display:block; cursor:zoom-in;" onclick="window.open(this.src, \'_blank\')" title="Klik untuk buka penuh di tab baru">';
-    }
     var dl = document.getElementById('evDownloadBtn');
-    dl.href = src;
-    dl.download = m.ev || 'evidence.png';
+
+    if (driveId) {
+      var thumbUrl = 'https://drive.google.com/thumbnail?id=' + driveId + '&sz=w1600';
+      var viewUrl = 'https://drive.google.com/file/d/' + driveId + '/view';
+      var iframeUrl = 'https://drive.google.com/file/d/' + driveId + '/preview';
+      var dlUrl = 'https://drive.google.com/uc?export=download&id=' + driveId;
+      window._currentEvidenceOpenUrl = viewUrl;
+      box.innerHTML = '';
+      var img = document.createElement('img');
+      img.src = thumbUrl;
+      img.alt = 'Evidence';
+      img.title = 'Klik untuk buka penuh di tab baru';
+      img.style.cssText = 'width:100%; max-height:70vh; border-radius:12px; object-fit:contain; display:block; cursor:pointer;';
+      img.onclick = function() { window.open(viewUrl, '_blank', 'noopener'); };
+      img.onerror = function() {
+        box.innerHTML = '<div style="width:100%; display:flex; flex-direction:column; gap:8px;">' +
+          '<iframe src="' + iframeUrl + '" allow="autoplay" style="width:100%; height:440px; border:none; border-radius:12px; background:#fff;"></iframe>' +
+          '<button type="button" class="btn btn-ghost btn-sm" style="align-self:center;" onclick="openCurrentEvidenceInNewTab()">Klik di sini jika pratinjau Drive diblokir (Buka Tab Baru)</button>' +
+        '</div>';
+      };
+      box.appendChild(img);
+      dl.href = dlUrl;
+      dl.target = '_blank';
+      dl.rel = 'noopener';
+      dl.removeAttribute('download');
+    } else if (src.indexOf('data:application/pdf') === 0 || (evName && evName.toLowerCase().endsWith('.pdf') && !rawEvData)) {
+      window._currentEvidenceOpenUrl = src;
+      box.innerHTML = '<iframe src="' + src + '" style="width:100%; height:440px; border:none; border-radius:12px;"></iframe>';
+      dl.href = src;
+      dl.removeAttribute('target');
+      dl.download = evName || 'evidence.pdf';
+    } else {
+      window._currentEvidenceOpenUrl = src;
+      box.innerHTML = '';
+      var img2 = document.createElement('img');
+      img2.src = src;
+      img2.alt = 'Evidence';
+      img2.title = 'Klik untuk buka penuh di tab baru';
+      img2.style.cssText = 'width:100%; max-height:70vh; border-radius:12px; object-fit:contain; display:block; cursor:zoom-in;';
+      img2.onclick = openCurrentEvidenceInNewTab;
+      box.appendChild(img2);
+      dl.href = src;
+      if (src.indexOf('http') === 0) {
+        dl.target = '_blank';
+        dl.rel = 'noopener';
+        dl.removeAttribute('download');
+      } else {
+        dl.removeAttribute('target');
+        dl.download = evName || 'evidence.png';
+      }
+    }
     document.getElementById('evidenceModal').classList.add('open');
   }
   function openRekapNoteEvidence(noteIdx) {
@@ -9267,19 +9372,8 @@
     var m = (typeof members !== 'undefined') ? members.find(function(x){ return x.id === item.id; }) : null;
     var evName = n.evName || (m && m.ev) || ('evidence_tgl_' + n.tgl + '.png');
     var evData = n.evData || (m && m.evData && m.ev === n.evName ? m.evData : '');
-    document.getElementById('evModalTitle').textContent = evName;
-    document.getElementById('evModalSub').textContent = item.nama + ' (' + item.id + ') • Tgl ' + n.tgl + ' (' + n.status + ')' + (n.ket && n.ket !== '-' ? ' — ' + n.ket : '');
-    var src = evData || ((evName && (evName.indexOf('http') === 0 || evName.indexOf('data:') === 0)) ? evName : makeDemoEvidenceDataUrl(evName, item.nama, n.status + ' (Tgl ' + n.tgl + ')', n.ket));
-    var box = document.getElementById('evPreviewBox');
-    if (src.indexOf('data:application/pdf') === 0 || (evName && evName.toLowerCase().endsWith('.pdf') && !evData)) {
-      box.innerHTML = '<iframe src="' + src + '" style="width:100%; height:440px; border:none; border-radius:12px;"></iframe>';
-    } else {
-      box.innerHTML = '<img src="' + src + '" alt="Evidence" style="width:100%; max-height:70vh; border-radius:12px; object-fit:contain; display:block; cursor:zoom-in;" onclick="window.open(this.src, \'_blank\')" title="Klik untuk buka penuh di tab baru">';
-    }
-    var dl = document.getElementById('evDownloadBtn');
-    dl.href = src;
-    dl.download = evName || 'evidence.png';
-    document.getElementById('evidenceModal').classList.add('open');
+    var sub = item.nama + ' (' + item.id + ') • Tgl ' + n.tgl + ' (' + n.status + ')' + (n.ket && n.ket !== '-' ? ' — ' + n.ket : '');
+    renderEvidenceModalContent(evName, sub, evName, evData, item.nama, n.status + ' (Tgl ' + n.tgl + ')', n.ket);
   }
   function closeEvidenceModal() {
     document.getElementById('evidenceModal').classList.remove('open');
