@@ -2674,13 +2674,15 @@
       </div>
       <div class="form-group">
         <label>Ops ID</label>
-        <input type="text" id="loginOpsId" class="field mono" placeholder="Masukkan Ops ID Anda" value="" oninput="checkLoginOpsPinVisibility()" autocomplete="off">
+        <input type="text" id="loginOpsId" class="field mono" placeholder="Masukkan Ops ID Anda" value="" oninput="checkLoginOpsPinVisibility(); checkLoginBiometricVisibility();" onkeydown="handleLoginKeydown(event, 'ops')" autocomplete="off">
+        <div id="loginRecentOpsBox" style="display:none; flex-wrap:wrap; gap:6px; margin-top:6px;"></div>
       </div>
       <div class="form-group" id="loginPinGroup" style="display:none;">
         <label>PIN Keamanan PIC</label>
-        <input type="password" id="loginPin" class="field mono" maxlength="6" placeholder="••••••" value="" autocomplete="off">
+        <input type="password" id="loginPin" class="field mono" maxlength="6" placeholder="••••••" value="" onkeydown="handleLoginKeydown(event, 'pin')" autocomplete="off">
       </div>
       <button type="button" class="btn btn-primary" style="width:100%; justify-content:center;" onclick="doLogin()">Masuk sebagai PIC / Operator</button>
+      <button type="button" id="loginBiometricBtn" class="btn btn-ghost" style="display:none; width:100%; justify-content:center; border-color:var(--accent); color:var(--accent);" onclick="doBiometricLogin()">Masuk dengan Sidik Jari / Wajah</button>
       <button type="button" class="btn btn-ghost" style="width:100%; justify-content:center;" onclick="doGuestLogin()">Masuk Mode Tamu (Read-Only)</button>
       <div id="loginEmptySetupBox" class="info-callout" style="display:none; flex-direction:column; gap:8px; margin-top:4px;">
         <span style="font-size:12px;">Database anggota masih kosong. Silakan masuk ke Pengaturan untuk Import Backup JSON atau tambah akun Team Lead pertama.</span>
@@ -2700,6 +2702,7 @@
         </div>
         <div style="font-size:14.5px; font-weight:700;" id="sbUserName">Belum Masuk</div>
         <div style="font-size:11px; font-weight:600; color:var(--accent);" id="sbUserRole">Silakan Login</div>
+        <button type="button" id="sbBioSecBtn" class="btn btn-ghost btn-sm" style="margin-top:6px; font-size:11px; width:100%; justify-content:center;" onclick="openBiometricModal()">Sidik Jari / Wajah</button>
       </div>
 
       <nav class="sb-nav">
@@ -3913,7 +3916,7 @@
     window.scrollTo({ top: 0, behavior: 'smooth' });
   }
 
-  function openLoginGate() { document.body.classList.add('is-logged-out'); const o=document.getElementById('loginOpsId'), p=document.getElementById('loginPin'), g=document.getElementById('loginPinGroup'); if(o) o.value=''; if(p) p.value=''; if(g) g.style.display='none'; document.getElementById('loginGate').classList.remove('hidden'); }
+  function openLoginGate() { document.body.classList.add('is-logged-out'); if (typeof renderRecentOpsChips === 'function') renderRecentOpsChips(); if (typeof checkLoginBiometricVisibility === 'function') checkLoginBiometricVisibility(); const o=document.getElementById('loginOpsId'), p=document.getElementById('loginPin'), g=document.getElementById('loginPinGroup'); if(o) o.value=''; if(p) p.value=''; if(g) g.style.display='none'; document.getElementById('loginGate').classList.remove('hidden'); }
   let currentRole = 'TAMU';
   let currentUserId = '';
   function shakeLoginCard() {
@@ -3973,6 +3976,7 @@
     });
 
     // In Guest mode, hide the mobile 'Menu' button since no extra menu items are accessible
+    const bioBtn = document.getElementById('sbBioSecBtn'); if (bioBtn) bioBtn.style.display = isGuest ? 'none' : '';
     const dockMenuBtn = document.getElementById('dockMenuBtn');
     if (dockMenuBtn) dockMenuBtn.style.display = isGuest ? 'none' : '';
 
@@ -4037,6 +4041,7 @@
     const dkAv = document.getElementById('dockUserAv');
     if (tbAv && av) tbAv.innerHTML = av.innerHTML;
     if (dkAv && av) dkAv.innerHTML = av.innerHTML;
+    if (typeof saveRecentOpsId === 'function') saveRecentOpsId(found);
     applyRole(found.role);
     document.getElementById('loginGate').classList.add('hidden'); document.body.classList.remove('is-logged-out');
     showPillToast('Selamat datang, ' + found.nama + ' (' + found.role + ')', 'ok');
@@ -7510,10 +7515,21 @@
                 <input type="password" id="confirmPinInput" class="field mono" maxlength="6" inputmode="numeric" placeholder="••••••">
               </div>
             </div>
-            <div style="display:flex; justify-content:flex-end; gap:8px;">
+            <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap;">
+              ${hasExistingPin ? `<button type="button" class="btn btn-ghost btn-sm" style="color:var(--danger);" onclick="resetMyPin()">Reset &amp; Nonaktifkan PIN</button>` : '<span></span>'}
               <button type="button" class="btn btn-ok btn-sm" onclick="prosesUbahPin()">${hasExistingPin ? 'Perbarui PIN Saya' : 'Simpan & Aktifkan PIN'}</button>
             </div>
-          ` : ''}
+          ` : (hasExistingPin ? `<div style="display:flex; justify-content:flex-end;"><button type="button" class="btn btn-ghost btn-sm" style="color:var(--danger);" onclick="resetMyPin()">Hapus / Reset PIN Tersimpan</button></div>` : '')}
+          ${me && me.role === 'TEAM LEAD' ? (() => {
+            const others = members.filter(x => x.id !== me.id && (x.role === 'PIC' || x.role === 'TEAM LEAD') && x.pin);
+            if (!others.length) return '';
+            return `<div style="border-top:1px solid var(--border); padding-top:10px; margin-top:4px; display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
+              <select id="resetOtherPinSelect" class="field" style="flex:1; min-width:180px;">
+                ${others.map(o => `<option value="${esc(o.id)}">${esc(o.nama)} (${esc(o.id)})</option>`).join('')}
+              </select>
+              <button type="button" class="btn btn-ghost btn-sm" style="color:var(--danger);" onclick="resetOtherMemberPin()">Reset PIN Akun Ini</button>
+            </div>`;
+          })() : ''}
         </div>`;
     } else if (adminTab === 'ops') {
       c.innerHTML = `
@@ -8930,6 +8946,33 @@ document.addEventListener('click', function(e) {
   }
   </script>
   <!-- ASISTEN AI GEMINI MODAL (Live API) -->
+
+  <!-- MODAL KEAMANAN BIOMETRIK (SIDIK JARI / WAJAH UNTUK SEMUA ROLE) -->
+  <div class="modal-backdrop" id="biometricModal" onclick="if(event.target===this) closeBiometricModal()">
+    <div class="modal-sheet" style="max-width:440px;">
+      <div class="modal-head">
+        <div>
+          <h3 style="font-size:16px;">Keamanan Biometrik Akun</h3>
+          <div style="font-size:11.5px; color:var(--ink-muted);" id="bioModalUserInfo">-</div>
+        </div>
+        <button type="button" class="icon-btn" onclick="closeBiometricModal()" aria-label="Tutup">&times;</button>
+      </div>
+      <div class="modal-body" style="display:flex; flex-direction:column; gap:12px;">
+        <div class="perm-row">
+          <div>
+            <strong style="font-size:13px;">Login Sidik Jari / Verifikasi Wajah</strong>
+            <div style="font-size:11.5px; color:var(--ink-muted);">Aktifkan untuk masuk cepat di perangkat ini menggunakan Touch ID, Windows Hello, atau sidik jari HP.</div>
+          </div>
+          <label class="switch"><input type="checkbox" id="bioEnableSwitch" onchange="toggleBiometricForCurrentUser(this.checked)"><span class="slider"></span></label>
+        </div>
+        <div class="info-callout" id="bioStatusCallout" style="font-size:12px;">Status biometrik perangkat ini belum aktif.</div>
+      </div>
+      <div class="modal-foot">
+        <button type="button" class="btn btn-primary btn-sm" onclick="closeBiometricModal()">Tutup</button>
+      </div>
+    </div>
+  </div>
+
   <div class="modal-backdrop" id="aiAssistantModal" onclick="if(event.target===this) closeAiAssistantModal()" style="z-index:960;">
     <div class="modal-sheet ai-sheet" role="dialog" aria-modal="true" aria-labelledby="aiModalTitle">
       <div class="modal-head">
@@ -9331,15 +9374,17 @@ ${top3}`, action: null };
     gemini: 'otb_gemini_key'
   };
 
+  const DEFAULT_FIREBASE_URL = 'https://outboundteam-b1b3b-default-rtdb.firebaseio.com';
   function getCloudCfg() {
     try {
+      const savedUrl = (localStorage.getItem(CLOUD_CFG_KEYS.url) || '').trim().replace(/\/+$/, '');
       return {
-        firebaseUrl: (localStorage.getItem(CLOUD_CFG_KEYS.url) || '').trim().replace(/\/+$/, ''),
+        firebaseUrl: savedUrl || DEFAULT_FIREBASE_URL,
         firebaseSecret: (localStorage.getItem(CLOUD_CFG_KEYS.secret) || '').trim(),
         geminiKey: (localStorage.getItem(CLOUD_CFG_KEYS.gemini) || '').trim()
       };
     } catch (e) {
-      return { firebaseUrl: '', firebaseSecret: '', geminiKey: '' };
+      return { firebaseUrl: DEFAULT_FIREBASE_URL, firebaseSecret: '', geminiKey: '' };
     }
   }
 
@@ -9492,6 +9537,7 @@ ${top3}`, action: null };
     }
 
     updateLoginEmptyStateBanner();
+    if (typeof renderRecentOpsChips === 'function') renderRecentOpsChips();
   }
 
   async function sendAiPrompt() {
@@ -9583,7 +9629,246 @@ ${top3}`, action: null };
   loadLocalState();
   document.body.classList.add('is-logged-out');
   updateLoginEmptyStateBanner();
-  window.addEventListener('DOMContentLoaded', () => { loadCloudState(); });
+
+  /* ===== LOGIN ENTER, RECENT OPS ID, RESET PIN & WEBAUTHN BIOMETRIK (SEMUA ROLE) ===== */
+  const RECENT_OPS_KEY = 'otb_recent_ops_ids_v1';
+  const BIO_CREDS_KEY = 'otb_biometric_creds_v1';
+
+  function handleLoginKeydown(e, field) {
+    if (!e || e.key !== 'Enter') return;
+    e.preventDefault();
+    if (field === 'ops') {
+      const ops = (document.getElementById('loginOpsId')?.value || '').trim();
+      const found = ops ? members.find(m => m.id.toLowerCase() === ops.toLowerCase()) : null;
+      if (found && isPinRequiredForMember(found)) {
+        const grp = document.getElementById('loginPinGroup');
+        if (grp) grp.style.display = 'flex';
+        const pinEl = document.getElementById('loginPin');
+        if (pinEl && !pinEl.value.trim()) { pinEl.focus(); return; }
+      }
+      doLogin();
+    } else {
+      doLogin();
+    }
+  }
+
+  function getRecentOpsIds() {
+    try {
+      const arr = JSON.parse(localStorage.getItem(RECENT_OPS_KEY) || '[]');
+      return Array.isArray(arr) ? arr : [];
+    } catch (e) { return []; }
+  }
+
+  function saveRecentOpsId(member) {
+    if (!member || !member.id) return;
+    try {
+      const list = getRecentOpsIds().filter(x => x.id.toLowerCase() !== String(member.id).toLowerCase());
+      list.unshift({ id: member.id, nama: member.nama || member.id, role: member.role || '' });
+      localStorage.setItem(RECENT_OPS_KEY, JSON.stringify(list.slice(0, 5)));
+      renderRecentOpsChips();
+    } catch (e) {}
+  }
+
+  function selectRecentOps(opsId) {
+    const inp = document.getElementById('loginOpsId');
+    if (!inp) return;
+    inp.value = opsId;
+    checkLoginOpsPinVisibility();
+    checkLoginBiometricVisibility();
+    const found = members.find(m => m.id.toLowerCase() === String(opsId).toLowerCase());
+    if (found && isPinRequiredForMember(found)) {
+      const pinEl = document.getElementById('loginPin');
+      if (pinEl) pinEl.focus();
+    }
+  }
+
+  function renderRecentOpsChips() {
+    const box = document.getElementById('loginRecentOpsBox');
+    if (!box) return;
+    const list = getRecentOpsIds().filter(r => !members.length || members.some(m => m.id.toLowerCase() === r.id.toLowerCase()));
+    if (!list.length) { box.style.display = 'none'; box.innerHTML = ''; return; }
+    box.style.display = 'flex';
+    box.innerHTML = list.map(r => `<button type="button" class="ai-chip" style="font-size:11px; padding:4px 10px;" onclick="selectRecentOps('${esc(r.id)}')" title="${esc(r.nama)}">${esc(r.id)}</button>`).join('');
+  }
+
+  function resetMyPin() {
+    if (!canPerformAction()) return showPillToast('Aksi ini khusus Team Lead & PIC', 'warn');
+    const me = members.find(m => m.id === currentUserId) || members[0];
+    if (!me) return;
+    me.pin = '';
+    me.pinEnabled = false;
+    window._pinSetupPending = false;
+    addAuditLog('Keamanan', `Reset & menonaktifkan PIN untuk akun ${me.id}`);
+    renderAdminTab();
+    checkLoginOpsPinVisibility();
+    showPillToast(`PIN akun ${me.id} berhasil direset & dinonaktifkan`, 'ok');
+  }
+
+  function resetOtherMemberPin() {
+    if (currentRole !== 'TEAM LEAD') return showPillToast('Hanya Team Lead yang dapat mereset PIN akun lain', 'warn');
+    const sel = document.getElementById('resetOtherPinSelect');
+    const targetId = sel ? sel.value : '';
+    const target = members.find(m => m.id === targetId);
+    if (!target) return;
+    target.pin = '';
+    target.pinEnabled = false;
+    addAuditLog('Keamanan', `Team Lead mereset PIN akun ${target.id}`);
+    renderAdminTab();
+    showPillToast(`PIN akun ${target.id} berhasil direset`, 'ok');
+  }
+
+  function getBiometricCredsMap() {
+    try { return JSON.parse(localStorage.getItem(BIO_CREDS_KEY) || '{}') || {}; } catch (e) { return {}; }
+  }
+
+  function saveBiometricCredsMap(map) {
+    try { localStorage.setItem(BIO_CREDS_KEY, JSON.stringify(map || {})); } catch (e) {}
+  }
+
+  function bufToB64Url(buf) {
+    const bytes = new Uint8Array(buf);
+    let bin = '';
+    bytes.forEach(b => { bin += String.fromCharCode(b); });
+    return btoa(bin).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+  }
+
+  function b64UrlToBuf(str) {
+    const pad = str.replace(/-/g, '+').replace(/_/g, '/') + '==='.slice((str.length + 3) % 4);
+    const bin = atob(pad);
+    const bytes = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+    return bytes.buffer;
+  }
+
+  function checkLoginBiometricVisibility() {
+    const btn = document.getElementById('loginBiometricBtn');
+    if (!btn) return;
+    const ops = (document.getElementById('loginOpsId')?.value || '').trim().toLowerCase();
+    const creds = getBiometricCredsMap();
+    const hasBio = !!(ops && creds[ops] && creds[ops].rawId && window.PublicKeyCredential);
+    btn.style.display = hasBio ? 'flex' : 'none';
+  }
+
+  function openBiometricModal() {
+    if (!currentUserId || currentRole === 'TAMU') return showPillToast('Login dengan Ops ID Anda terlebih dahulu', 'warn');
+    const m = members.find(x => x.id === currentUserId);
+    const info = document.getElementById('bioModalUserInfo');
+    if (info) info.textContent = m ? `${m.nama} (${m.id}) • ${m.role}` : currentUserId;
+    const creds = getBiometricCredsMap();
+    const active = !!creds[currentUserId.toLowerCase()];
+    const sw = document.getElementById('bioEnableSwitch');
+    if (sw) sw.checked = active;
+    const callout = document.getElementById('bioStatusCallout');
+    if (callout) {
+      callout.textContent = active
+        ? `Sidik jari / verifikasi wajah aktif untuk ${currentUserId} di perangkat ini.`
+        : 'Status biometrik perangkat ini belum aktif.';
+    }
+    document.getElementById('biometricModal')?.classList.add('open');
+  }
+
+  function closeBiometricModal() {
+    document.getElementById('biometricModal')?.classList.remove('open');
+  }
+
+  async function toggleBiometricForCurrentUser(enable) {
+    if (!currentUserId || currentRole === 'TAMU') return;
+    const key = currentUserId.toLowerCase();
+    const creds = getBiometricCredsMap();
+    const sw = document.getElementById('bioEnableSwitch');
+    const callout = document.getElementById('bioStatusCallout');
+
+    if (!enable) {
+      delete creds[key];
+      saveBiometricCredsMap(creds);
+      const m = members.find(x => x.id.toLowerCase() === key);
+      if (m) m.biometricEnabled = false;
+      if (callout) callout.textContent = 'Login sidik jari / wajah dinonaktifkan untuk perangkat ini.';
+      saveLocalState();
+      showPillToast('Biometrik perangkat dinonaktifkan', 'info');
+      return;
+    }
+
+    if (!window.PublicKeyCredential || !navigator.credentials || !navigator.credentials.create) {
+      if (sw) sw.checked = false;
+      if (callout) callout.textContent = 'Browser/perangkat ini belum mendukung WebAuthn sidik jari/wajah (pastikan dibuka via HTTPS).';
+      return showPillToast('Perangkat tidak mendukung WebAuthn', 'warn');
+    }
+
+    try {
+      const challenge = new Uint8Array(32);
+      crypto.getRandomValues(challenge);
+      const userIdBytes = new TextEncoder().encode(currentUserId);
+      const m = members.find(x => x.id.toLowerCase() === key);
+      const cred = await navigator.credentials.create({
+        publicKey: {
+          challenge,
+          rp: { name: 'Outbound Team B Medan DC' },
+          user: { id: userIdBytes, name: currentUserId, displayName: m ? m.nama : currentUserId },
+          pubKeyCredParams: [{ alg: -7, type: 'public-key' }, { alg: -257, type: 'public-key' }],
+          authenticatorSelection: { authenticatorAttachment: 'platform', userVerification: 'required' },
+          timeout: 60000
+        }
+      });
+      creds[key] = { rawId: bufToB64Url(cred.rawId), createdAt: new Date().toISOString() };
+      saveBiometricCredsMap(creds);
+      if (m) m.biometricEnabled = true;
+      if (callout) callout.textContent = `Sidik jari / verifikasi wajah aktif untuk ${currentUserId} di perangkat ini.`;
+      saveLocalState();
+      showPillToast('Sidik jari / wajah berhasil didaftarkan!', 'ok');
+    } catch (err) {
+      if (sw) sw.checked = false;
+      if (callout) callout.textContent = 'Pendaftaran biometrik dibatalkan atau gagal: ' + (err.message || 'ditolak');
+      showPillToast('Gagal mendaftarkan biometrik', 'warn');
+    }
+  }
+
+  async function doBiometricLogin() {
+    const ops = (document.getElementById('loginOpsId')?.value || '').trim();
+    if (!ops) return showPillToast('Masukkan Ops ID terlebih dahulu', 'warn');
+    const found = members.find(m => m.id.toLowerCase() === ops.toLowerCase());
+    if (!found) return showPillToast(`OPS ID "${ops}" tidak terdaftar`, 'err');
+    const credInfo = getBiometricCredsMap()[ops.toLowerCase()];
+    if (!credInfo || !credInfo.rawId) return showPillToast('Biometrik belum didaftarkan untuk akun ini di perangkat ini', 'warn');
+
+    try {
+      const challenge = new Uint8Array(32);
+      crypto.getRandomValues(challenge);
+      await navigator.credentials.get({
+        publicKey: {
+          challenge,
+          allowCredentials: [{ id: b64UrlToBuf(credInfo.rawId), type: 'public-key' }],
+          userVerification: 'required',
+          timeout: 60000
+        }
+      });
+      // Verifikasi sukses -> login langsung tanpa PIN
+      currentUserId = found.id;
+      const now = new Date();
+      const sh = typeof calculateShift === 'function' ? calculateShift(now.getFullYear(), now.getMonth(), now.getDate()) : { short: 'Shift 1' };
+      document.getElementById('sbUserName').textContent = found.nama;
+      document.getElementById('sbUserRole').textContent = found.role + ' • ' + (sh.short === 'Off' ? 'Off Day' : sh.short);
+      const av = document.getElementById('sbUserAvatar');
+      if (av) av.innerHTML = found.foto ? `<img src="${found.foto}" alt="${esc(found.nama)}">` : esc(getInitials(found.nama));
+      if (typeof syncTopbarAv === 'function') syncTopbarAv();
+      saveRecentOpsId(found);
+      applyRole(found.role);
+      document.getElementById('loginGate').classList.add('hidden');
+      document.body.classList.remove('is-logged-out');
+      showPillToast(`Verifikasi biometrik berhasil. Selamat datang, ${found.nama}!`, 'ok');
+    } catch (err) {
+      shakeLoginCard();
+      showPillToast('Verifikasi sidik jari / wajah dibatalkan atau gagal', 'err');
+    }
+  }
+
+  renderRecentOpsChips();
+  setInterval(() => { if (typeof document !== 'undefined' && !document.hidden) loadCloudState(); }, 15000);
+  if (typeof document !== 'undefined' && document.addEventListener) {
+    document.addEventListener('visibilitychange', () => { if (!document.hidden) loadCloudState(); });
+  }
+
+  window.addEventListener('DOMContentLoaded', () => { loadCloudState(); renderRecentOpsChips(); });
 
   </script>
 </body>
