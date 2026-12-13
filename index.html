@@ -2684,6 +2684,7 @@
       <button type="button" class="btn btn-primary" style="width:100%; justify-content:center;" onclick="doLogin()">Masuk sebagai PIC / Operator</button>
       <button type="button" id="loginBiometricBtn" class="btn btn-ghost" style="display:none; width:100%; justify-content:center; border-color:var(--accent); color:var(--accent);" onclick="doBiometricLogin()">Masuk dengan Sidik Jari / Wajah</button>
       <button type="button" class="btn btn-ghost" style="width:100%; justify-content:center;" onclick="doGuestLogin()">Masuk Mode Tamu (Read-Only)</button>
+      <div id="loginCloudSyncNote" style="display:none; font-size:11.5px; color:var(--ink-muted); text-align:center; padding:4px 0;">Menghubungkan ke database tim...</div>
       <div id="loginEmptySetupBox" class="info-callout" style="display:none; flex-direction:column; gap:8px; margin-top:4px;">
         <span style="font-size:12px;">Database anggota masih kosong. Silakan masuk ke Pengaturan untuk Import Backup JSON atau tambah akun Team Lead pertama.</span>
         <button type="button" class="btn btn-ghost btn-sm" style="width:100%; justify-content:center;" onclick="enterEmptySetupMode()">Setup Awal / Import JSON</button>
@@ -7647,7 +7648,7 @@
           <div class="admin-subcard">
             <div class="admin-subcard-head">
               <strong style="font-size:14px;">Integrasi Firebase &amp; Gemini AI (GitHub Pages)</strong>
-              <span class="badge b-ok" id="cloudConnBadge">Lokal</span>
+              <span class="badge ${cloudSyncConnected ? 'b-ok' : 'b-warn'}" id="cloudConnBadge">${cloudSyncConnected ? 'Firebase Live' : (getCloudCfg().firebaseUrl ? 'Menghubungkan...' : 'Lokal')}</span>
             </div>
             <div class="form-group">
               <label>Firebase Realtime Database URL</label>
@@ -9375,11 +9376,48 @@ ${top3}`, action: null };
   };
 
   const DEFAULT_FIREBASE_URL = 'https://outboundteam-b1b3b-default-rtdb.firebaseio.com';
+  let cloudSyncConnected = false;
+  let initialCloudSyncDone = false;
+
+  function normalizeFirebaseUrl(raw) {
+    const val = String(raw || '').trim();
+    if (!val) return '';
+    // Convert Firebase Console URL to RTDB REST endpoint
+    const consoleMatch = val.match(/console\.firebase\.google\.com\/project\/[^/]+\/database\/([^/?#]+)/i);
+    if (consoleMatch && consoleMatch[1]) {
+      return `https://${consoleMatch[1]}.firebaseio.com`;
+    }
+    try {
+      const u = new URL(val);
+      if (u.hostname.endsWith('firebaseio.com') || u.hostname.endsWith('firebasedatabase.app')) {
+        return `${u.protocol}//${u.host}`;
+      }
+    } catch (e) {}
+    return val.replace(/\/\.json.*$/i, '').replace(/\/+$/, '');
+  }
+
+  function updateCloudConnBadge(stateText, ok) {
+    const badge = document.getElementById('cloudConnBadge');
+    if (!badge) return;
+    if (stateText) {
+      badge.textContent = stateText;
+      badge.className = 'badge ' + (ok ? 'b-ok' : 'b-warn');
+      return;
+    }
+    const hasUrl = !!getCloudCfg().firebaseUrl;
+    badge.textContent = cloudSyncConnected ? 'Firebase Live' : (hasUrl ? 'Menghubungkan...' : 'Lokal');
+    badge.className = 'badge ' + (cloudSyncConnected ? 'b-ok' : 'b-warn');
+  }
+
   function getCloudCfg() {
     try {
-      const savedUrl = (localStorage.getItem(CLOUD_CFG_KEYS.url) || '').trim().replace(/\/+$/, '');
+      const rawSaved = (localStorage.getItem(CLOUD_CFG_KEYS.url) || '').trim();
+      const normalized = normalizeFirebaseUrl(rawSaved);
+      if (rawSaved && normalized && rawSaved !== normalized) {
+        localStorage.setItem(CLOUD_CFG_KEYS.url, normalized);
+      }
       return {
-        firebaseUrl: savedUrl || DEFAULT_FIREBASE_URL,
+        firebaseUrl: normalized || DEFAULT_FIREBASE_URL,
         firebaseSecret: (localStorage.getItem(CLOUD_CFG_KEYS.secret) || '').trim(),
         geminiKey: (localStorage.getItem(CLOUD_CFG_KEYS.gemini) || '').trim()
       };
@@ -9397,9 +9435,20 @@ ${top3}`, action: null };
 
   function updateLoginEmptyStateBanner() {
     const box = document.getElementById('loginEmptySetupBox');
-    if (!box) return;
+    const note = document.getElementById('loginCloudSyncNote');
     const isEmpty = !Array.isArray(members) || members.length === 0;
-    box.style.display = isEmpty ? 'flex' : 'none';
+    if (!isEmpty) {
+      if (note) note.style.display = 'none';
+      if (box) box.style.display = 'none';
+      return;
+    }
+    if (!initialCloudSyncDone) {
+      if (note) note.style.display = 'block';
+      if (box) box.style.display = 'none';
+    } else {
+      if (note) note.style.display = 'none';
+      if (box) box.style.display = 'flex';
+    }
   }
 
   function enterEmptySetupMode() {
@@ -9425,7 +9474,8 @@ ${top3}`, action: null };
     const urlEl = document.getElementById('cfgFirebaseUrl');
     const secEl = document.getElementById('cfgFirebaseSecret');
     const gemEl = document.getElementById('cfgGeminiKey');
-    const fbUrl = (urlEl?.value || '').trim().replace(/\/+$/, '');
+    const fbUrl = normalizeFirebaseUrl(urlEl?.value || '') || DEFAULT_FIREBASE_URL;
+    if (urlEl) urlEl.value = fbUrl;
     const fbSec = (secEl?.value || '').trim();
     const gemKey = (gemEl?.value || '').trim();
     try {
@@ -9433,23 +9483,39 @@ ${top3}`, action: null };
       localStorage.setItem(CLOUD_CFG_KEYS.secret, fbSec);
       localStorage.setItem(CLOUD_CFG_KEYS.gemini, gemKey);
     } catch (e) {}
-    if (fbUrl) {
-      await syncCloudState();
-      if (gemKey) {
-        try {
-          await fetch(buildFirebaseEndpoint('outbound_team_b_config'), {
-            method: 'PUT',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ geminiApiKey: gemKey, updatedAt: new Date().toISOString() })
-          });
-        } catch (e) {}
+
+    updateCloudConnBadge('Menyinkronkan...', false);
+    const stateOk = await syncCloudState();
+    let cfgOk = true;
+    let cfgErrStatus = '';
+    if (gemKey || fbUrl) {
+      try {
+        const res = await fetch(buildFirebaseEndpoint('outbound_team_b_config'), {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            geminiApiKey: gemKey,
+            firebaseUrl: fbUrl,
+            updatedAt: new Date().toISOString()
+          })
+        });
+        cfgOk = res.ok;
+        if (!res.ok) cfgErrStatus = String(res.status);
+      } catch (e) {
+        cfgOk = false;
+        cfgErrStatus = 'Jaringan';
       }
-      showPillToast('Konfigurasi Firebase & Gemini tersimpan dan disinkronkan!', 'ok');
-    } else {
-      showPillToast('Konfigurasi lokal tersimpan (Firebase URL belum diisi).', 'info');
     }
-    const badge = document.getElementById('cloudConnBadge');
-    if (badge) badge.textContent = fbUrl ? 'Firebase Aktif' : 'Lokal';
+
+    if (stateOk && cfgOk) {
+      cloudSyncConnected = true;
+      updateCloudConnBadge('Firebase Live', true);
+      showPillToast('Firebase & Gemini API Key tersimpan dan sinkron realtime untuk semua user!', 'ok');
+    } else {
+      cloudSyncConnected = false;
+      updateCloudConnBadge('Gagal Konek', false);
+      showPillToast(`Gagal sinkron ke Firebase (${cfgErrStatus || 'Rules/URL'}). Pastikan Rules Firebase sudah Publish.`, 'err');
+    }
   }
 
   function copyTeamConnectLink() {
@@ -9488,15 +9554,33 @@ ${top3}`, action: null };
 
   async function syncCloudState() {
     const ep = buildFirebaseEndpoint('outbound_team_b_state');
-    if (!ep) return;
+    if (!ep) return false;
     try {
       const payload = typeof buildFullBackupPayload === 'function' ? buildFullBackupPayload('Firebase Sync') : {};
-      await fetch(ep, {
+      const fullPayload = {
+        ...payload,
+        destEmailList: typeof destEmailList !== 'undefined' ? destEmailList : [],
+        ccEmailList: typeof ccEmailList !== 'undefined' ? ccEmailList : [],
+        updatedAt: new Date().toISOString()
+      };
+      const res = await fetch(ep, {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ ...payload, updatedAt: new Date().toISOString() })
+        body: JSON.stringify(fullPayload)
       });
-    } catch (e) {}
+      if (res.ok) {
+        cloudSyncConnected = true;
+        updateCloudConnBadge('Firebase Live', true);
+        return true;
+      }
+      cloudSyncConnected = false;
+      updateCloudConnBadge('Gagal Konek', false);
+      return false;
+    } catch (e) {
+      cloudSyncConnected = false;
+      updateCloudConnBadge('Lokal (Offline)', false);
+      return false;
+    }
   }
 
   async function loadCloudState() {
@@ -9504,7 +9588,8 @@ ${top3}`, action: null };
       const params = new URLSearchParams(window.location.search);
       const dbParam = params.get('db');
       if (dbParam && dbParam.startsWith('https://')) {
-        localStorage.setItem(CLOUD_CFG_KEYS.url, dbParam.trim().replace(/\/+$/, ''));
+        const norm = normalizeFirebaseUrl(dbParam);
+        if (norm) localStorage.setItem(CLOUD_CFG_KEYS.url, norm);
       }
     } catch (e) {}
 
@@ -9512,32 +9597,59 @@ ${top3}`, action: null };
     if (ep) {
       try {
         const res = await fetch(ep);
-        const d = await res.json();
-        if (d && typeof d === 'object') {
-          if (Array.isArray(d.members) && d.members.length) members.splice(0, members.length, ...d.members);
-          if (d.adminConfig && typeof d.adminConfig === 'object') Object.assign(adminConfig, d.adminConfig);
-          if (Array.isArray(d.bujasItems)) bujasItems = d.bujasItems;
-          if (Array.isArray(d.schMasterData)) schMasterData = d.schMasterData;
-          if (typeof renderTable === 'function') renderTable();
-          if (typeof renderSchedules === 'function') renderSchedules();
-          if (typeof renderBujas === 'function') renderBujas();
-          if (typeof renderLiveBroadcastBanner === 'function') renderLiveBroadcastBanner();
-          saveLocalState();
+        if (res.ok) {
+          cloudSyncConnected = true;
+          const d = await res.json();
+          if (d && typeof d === 'object') {
+            if (Array.isArray(d.members) && d.members.length) members.splice(0, members.length, ...d.members);
+            if (d.adminConfig && typeof d.adminConfig === 'object') Object.assign(adminConfig, d.adminConfig);
+            if (Array.isArray(d.bujasItems)) bujasItems = d.bujasItems;
+            if (Array.isArray(d.schMasterData)) schMasterData = d.schMasterData;
+            if (d.absensiRecords && typeof d.absensiRecords === 'object') {
+              importedAbsensiMap = d.absensiRecords;
+              hasImportedAbsensi = Object.keys(importedAbsensiMap).length > 0;
+            }
+            if (Array.isArray(d.auditLogs)) auditLogs.splice(0, auditLogs.length, ...d.auditLogs);
+            if (Array.isArray(d.destEmailList)) destEmailList = d.destEmailList;
+            if (Array.isArray(d.ccEmailList)) ccEmailList = d.ccEmailList;
+            if (typeof renderAnggota === 'function') renderAnggota();
+            if (typeof renderTable === 'function') renderTable();
+            if (typeof renderSchedules === 'function') renderSchedules();
+            if (typeof renderRekap === 'function') renderRekap();
+            if (typeof renderLeaderboard === 'function') renderLeaderboard();
+            if (typeof renderBujas === 'function') renderBujas();
+            if (typeof renderLiveBroadcastBanner === 'function') renderLiveBroadcastBanner();
+            saveLocalState();
+          }
+        }
+      } catch (e) {
+        cloudSyncConnected = false;
+      }
+    }
+
+    const cfgEp = buildFirebaseEndpoint('outbound_team_b_config');
+    if (cfgEp) {
+      try {
+        const res = await fetch(cfgEp);
+        if (res.ok) {
+          const c = await res.json();
+          if (c && c.geminiApiKey) {
+            const remoteKey = String(c.geminiApiKey).trim();
+            if (remoteKey) {
+              localStorage.setItem(CLOUD_CFG_KEYS.gemini, remoteKey);
+              const gemEl = document.getElementById('cfgGeminiKey');
+              if (gemEl && !gemEl.value) gemEl.value = remoteKey;
+            }
+          }
         }
       } catch (e) {}
     }
 
-    const cfgEp = buildFirebaseEndpoint('outbound_team_b_config');
-    if (cfgEp && !getCloudCfg().geminiKey) {
-      try {
-        const res = await fetch(cfgEp);
-        const c = await res.json();
-        if (c && c.geminiApiKey) localStorage.setItem(CLOUD_CFG_KEYS.gemini, String(c.geminiApiKey).trim());
-      } catch (e) {}
-    }
-
+    initialCloudSyncDone = true;
+    updateCloudConnBadge();
     updateLoginEmptyStateBanner();
     if (typeof renderRecentOpsChips === 'function') renderRecentOpsChips();
+    if (typeof checkLoginBiometricVisibility === 'function') checkLoginBiometricVisibility();
   }
 
   async function sendAiPrompt() {
@@ -9552,7 +9664,7 @@ ${top3}`, action: null };
     const mode = document.getElementById('aiModelMode')?.value || 'flash-thinking';
     const thinkEl = document.createElement('div');
     thinkEl.className = 'ai-msg bot';
-    thinkEl.innerHTML = `<div class="ai-thinking-row"><span class="ai-spin"></span><span>${mode === 'pro-deep' ? 'Gemini 4 Hydrogen menalar mendalam...' : 'Gemini 3.5 Flash-Lite memproses data...'}</span></div>`;
+    thinkEl.innerHTML = `<div class="ai-thinking-row"><span class="ai-spin"></span><span>${mode === 'pro-deep' ? 'Gemini 4 Hydrogen menalar mendalam...' : 'Gemini 3.8 Flash memproses seluruh data...'}</span></div>`;
     log.appendChild(thinkEl);
     log.scrollTop = log.scrollHeight;
 
@@ -9567,13 +9679,59 @@ ${top3}`, action: null };
 
     const mList = typeof members !== 'undefined' ? members : [];
     const schList = typeof schMasterData !== 'undefined' ? schMasterData : [];
+    const monList = typeof monParsedRawArray !== 'undefined' ? monParsedRawArray : [];
+    const maxMin = adminConfig?.maxBreakMin || 75;
+
+    const perRole = {};
+    const perKehadiran = {};
+    let sedang = 0, selesai = 0, belum = 0, terlambat = 0;
+    mList.forEach(m => {
+      const r = String(m.role || 'OPERATOR').toUpperCase();
+      perRole[r] = (perRole[r] || 0) + 1;
+      const att = String(m.att || 'Hadir');
+      perKehadiran[att] = (perKehadiran[att] || 0) + 1;
+      if (m.status === 'sedang') sedang++;
+      else if (m.status === 'selesai') selesai++;
+      else belum++;
+      if ((Number(m.durasi) || 0) > maxMin) terlambat++;
+    });
+
+    const waktuSekarangWIB = new Date().toLocaleString('id-ID', { timeZone: 'Asia/Jakarta', hour12: false });
+
     const contextSummary = ctx.role === 'TAMU'
-      ? { schedules: schList.slice(0, 20).map(s => ({ route: s.route, etdOrigin: s.etdOrigin, slot: s.slot, unitType: s.unitType, cot: s.cot })) }
+      ? {
+          waktuSekarangWIB,
+          totalJadwal: schList.length,
+          schedules: schList.map(s => ({ route: s.route, etdOrigin: s.etdOrigin, slot: s.slot, unitType: s.unitType, cot: s.cot, gate: s.gate, status: s.status })),
+          totalPendingLH: monList.length
+        }
       : {
-          maxBreakMinutes: adminConfig?.maxBreakMin || 75,
-          members: mList.map(m => ({ id: m.id, nama: m.nama, role: m.role, att: m.att, ket: m.ket || '', hadirBulan: m.hadirBulan || 0, status: m.status, outStr: m.outStr, inStr: m.inStr, durasi: m.durasi })),
-          schedulesCount: schList.length,
-          schedulesSample: schList.slice(0, 10).map(s => ({ route: s.route, etdOrigin: s.etdOrigin, slot: s.slot, unitType: s.unitType })),
+          waktuSekarangWIB,
+          maxBreakMinutes: maxMin,
+          ringkasanStatistik: {
+            totalAnggota: mList.length,
+            jumlahPerRole: perRole,
+            jumlahPerKehadiran: perKehadiran,
+            statusIstirahat: { sedang, selesai, standbyBelumIstirahat: belum, terlambat },
+            totalJadwal: schList.length,
+            totalBujas: typeof bujasItems !== 'undefined' ? bujasItems.length : 0,
+            totalPendingLH: monList.length
+          },
+          members: mList.map(m => ({
+            id: m.id,
+            nama: m.nama,
+            role: m.role,
+            att: m.att,
+            ket: m.ket || '',
+            hadirBulan: m.hadirBulan || 0,
+            statusIstirahat: m.status,
+            jamKeluar: m.outStr || '-',
+            jamKembali: m.inStr || '-',
+            durasiMenit: m.durasi || 0
+          })),
+          schedules: schList.map(s => ({ route: s.route, etdOrigin: s.etdOrigin, slot: s.slot, unitType: s.unitType, cot: s.cot, gate: s.gate, status: s.status })),
+          bujas: (typeof bujasItems !== 'undefined' ? bujasItems : []).map(b => ({ judul: b.judul, kategori: b.kategori, catatan: b.catatan })),
+          pendingLHSample: monList.slice(0, 40),
           gatesCount: typeof DEFAULT_GATES !== 'undefined' ? DEFAULT_GATES.length : 0
         };
 
@@ -9583,7 +9741,8 @@ ${top3}`, action: null };
 
     const systemInstruction = [
       'Anda adalah Asisten AI Gemini resmi untuk Dashboard Outbound Team B (Medan DC) v5.0.',
-      'Jawab selalu dalam Bahasa Indonesia yang akurat, analitis, dan langsung pada inti. Jika pengguna meminta tabel, data absensi, daftar anggota, atau rekap ringkasan, WAJIB sajikan dalam format Tabel Markdown (| Kolom | ... |) yang rapi.',
+      'Jawab selalu dalam Bahasa Indonesia yang akurat, analitis, dan langsung pada inti.',
+      'WAJIB gunakan angka dari `ringkasanStatistik` untuk total keseluruhan, dan tampilkan SELURUH baris anggota/jadwal tanpa memotong atau meringkas jika pengguna meminta daftar lengkap atau tabel. Gunakan format Tabel Markdown (| Kolom | ... |) untuk data absensi, daftar anggota, jadwal, atau rekap.',
       `Role aktif: ${ctx.role} | Hak Mutasi Data: ${ctx.canMutate ? 'YA (boleh mengusulkan aksi konfirmasi)' : 'TIDAK (STRICT READ-ONLY)'}.`,
       ctx.canMutate
         ? 'Jika diminta mengubah data (toggle_break, update_max_break, broadcast), kembalikan field "action" pada JSON; jika hanya tanya-jawab set "action": null.'
@@ -9601,7 +9760,7 @@ ${top3}`, action: null };
           body: JSON.stringify({
             systemInstruction: { parts: [{ text: systemInstruction }] },
             contents: [{ role: 'user', parts: [{ text: JSON.stringify({ pertanyaan: prompt, dataOperasionalLive: contextSummary }) }] }],
-            generationConfig: { temperature: mode === 'pro-deep' ? 0.2 : 0.3, responseMimeType: 'application/json' }
+            generationConfig: { temperature: mode === 'pro-deep' ? 0.15 : 0.2, responseMimeType: 'application/json' }
           })
         });
         const data = await res.json();
