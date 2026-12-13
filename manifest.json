@@ -1,6 +1,6 @@
 {
-  "name": "Dasboard Outbound Team B",
-  "short_name": "OB Team B",
+  "name": "Dasboard OB",
+  "short_name": "Dasboard OB",
   "description": "Monitoring Istirahat, Schedule Outbound, Pending Line Haul, dan Absensi Medan DC",
   "start_url": "./",
   "scope": "./",
@@ -21,5 +21,6 @@
       "type": "image/png",
       "purpose": "any maskable"
     }
-  ]
+  ],
+  "version": "5.0.8"
 }
