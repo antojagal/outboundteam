@@ -3149,7 +3149,6 @@
         <div style="font-size:11.5px; color:var(--muted);">Paste Detail + TO Number, lalu edit To/CC per tujuan bila diperlukan sebelum buat draft.</div>
       </div>
       <div class="btn-group">
-        <button type="button" class="btn btn-secondary" onclick="loadSampleReport()">Isi Contoh Data</button>
         <button type="button" class="btn btn-wa" onclick="copyActiveReport()">Salin Report</button>
         <button type="button" class="btn btn-primary" onclick="previewDraftEmail()">Buat Draft Email</button>
         <button type="button" class="btn btn-danger" onclick="resetActiveReport()">Reset Slot</button>
@@ -3162,7 +3161,7 @@
 
     <div id="repSummaryBox"></div>
     <div id="repCardsBox" class="hub-grid">
-      <div class="empty-state" style="grid-column:1/-1;">Belum ada data di slot ini. Paste data Detail &amp; TO Number atau klik <b>Isi Contoh Data</b> untuk uji coba.</div>
+      <div class="empty-state" style="grid-column:1/-1;">Belum ada data di slot ini. Paste data Detail &amp; TO Number dari SPX WMS di kolom atas.</div>
     </div>
   </div>
 
@@ -3174,7 +3173,6 @@
         <div style="font-size:11.5px; color:var(--muted);">Paste data mentah SPX (TO20…), otomatis sort destinasi, hitung subtotal TO, dan salin gambar Ultra HD ke WhatsApp.</div>
       </div>
       <div class="btn-group">
-        <button type="button" class="btn btn-secondary" onclick="loadSampleCot()">Isi Contoh SPX</button>
         <button type="button" class="btn btn-wa" onclick="copyActiveCotWa()">Copy to WhatsApp (UHD)</button>
         <button type="button" class="btn btn-danger" onclick="resetActiveCot()">Reset Slot</button>
       </div>
@@ -3185,7 +3183,7 @@
     </div>
 
     <div id="cotTableBox">
-      <div class="empty-state">Belum ada data SPX di slot ini. Paste data mentah SPX atau klik <b>Isi Contoh SPX</b>.</div>
+      <div class="empty-state">Belum ada data SPX di slot ini. Paste data mentah SPX di kolom atas.</div>
     </div>
   </div>
 
@@ -3201,7 +3199,21 @@
     <div class="email-mgr-grid">
       <!-- Daftar Email Tujuan (To) -->
       <div class="mgr-card">
-        <strong style="font-size:13.5px;">1. Daftar Email Tujuan (To)</strong>
+        <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; flex-wrap:wrap;">
+          <strong style="font-size:13.5px;">1. Daftar Email Tujuan (To)</strong>
+          <div style="display:flex; gap:6px; flex-wrap:wrap;">
+            <button type="button" class="btn btn-ghost btn-sm" onclick="toggleBulkEmailBox('destBulkBox')">Paste Massal Spreadsheet</button>
+            <button type="button" class="btn btn-danger-ghost btn-sm" onclick="clearAllDestEmails()">Hapus Semua</button>
+          </div>
+        </div>
+        <div id="destBulkBox" style="display:none; flex-direction:column; gap:8px; padding:10px; border-radius:14px; background:var(--surface-2, rgba(148,163,184,0.08)); border:1px dashed var(--border);">
+          <div style="font-size:11.5px; color:var(--ink-muted);">Copy &amp; paste langsung dari Excel/Spreadsheet (format: <b>Destinasi [TAB] Nama [TAB] Email</b> atau <b>Destinasi [TAB] Email</b>):</div>
+          <textarea id="inDestBulk" class="paste-area" style="min-height:86px; font-size:12px;" placeholder="Banda Aceh Hub&#9;PIC Banda Aceh&#9;btj.hub@spxexpress.com&#10;Pematang Siantar Hub&#9;PIC Siantar&#9;pms.hub@spxexpress.com"></textarea>
+          <div style="display:flex; gap:8px; justify-content:flex-end;">
+            <button type="button" class="btn btn-ghost btn-sm" onclick="document.getElementById('inDestBulk').value=''">Bersihkan</button>
+            <button type="button" class="btn btn-primary btn-sm" onclick="bulkImportDestEmails()">+ Import Massal Email Tujuan</button>
+          </div>
+        </div>
         <div class="mgr-form">
           <input type="text" id="inDestHub" class="field" placeholder="Nama Destinasi Tujuan (cth: Banda Aceh Hub)">
           <input type="text" id="inDestName" class="field" placeholder="Nama Kontak / PIC Hub">
@@ -3218,7 +3230,21 @@
 
       <!-- Daftar CC Email -->
       <div class="mgr-card">
-        <strong style="font-size:13.5px;">2. Daftar CC Email (Default)</strong>
+        <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; flex-wrap:wrap;">
+          <strong style="font-size:13.5px;">2. Daftar CC Email (Default)</strong>
+          <div style="display:flex; gap:6px; flex-wrap:wrap;">
+            <button type="button" class="btn btn-ghost btn-sm" onclick="toggleBulkEmailBox('ccBulkBox')">Paste Massal Spreadsheet</button>
+            <button type="button" class="btn btn-danger-ghost btn-sm" onclick="clearAllCcEmails()">Hapus Semua</button>
+          </div>
+        </div>
+        <div id="ccBulkBox" style="display:none; flex-direction:column; gap:8px; padding:10px; border-radius:14px; background:var(--surface-2, rgba(148,163,184,0.08)); border:1px dashed var(--border);">
+          <div style="font-size:11.5px; color:var(--ink-muted);">Copy &amp; paste langsung dari Excel/Spreadsheet (format: <b>Nama [TAB] Email CC</b> atau daftar email per baris):</div>
+          <textarea id="inCcBulk" class="paste-area" style="min-height:86px; font-size:12px;" placeholder="Medan DC Outbound&#9;medan.dc@spxexpress.com&#10;Team Lead Outbound&#9;lead.mdn@spxexpress.com"></textarea>
+          <div style="display:flex; gap:8px; justify-content:flex-end;">
+            <button type="button" class="btn btn-ghost btn-sm" onclick="document.getElementById('inCcBulk').value=''">Bersihkan</button>
+            <button type="button" class="btn btn-primary btn-sm" onclick="bulkImportCcEmails()">+ Import Massal CC Email</button>
+          </div>
+        </div>
         <div class="mgr-form" style="grid-template-columns:1fr;">
           <input type="text" id="inCcName" class="field" placeholder="Nama (cth: Team Lead Medan DC)">
           <input type="email" id="inCcEmail" class="field" placeholder="Email CC (cth: medan.dc@spxexpress.com)">
@@ -4427,12 +4453,74 @@
     return String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0');
   }
 
-  function setBreakFilter(f) {
+  function setBreakFilter(f, showModal = true) {
     breakFilter = f;
     document.querySelectorAll('.kpi-tile[data-kpi]').forEach(el => el.classList.toggle('selected', el.getAttribute('data-kpi') === f));
     checkAutoResetShift();
-  if (typeof syncTodayAttendanceFromShift === 'function') { syncTodayAttendanceFromShift(false); renderTable(); }
-  renderTable();
+    if (typeof syncTodayAttendanceFromShift === 'function') syncTodayAttendanceFromShift(false);
+    renderTable();
+    if (showModal && typeof openKpiDetailModal === 'function') openKpiDetailModal(f);
+  }
+
+  function openKpiDetailModal(f) {
+    const modal = document.getElementById('kpiDetailModal');
+    const titleEl = document.getElementById('kpiDetailTitle');
+    const subEl = document.getElementById('kpiDetailSub');
+    const bodyEl = document.getElementById('kpiDetailBody');
+    if (!modal || !titleEl || !bodyEl) return;
+
+    const activeMembers = (members || []).filter(m => String(m.att || 'Hadir').toLowerCase() === 'hadir');
+    let filtered = activeMembers;
+    let title = 'Hadir Shift (Aktif)';
+    let chipTxt = 'Aktif';
+    if (f === 'belum') {
+      filtered = activeMembers.filter(m => m.status === 'belum');
+      title = 'Belum Istirahat (Standby)';
+      chipTxt = 'Standby';
+    } else if (f === 'istirahat') {
+      filtered = activeMembers.filter(m => m.status === 'istirahat');
+      title = 'Sedang Istirahat (Max 75m)';
+      chipTxt = 'Istirahat';
+    } else if (f === 'kembali') {
+      filtered = activeMembers.filter(m => m.status === 'kembali');
+      title = 'Sudah Kembali (Selesai)';
+      chipTxt = 'Selesai';
+    }
+
+    titleEl.textContent = title;
+    if (subEl) subEl.textContent = `${filtered.length} personil • ${chipTxt}`;
+
+    if (!filtered.length) {
+      bodyEl.innerHTML = `<div style="text-align:center; padding:28px 12px; color:var(--ink-muted); font-size:13px;">Tidak ada anggota pada kategori <b>${esc(title)}</b> saat ini.</div>`;
+    } else {
+      bodyEl.innerHTML = filtered.map((m, idx) => {
+        const dur = (m.status === 'istirahat' && m.startMs)
+          ? Math.max(0, Math.floor((Date.now() - m.startMs) / 60000)) + ' menit'
+          : (m.durasi != null ? m.durasi + ' menit' : '-');
+        const stBadge = m.status === 'istirahat'
+          ? `<span class="badge b-break">Istirahat (${esc(m.outStr || '-')})</span>`
+          : (m.status === 'kembali'
+            ? `<span class="badge b-done">Kembali (${esc(m.inStr || '-')})</span>`
+            : `<span class="badge b-standby">Belum Istirahat</span>`);
+        return `
+          <div style="display:flex; align-items:center; justify-content:space-between; gap:10px; padding:10px 12px; border-radius:14px; border:1px solid var(--border); background:var(--surface-2, rgba(148,163,184,0.05));">
+            <div style="display:flex; align-items:center; gap:10px; min-width:0;">
+              ${typeof renderAvatarHtml === 'function' ? renderAvatarHtml(m.nama, m.foto, 34) : ''}
+              <div style="min-width:0;">
+                <div style="font-size:13px; font-weight:700; color:var(--ink); white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${idx + 1}. ${esc(m.nama)}</div>
+                <div class="mono" style="font-size:11px; color:var(--ink-muted);">${esc(m.id)} • ${esc(m.role)} • Durasi: ${esc(dur)}</div>
+              </div>
+            </div>
+            <div style="flex-shrink:0;">${stBadge}</div>
+          </div>`;
+      }).join('');
+    }
+    modal.classList.add('open');
+  }
+
+  function closeKpiDetailModal() {
+    const modal = document.getElementById('kpiDetailModal');
+    if (modal) modal.classList.remove('open');
   }
   function setRoleFilter(r, btn) {
     roleFilter = r;
@@ -4920,15 +5008,9 @@
         return;
       }
       if (m._manualAttDate === todayIso) return;
-      const swNow = getCurrentShiftWindow(refDate);
-      const nowMins = refDate.getHours() * 60 + refDate.getMinutes();
-      const shiftStarted = !swNow.isOff && (nowMins >= (swNow.startMins || 0));
       if (isOffDay) {
         m.att = 'Off';
         m.status = 'belum'; m.startMs = null; m.endMs = null; m.outStr = '-'; m.inStr = '-';
-      } else if (!shiftStarted) {
-        m.att = '';
-        if (isNewDay) { m.ket = ''; m.ev = ''; m.evData = ''; }
       } else if (isNewDay || m.att === 'Off' || !m.att) {
         m.att = 'Hadir';
         if (isNewDay) { m.ket = ''; m.ev = ''; m.evData = ''; }
@@ -6778,7 +6860,122 @@
     renderEmailManager();
     toast('success', 'CC Email ditambahkan.');
   }
-  function removeCcEmail(i) { ccEmailList.splice(i, 1); renderEmailManager(); }
+  function removeCcEmail(i) { ccEmailList.splice(i, 1); renderEmailManager(); if (typeof saveLocalState === 'function') saveLocalState(); if (typeof scheduleCloudSync === 'function') scheduleCloudSync(); }
+
+  function toggleBulkEmailBox(boxId) {
+    const el = document.getElementById(boxId);
+    if (!el) return;
+    el.style.display = el.style.display === 'none' || !el.style.display ? 'flex' : 'none';
+  }
+
+  function extractValidEmails(raw) {
+    return String(raw || '')
+      .split(/[\s,;]+/)
+      .map(s => s.trim())
+      .filter(s => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(s));
+  }
+
+  function bulkImportDestEmails() {
+    const raw = (document.getElementById('inDestBulk')?.value || '').trim();
+    if (!raw) return toast('warning', 'Tempel data email tujuan dari spreadsheet terlebih dahulu.');
+    const lines = raw.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+    const existing = new Set(destEmailList.map(x => `${norm(x.hub)}|${String(x.email || '').toLowerCase()}`));
+    let added = 0, skipped = 0;
+    lines.forEach(line => {
+      const cols = line.includes('\t') ? line.split('\t').map(c => c.trim()) : line.split(/[;|]/).map(c => c.trim());
+      if (cols.length < 2) { skipped++; return; }
+      const firstLow = cols[0].toLowerCase();
+      if ((firstLow.includes('destinasi') || firstLow === 'hub' || firstLow === 'tujuan') && !line.includes('@')) return;
+      const hub = cols[0];
+      let nama = '-', emailCell = '';
+      if (cols.length >= 3) {
+        nama = cols[1] || '-';
+        emailCell = cols.slice(2).join(' ');
+      } else {
+        emailCell = cols[1];
+      }
+      const emails = extractValidEmails(emailCell);
+      if (!hub || !emails.length) { skipped++; return; }
+      emails.forEach(em => {
+        const key = `${norm(hub)}|${em.toLowerCase()}`;
+        if (!existing.has(key)) {
+          existing.add(key);
+          destEmailList.push({ hub, nama, email: em });
+          added++;
+        }
+      });
+    });
+    if (added > 0) {
+      document.getElementById('inDestBulk').value = '';
+      renderEmailManager();
+      if (typeof saveLocalState === 'function') saveLocalState();
+      if (typeof scheduleCloudSync === 'function') scheduleCloudSync();
+      toast('success', `${added} email tujuan berhasil diimport${skipped ? ` (${skipped} baris dilewati)` : ''}.`);
+    } else {
+      toast('warning', 'Tidak ada email tujuan baru yang valid. Pastikan format: Destinasi [TAB] Nama [TAB] Email.');
+    }
+  }
+
+  function bulkImportCcEmails() {
+    const raw = (document.getElementById('inCcBulk')?.value || '').trim();
+    if (!raw) return toast('warning', 'Tempel data CC email dari spreadsheet terlebih dahulu.');
+    const lines = raw.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+    const existing = new Set(ccEmailList.map(x => String(x.email || '').toLowerCase()));
+    let added = 0, skipped = 0;
+    lines.forEach(line => {
+      const cols = line.includes('\t') ? line.split('\t').map(c => c.trim()) : line.split(/[;|]/).map(c => c.trim());
+      if (!line.includes('@')) {
+        if (/^(nama|name|email)/i.test(cols[0])) return;
+        skipped++;
+        return;
+      }
+      let nama = '-', emailCell = '';
+      if (cols.length >= 2 && !cols[0].includes('@')) {
+        nama = cols[0] || '-';
+        emailCell = cols.slice(1).join(' ');
+      } else {
+        emailCell = line;
+      }
+      const emails = extractValidEmails(emailCell);
+      if (!emails.length) { skipped++; return; }
+      emails.forEach(em => {
+        const low = em.toLowerCase();
+        if (!existing.has(low)) {
+          existing.add(low);
+          const autoName = nama !== '-' ? nama : em.split('@')[0];
+          ccEmailList.push({ nama: autoName, email: em });
+          added++;
+        }
+      });
+    });
+    if (added > 0) {
+      document.getElementById('inCcBulk').value = '';
+      renderEmailManager();
+      if (typeof saveLocalState === 'function') saveLocalState();
+      if (typeof scheduleCloudSync === 'function') scheduleCloudSync();
+      toast('success', `${added} CC email berhasil diimport${skipped ? ` (${skipped} baris dilewati)` : ''}.`);
+    } else {
+      toast('warning', 'Tidak ada CC email baru yang valid.');
+    }
+  }
+
+  function clearAllDestEmails() {
+    if (!destEmailList.length) return;
+    destEmailList = [];
+    renderEmailManager();
+    if (typeof saveLocalState === 'function') saveLocalState();
+    if (typeof scheduleCloudSync === 'function') scheduleCloudSync();
+    toast('info', 'Daftar Email Tujuan dikosongkan.');
+  }
+
+  function clearAllCcEmails() {
+    if (!ccEmailList.length) return;
+    ccEmailList = [];
+    renderEmailManager();
+    if (typeof saveLocalState === 'function') saveLocalState();
+    if (typeof scheduleCloudSync === 'function') scheduleCloudSync();
+    toast('info', 'Daftar CC Email dikosongkan.');
+  }
 
   // ===== PARSER REPORT 1:1 DARI KODE GS & HTML =====
   function isValidHubName(val) {
@@ -6942,7 +7139,7 @@
     const cardsBox = document.getElementById('repCardsBox');
     if (!st.reports.length) {
       sumBox.innerHTML = '';
-      cardsBox.innerHTML = '<div class="empty-state" style="grid-column:1/-1;">Belum ada data di slot ini. Paste data Detail &amp; TO Number atau klik <b>Isi Contoh Data</b> untuk uji coba.</div>';
+      cardsBox.innerHTML = '<div class="empty-state" style="grid-column:1/-1;">Belum ada data di slot ini. Paste data Detail &amp; TO Number dari SPX WMS di kolom atas.</div>';
       return;
     }
     const p = st.reports[0];
@@ -7216,7 +7413,7 @@
     const st = cotSlots[activeTab];
     const box = document.getElementById('cotTableBox');
     if (st.matrix.length <= 1) {
-      box.innerHTML = '<div class="empty-state">Belum ada data SPX di slot ini. Paste data mentah SPX atau klik <b>Isi Contoh SPX</b>.</div>';
+      box.innerHTML = '<div class="empty-state">Belum ada data SPX di slot ini. Paste data mentah SPX di kolom atas.</div>';
       return;
     }
     let html = '<div class="cot-table-wrap"><table class="cot-table" id="cotResultTable"><thead><tr>' +
@@ -8769,6 +8966,23 @@
   applyRole((members[0] && members[0].role) ? members[0].role : 'TEAM LEAD');
 </script>
 
+  <!-- MODAL DETAIL KARTU KPI MONITORING -->
+  <div class="modal-backdrop" id="kpiDetailModal" onclick="if(event.target===this) closeKpiDetailModal()">
+    <div class="modal-sheet" style="max-width:540px;">
+      <div class="modal-head">
+        <div>
+          <strong style="font-size:15.5px;" id="kpiDetailTitle">Detail KPI Monitoring</strong>
+          <div style="font-size:11.5px; color:var(--ink-muted);" id="kpiDetailSub">0 personil</div>
+        </div>
+        <button type="button" class="icon-btn" style="width:32px; height:32px;" onclick="closeKpiDetailModal()" aria-label="Tutup">&times;</button>
+      </div>
+      <div class="modal-body" id="kpiDetailBody" style="display:flex; flex-direction:column; gap:8px; max-height:62dvh; overflow-y:auto;"></div>
+      <div class="modal-foot">
+        <button type="button" class="btn btn-primary btn-sm" onclick="closeKpiDetailModal()">Tutup</button>
+      </div>
+    </div>
+  </div>
+
   <!-- MOBILE MENU DRAWER (ALL PAGES) -->
   <div class="modal-backdrop" id="mobileMenuModal" onclick="if(event.target===this) closeMobileMenu()">
     <div class="modal-sheet" style="max-width:420px;">
@@ -9519,10 +9733,34 @@
         }
 
         let lhPending = 0;
+        let critAdoCount = 0;
+        const critThreshold = Number(cfg.critAdo) || 2000;
         try {
-          const lhRows = document.querySelectorAll('#monAggregatedBody tr');
-          if (lhRows && lhRows.length) lhPending = lhRows.length;
+          if (typeof monMasterData !== 'undefined' && Array.isArray(monMasterData) && monMasterData.length) {
+            const byRoute = new Map();
+            monMasterData.forEach(r => {
+              const k = String(r.route || '').trim();
+              if (!k) return;
+              byRoute.set(k, (byRoute.get(k) || 0) + (Number(r.ado) || 0));
+            });
+            lhPending = byRoute.size;
+            byRoute.forEach(tot => { if (tot >= critThreshold) critAdoCount++; });
+          } else {
+            const lhRows = document.querySelectorAll('#monAggregatedBody tr');
+            if (lhRows && lhRows.length) lhPending = lhRows.length;
+          }
         } catch (e) {}
+        if (critAdoCount > 0) {
+          list.push({
+            id: 'lh_crit_' + critAdoCount,
+            type: 'lh',
+            badge: critAdoCount + ' Kritis',
+            badgeCls: 'b-late',
+            title: 'Pending LH Melebihi Ambang ADO',
+            desc: critAdoCount + ' rute memiliki total ADO >= ' + critThreshold + ' dan perlu prioritas armada.',
+            action: () => { closeNotifModal(); switchView('monitoring-lh', 'Pending Line Haul'); }
+          });
+        }
         if (lhPending > 0) {
           list.push({
             id: 'lh_pending_' + lhPending,
@@ -9536,6 +9774,23 @@
         }
 
         if (typeof schMasterData !== 'undefined' && Array.isArray(schMasterData) && schMasterData.length) {
+          const nowD = new Date();
+          const nowMins = nowD.getHours() * 60 + nowD.getMinutes();
+          const etdWarn = Number(cfg.etdWarnMin) || 20;
+          const soonDeps = schMasterData.filter(s => s && s.isTodayActive && s.totalMenit !== 9999 && s.totalMenit >= nowMins && (s.totalMenit - nowMins) <= etdWarn);
+          if (soonDeps.length > 0) {
+            const first = soonDeps[0];
+            const diffM = first.totalMenit - nowMins;
+            list.push({
+              id: 'sch_etd_' + first.etdOrigin + '_' + soonDeps.length,
+              type: 'schedule',
+              badge: diffM <= 5 ? 'Segera' : (diffM + ' Menit'),
+              badgeCls: diffM <= 5 ? 'b-late' : 'b-break',
+              title: 'Keberangkatan Terdekat (' + first.etdOrigin + ')',
+              desc: soonDeps.map(s => s.route).slice(0, 2).join(' • ') + (soonDeps.length > 2 ? ' +' + (soonDeps.length - 2) + ' rute' : ''),
+              action: () => { closeNotifModal(); switchView('schedule', 'Schedule Outbound'); }
+            });
+          }
           const cotCount = schMasterData.filter(s => s && s.hasCot).length;
           if (cotCount > 0) {
             list.push({
