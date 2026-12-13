@@ -8838,6 +8838,12 @@
         if (Array.isArray(parsed.schMasterData)) {
           schMasterData = parsed.schMasterData;
         }
+        if (Array.isArray(parsed.gates) && parsed.gates.length) {
+          gates = parsed.gates;
+          try { localStorage.setItem('otb_preview_gates_v1', JSON.stringify(gates)); } catch (e) {}
+        }
+        if (Array.isArray(parsed.destEmailList)) destEmailList = parsed.destEmailList;
+        if (Array.isArray(parsed.ccEmailList)) ccEmailList = parsed.ccEmailList;
         // Sinkronisasi data absensi dari Code.gs (parsed.absensi 2D matrix)
         if (Array.isArray(parsed.absensi) && parsed.absensi.length > 1) {
           importedAbsensiMap = {};
@@ -8913,7 +8919,7 @@
       exportedAt: now.toISOString().slice(0, 19).replace('T', ' '),
       shiftKey: `${todayIso}_${sw.key}`,
       triggerSource,
-      appVersion: '5.0.0',
+      appVersion: typeof APP_META !== 'undefined' ? APP_META.version : 'v5.0.8',
       memberCount: members.length,
       adminConfig,
       members,
@@ -8921,7 +8927,9 @@
       schMasterData: typeof schMasterData !== 'undefined' ? schMasterData : [],
       absensiRecords: mergedAbsensi,
       rekapBulananSnapshot: typeof buildRekapDataset === 'function' ? buildRekapDataset() : [],
-      gatesState: typeof gatesState !== 'undefined' ? gatesState : {},
+      gates: typeof gates !== 'undefined' ? gates : [],
+      destEmailList: typeof destEmailList !== 'undefined' ? destEmailList : [],
+      ccEmailList: typeof ccEmailList !== 'undefined' ? ccEmailList : [],
       auditLogs: typeof auditLogs !== 'undefined' ? auditLogs : []
     };
   }
