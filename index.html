@@ -4256,6 +4256,9 @@
     if (!canPerformAction()) return showPillToast('Aksi Mulai/Selesai Istirahat khusus Team Lead & PIC', 'warn');
     const m = members.find(x => x.id === id);
     if (!m) return;
+    if (String(m.att || 'Hadir').toLowerCase() !== 'hadir') {
+      return showPillToast(`${m.nama} berstatus ${m.att || 'Tidak Hadir'}, tidak dapat input jam istirahat`, 'warn');
+    }
     const now = Date.now();
     if (m.status === 'belum') {
       m.status = 'istirahat'; m.startMs = now; m.endMs = null; m.outStr = fmtClock(now); m.inStr = '-';
@@ -4268,7 +4271,9 @@
       showPillToast(`Status istirahat ${m.nama} direset`, 'info');
     }
     checkAutoResetShift();
-  renderTable();
+    renderTable();
+    if (typeof saveLocalState === 'function') saveLocalState();
+    if (typeof scheduleCloudSync === 'function') scheduleCloudSync();
   }
 
   /* ===== MODAL INPUT MASSAL (ABSENSI + KETERANGAN + EVIDENCE & ISTIRAHAT) ===== */
@@ -4302,18 +4307,29 @@
     const list = members.filter(m => !q || m.nama.toLowerCase().includes(q) || m.id.toLowerCase().includes(q));
     document.getElementById('bulkCountBadge').textContent = `${bulkSelected.size} Dipilih`;
     document.getElementById('bulkList').innerHTML = list.map(m => {
-      const ck = bulkSelected.has(m.id);
-      return `<div class="bulk-item ${ck ? 'checked' : ''}" onclick="toggleBulkPick('${m.id}')">
+      const locked = bulkTab === 'istirahat' && String(m.att || 'Hadir').toLowerCase() !== 'hadir';
+      const ck = !locked && bulkSelected.has(m.id);
+      return `<div class="bulk-item ${ck ? 'checked' : ''}" style="${locked ? 'opacity:0.45; cursor:not-allowed;' : ''}" onclick="toggleBulkPick('${m.id}')">
         <span>${ck ? '✓ ' : ''}${m.nama} <span class="mono" style="font-size:11px; opacity:0.7;">(${m.id})</span></span>
-        <span style="font-size:11px;">${m.att}</span>
+        <span style="font-size:11px;">${locked ? m.att + ' (Terkunci)' : m.att}</span>
       </div>`;
     }).join('');
   }
   function toggleBulkPick(id) {
+    const m = members.find(x => x.id === id);
+    if (bulkTab === 'istirahat' && m && String(m.att || 'Hadir').toLowerCase() !== 'hadir') {
+      return showPillToast(`${m.nama} berstatus ${m.att}, tidak dapat input jam istirahat`, 'warn');
+    }
     if (bulkSelected.has(id)) bulkSelected.delete(id); else bulkSelected.add(id);
     renderBulkList();
   }
-  function bulkSelectAll() { members.forEach(m => bulkSelected.add(m.id)); renderBulkList(); }
+  function bulkSelectAll() {
+    members.forEach(m => {
+      if (bulkTab === 'istirahat' && String(m.att || 'Hadir').toLowerCase() !== 'hadir') return;
+      bulkSelected.add(m.id);
+    });
+    renderBulkList();
+  }
   function bulkClear() { bulkSelected.clear(); renderBulkList(); }
 
   function handleEvChange() {
@@ -4353,6 +4369,9 @@
       members.forEach(m => {
         if (bulkSelected.has(m.id)) {
           m.att = st; m.ket = ket; m.ev = evFileName; m._manualAttDate = getLocalIsoDate(); if (typeof evFileDataUrl !== 'undefined' && evFileDataUrl) m.evData = evFileDataUrl;
+          if (String(st).toLowerCase() !== 'hadir') {
+            m.status = 'belum'; m.startMs = null; m.endMs = null; m.outStr = '-'; m.inStr = '-';
+          }
         }
       });
       if (typeof renderRekap === 'function') renderRekap(); showPillToast(`${bulkSelected.size} anggota diset ${st}`, 'ok');
@@ -4372,7 +4391,9 @@
     clearEv();
     closeBulkModal();
     checkAutoResetShift();
-  renderTable();
+    renderTable();
+    if (typeof saveLocalState === 'function') saveLocalState();
+    if (typeof scheduleCloudSync === 'function') scheduleCloudSync();
   }
 
   /* ===== MODAL KLOTER ISTIRAHAT (SESUAI AWAL) ===== */
@@ -4647,6 +4668,8 @@
     } catch (e) {}
     if (typeof renderTable === 'function') renderTable();
     if (typeof renderRekap === 'function') renderRekap();
+    if (typeof saveLocalState === 'function') saveLocalState();
+    if (typeof scheduleCloudSync === 'function') scheduleCloudSync();
     if (notify) showPillToast('Akhir shift: data di-backup otomatis & jam istirahat direset', 'ok');
   }
 
@@ -9375,16 +9398,21 @@ ${top3}`, action: null };
     gemini: 'otb_gemini_key'
   };
 
-  const DEFAULT_FIREBASE_URL = 'https://outboundteam-b1b3b-default-rtdb.firebaseio.com';
+  const DEFAULT_FIREBASE_URL = 'https://outboundteam-b1b3b-default-rtdb.asia-southeast1.firebasedatabase.app';
   let cloudSyncConnected = false;
   let initialCloudSyncDone = false;
 
+  let lastCloudUpdatedAt = '';
   function normalizeFirebaseUrl(raw) {
     const val = String(raw || '').trim();
     if (!val) return '';
+    if (val.includes('outboundteam-b1b3b-default-rtdb.firebaseio.com')) {
+      return DEFAULT_FIREBASE_URL;
+    }
     // Convert Firebase Console URL to RTDB REST endpoint
     const consoleMatch = val.match(/console\.firebase\.google\.com\/project\/[^/]+\/database\/([^/?#]+)/i);
     if (consoleMatch && consoleMatch[1]) {
+      if (consoleMatch[1] === 'outboundteam-b1b3b-default-rtdb') return DEFAULT_FIREBASE_URL;
       return `https://${consoleMatch[1]}.firebaseio.com`;
     }
     try {
@@ -9601,25 +9629,31 @@ ${top3}`, action: null };
           cloudSyncConnected = true;
           const d = await res.json();
           if (d && typeof d === 'object') {
-            if (Array.isArray(d.members) && d.members.length) members.splice(0, members.length, ...d.members);
-            if (d.adminConfig && typeof d.adminConfig === 'object') Object.assign(adminConfig, d.adminConfig);
-            if (Array.isArray(d.bujasItems)) bujasItems = d.bujasItems;
-            if (Array.isArray(d.schMasterData)) schMasterData = d.schMasterData;
-            if (d.absensiRecords && typeof d.absensiRecords === 'object') {
-              importedAbsensiMap = d.absensiRecords;
-              hasImportedAbsensi = Object.keys(importedAbsensiMap).length > 0;
+            const remoteTs = String(d.updatedAt || '');
+            if (!remoteTs || remoteTs !== lastCloudUpdatedAt) {
+              lastCloudUpdatedAt = remoteTs;
+              if (Array.isArray(d.members) && d.members.length) members.splice(0, members.length, ...d.members);
+              if (d.adminConfig && typeof d.adminConfig === 'object') Object.assign(adminConfig, d.adminConfig);
+              if (Array.isArray(d.bujasItems)) bujasItems = d.bujasItems;
+              if (Array.isArray(d.schMasterData)) schMasterData = d.schMasterData;
+              if (d.absensiRecords && typeof d.absensiRecords === 'object') {
+                importedAbsensiMap = d.absensiRecords;
+                hasImportedAbsensi = Object.keys(importedAbsensiMap).length > 0;
+              }
+              if (Array.isArray(d.auditLogs)) auditLogs.splice(0, auditLogs.length, ...d.auditLogs);
+              if (Array.isArray(d.destEmailList)) destEmailList = d.destEmailList;
+              if (Array.isArray(d.ccEmailList)) ccEmailList = d.ccEmailList;
+              if (typeof checkAutoResetShift === 'function') checkAutoResetShift();
+              if (typeof syncSidebarUserAvatar === 'function') syncSidebarUserAvatar();
+              if (typeof renderAnggota === 'function') renderAnggota();
+              if (typeof renderTable === 'function') renderTable();
+              if (typeof renderSchedules === 'function') renderSchedules();
+              if (typeof renderRekap === 'function') renderRekap();
+              if (typeof renderLeaderboard === 'function') renderLeaderboard();
+              if (typeof renderBujas === 'function') renderBujas();
+              if (typeof renderLiveBroadcastBanner === 'function') renderLiveBroadcastBanner();
+              saveLocalState();
             }
-            if (Array.isArray(d.auditLogs)) auditLogs.splice(0, auditLogs.length, ...d.auditLogs);
-            if (Array.isArray(d.destEmailList)) destEmailList = d.destEmailList;
-            if (Array.isArray(d.ccEmailList)) ccEmailList = d.ccEmailList;
-            if (typeof renderAnggota === 'function') renderAnggota();
-            if (typeof renderTable === 'function') renderTable();
-            if (typeof renderSchedules === 'function') renderSchedules();
-            if (typeof renderRekap === 'function') renderRekap();
-            if (typeof renderLeaderboard === 'function') renderLeaderboard();
-            if (typeof renderBujas === 'function') renderBujas();
-            if (typeof renderLiveBroadcastBanner === 'function') renderLiveBroadcastBanner();
-            saveLocalState();
           }
         }
       } catch (e) {
@@ -9696,18 +9730,40 @@ ${top3}`, action: null };
       if ((Number(m.durasi) || 0) > maxMin) terlambat++;
     });
 
-    const waktuSekarangWIB = new Date().toLocaleString('id-ID', { timeZone: 'Asia/Jakarta', hour12: false });
+    const nowDate = new Date();
+    const waktuSekarangWIB = nowDate.toLocaleString('id-ID', { timeZone: 'Asia/Jakarta', hour12: false });
+    const todaySh = typeof calculateShift === 'function' ? calculateShift(nowDate.getFullYear(), nowDate.getMonth(), nowDate.getDate()) : { fullTitle: '-', hours: '-', type: '', holiday: '' };
+    const swNow = typeof getCurrentShiftWindow === 'function' ? getCurrentShiftWindow(nowDate) : { key: '-', label: '-', shiftName: '-' };
+    const jadwalShift7Hari = [];
+    if (typeof calculateShift === 'function') {
+      for (let i = 0; i < 7; i++) {
+        const d = new Date(nowDate.getFullYear(), nowDate.getMonth(), nowDate.getDate() + i);
+        const s = calculateShift(d.getFullYear(), d.getMonth(), d.getDate());
+        jadwalShift7Hari.push({ tanggal: typeof getLocalIsoDate === 'function' ? getLocalIsoDate(d) : d.toISOString().slice(0,10), shift: s.fullTitle || s.short || '-', jamKerja: s.hours || '-', libur: s.holiday || '', tipe: s.type });
+      }
+    }
+    const rekapBulanan = typeof buildRekapDataset === 'function' ? buildRekapDataset().map(r => ({ id: r.id, nama: r.nama, role: r.role, hadir: r.hadir, sakit: r.sakit, izin: r.izin, cuti: r.cuti, off: r.off, alpa: r.alpa })) : [];
 
     const contextSummary = ctx.role === 'TAMU'
       ? {
           waktuSekarangWIB,
+          shifting: { shiftTimHariIni: todaySh.fullTitle || todaySh.short || '-', jamKerja: todaySh.hours || '-', libur: todaySh.holiday || '', jendelaAktif: swNow.shiftName, batasResetBerikutnya: swNow.label, jadwalShift7Hari },
           totalJadwal: schList.length,
           schedules: schList.map(s => ({ route: s.route, etdOrigin: s.etdOrigin, slot: s.slot, unitType: s.unitType, cot: s.cot, gate: s.gate, status: s.status })),
           totalPendingLH: monList.length
         }
       : {
           waktuSekarangWIB,
-          maxBreakMinutes: maxMin,
+          maxBreakMinutes: adminConfig?.maxBreakMin || 75,
+          shifting: {
+            shiftTimHariIni: todaySh.fullTitle || todaySh.short || '-',
+            jamKerjaHariIni: todaySh.hours || '-',
+            liburNasional: todaySh.holiday || '',
+            tipeShiftHariIni: todaySh.type,
+            jendelaShiftAktif: swNow.shiftName,
+            batasResetShiftBerikutnya: swNow.label,
+            jadwalShift7Hari
+          },
           ringkasanStatistik: {
             totalAnggota: mList.length,
             jumlahPerRole: perRole,
@@ -9729,6 +9785,7 @@ ${top3}`, action: null };
             jamKembali: m.inStr || '-',
             durasiMenit: m.durasi || 0
           })),
+          rekapAbsensiBulanan: rekapBulanan,
           schedules: schList.map(s => ({ route: s.route, etdOrigin: s.etdOrigin, slot: s.slot, unitType: s.unitType, cot: s.cot, gate: s.gate, status: s.status })),
           bujas: (typeof bujasItems !== 'undefined' ? bujasItems : []).map(b => ({ judul: b.judul, kategori: b.kategori, catatan: b.catatan })),
           pendingLHSample: monList.slice(0, 40),
@@ -10022,7 +10079,7 @@ ${top3}`, action: null };
   }
 
   renderRecentOpsChips();
-  setInterval(() => { if (typeof document !== 'undefined' && !document.hidden) loadCloudState(); }, 15000);
+  setInterval(() => { if (typeof document !== 'undefined' && !document.hidden) loadCloudState(); }, 5000);
   if (typeof document !== 'undefined' && document.addEventListener) {
     document.addEventListener('visibilitychange', () => { if (!document.hidden) loadCloudState(); });
   }
