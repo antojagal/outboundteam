@@ -164,6 +164,22 @@
     --toast-shadow: rgba(0, 0, 0, 0.55);
     --glass-highlight: rgba(255, 255, 255, 0.10);
     --shadow-color: rgba(0, 0, 0, 0.35);
+    --surface-card-pure: #252527;
+    --surface-input-report: #1f1f22;
+    --border-subtle-line: rgba(255, 255, 255, 0.08);
+    --border-soft-dash: rgba(255, 255, 255, 0.18);
+    --ok-solid: #30d158;
+    --danger-solid: #ff453a;
+    --danger-tint-bg: rgba(255, 69, 58, 0.16);
+    --danger-tint-ink: #ff6961;
+    --report-ink: #f5f5f7;
+    --report-head-bg: #2a2a2c;
+    --report-sub-bg: rgba(41, 151, 255, 0.16);
+    --report-sub-ink: #64b5ff;
+    --backdrop-dim: rgba(0, 0, 0, 0.65);
+    --ok-border: rgba(48, 209, 88, 0.30);
+    --warn-border: rgba(255, 214, 10, 0.30);
+    --danger-border: rgba(255, 69, 58, 0.30);
   }
 
   [hidden] { display: none !important; }
@@ -1073,13 +1089,13 @@
 
 #view-report textarea.paste-area {
     width: 100%; height: 145px; padding: 10px 12px; border-radius: 12px;
-    border: 1.5px solid var(--border); background: var(--subtle);
+    border: 1.5px solid var(--border); background: var(--surface-input-report); color: var(--ink);
     font-family: var(--font-mono); font-size: 12px; resize: vertical; line-height: 1.5;
   }
-#view-report textarea.paste-area:focus { outline: none; border-color: var(--accent); background: var(--on-accent); }
+#view-report textarea.paste-area:focus { outline: none; border-color: var(--accent); background: var(--surface); color: var(--ink); }
 
 #view-report .cot-table-wrap {
-    border: 1px solid var(--border); border-radius: 12px; overflow-x: auto; max-height: 55vh; background: var(--on-accent);
+    border: 1px solid var(--border); border-radius: 12px; overflow-x: auto; max-height: 55vh; background: var(--card);
   }
 #view-report .cot-table { width: 100%; border-collapse: collapse; font-size: 12px; white-space: nowrap; }
 #view-report .cot-table th, #view-report .cot-table td { padding: 7px 10px; border-bottom: 1px solid var(--border-subtle-line); border-right: 1px solid var(--border-subtle-line); text-align: left; }
@@ -1858,7 +1874,7 @@
     z-index: 9999 !important;
     pointer-events: none !important;
     opacity: 0 !important;
-    transition: transform 0.38s var(--mac-spring), opacity 0.24s ease !important;
+    transition: transform 0.38s var(--spring), opacity 0.24s ease !important;
   }
   .pill-toast-wrap.show {
     opacity: 1 !important;
@@ -1870,11 +1886,11 @@
     gap: 9px !important;
     padding: 8px 16px 8px 11px !important;
     border-radius: 999px !important;
-    background: var(--glass-solid) !important;
-    color: var(--ink) !important;
+    background: var(--toast-bg) !important;
+    color: var(--toast-ink) !important;
     backdrop-filter: blur(26px) saturate(185%) !important;
     -webkit-backdrop-filter: blur(26px) saturate(185%) !important;
-    border: 1px solid var(--border-strong) !important;
+    border: 1px solid var(--toast-border) !important;
     box-shadow: 0 14px 34px -8px var(--toast-shadow) !important;
     font-size: 12.5px !important;
     font-weight: 600 !important;
@@ -1887,24 +1903,25 @@
   @keyframes iosPopIn { 0% { transform: scale(0.55); opacity: 0.4; } 70% { transform: scale(1.12); opacity: 1; } 100% { transform: scale(1); opacity: 1; } }
   @keyframes iosBtnPulse { 0% { transform: scale(1); } 45% { transform: scale(0.95); } 100% { transform: scale(1); } }
   .toast-dot {
-    width: 18px !important; height: 18px !important; border-radius: 50% !important;
+    width: 20px !important; height: 20px !important; border-radius: 50% !important;
     display: inline-flex !important; align-items: center !important; justify-content: center !important;
     flex-shrink: 0 !important;
-    background: var(--ok); color: var(--glass-solid);
-    transition: background 0.2s ease, transform 0.25s var(--mac-spring);
+    background: var(--toast-ok-bg); color: var(--toast-ok-ink);
+    transition: background 0.2s ease, transform 0.25s var(--spring);
   }
-  .toast-dot.ok { background: var(--ok) !important; animation: iosPopIn 0.34s var(--mac-spring); }
-  .toast-dot.download { background: var(--accent) !important; animation: iosPopIn 0.34s var(--mac-spring); }
+  .toast-dot.ok { background: var(--toast-ok-bg) !important; color: var(--toast-ok-ink) !important; animation: iosPopIn 0.34s var(--spring); }
+  .toast-dot.download { background: var(--toast-info-bg) !important; color: var(--toast-info-ink) !important; animation: iosPopIn 0.34s var(--spring); }
   .toast-dot.loading {
+    width: 18px !important; height: 18px !important;
     background: transparent !important;
     border: 2.2px solid var(--accent-soft) !important;
     border-top-color: var(--accent) !important;
     animation: iosSpin 0.72s linear infinite !important;
   }
-  .toast-dot.warn { background: var(--warn) !important; width: 10px !important; height: 10px !important; }
-  .toast-dot.err, .toast-dot.danger { background: var(--danger) !important; width: 10px !important; height: 10px !important; }
-  .toast-dot.info { background: var(--accent) !important; width: 10px !important; height: 10px !important; }
-  .btn.is-action-pulse { animation: iosBtnPulse 0.32s var(--mac-spring); }
+  .toast-dot.warn { background: var(--warn-soft) !important; color: var(--warn) !important; animation: iosPopIn 0.34s var(--spring); }
+  .toast-dot.err, .toast-dot.danger { background: var(--danger-soft) !important; color: var(--danger) !important; animation: iosPopIn 0.34s var(--spring); }
+  .toast-dot.info { background: var(--toast-info-bg) !important; color: var(--toast-info-ink) !important; animation: iosPopIn 0.34s var(--spring); }
+  .btn.is-action-pulse { animation: iosBtnPulse 0.32s var(--spring); }
   .btn.is-saving { pointer-events: none; opacity: 0.82; }
 
 
@@ -2606,9 +2623,22 @@
     animation: iosSpin 0.75s linear infinite;
   }
 
-  .ai-bubble table { width: 100%; border-collapse: collapse; margin: 8px 0; font-size: 11.5px; background: var(--surface); border-radius: 8px; overflow: hidden; }
-  .ai-bubble th, .ai-bubble td { padding: 6px 8px; border: 1px solid var(--border); text-align: left; }
-  .ai-bubble th { font-weight: 700; background: var(--card); }
+  .ai-table-wrap { width: 100%; overflow-x: auto; margin: 8px 0; border-radius: 10px; border: 1px solid var(--border); background: var(--surface); }
+  .ai-bubble table { width: 100%; border-collapse: collapse; margin: 0; font-size: 11.5px; background: var(--surface); color: var(--ink); }
+  .ai-bubble th, .ai-bubble td { padding: 7px 10px; border-bottom: 1px solid var(--border); border-right: 1px solid var(--border); text-align: left; color: var(--ink); }
+  .ai-bubble th:last-child, .ai-bubble td:last-child { border-right: none; }
+  .ai-bubble tr:last-child td { border-bottom: none; }
+  .ai-bubble th { font-weight: 700; background: var(--card); color: var(--ink); }
+  .ai-msg-tools { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; margin-top: 4px; }
+  .ai-tool-btn {
+    display: inline-flex; align-items: center; gap: 5px;
+    padding: 4px 10px; border-radius: 999px;
+    border: 1px solid var(--border); background: var(--surface); color: var(--ink-muted);
+    font-size: 11px; font-weight: 600; cursor: pointer;
+    transition: border-color 0.16s ease, color 0.16s ease, background 0.16s ease, transform 0.15s ease;
+  }
+  .ai-tool-btn:hover { border-color: var(--accent); color: var(--accent); background: var(--accent-soft); }
+  .ai-tool-btn:active { transform: scale(0.95); }
   .ai-action-card {
     margin-top: 8px;
     padding: 12px;
@@ -3852,6 +3882,12 @@
       dot.innerHTML = '<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>';
     } else if (type === 'download') {
       dot.innerHTML = '<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12"/><polyline points="7 10 12 15 17 10"/><path d="M5 20h14"/></svg>';
+    } else if (type === 'warn') {
+      dot.innerHTML = '<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 9v4"/><path d="M12 17h.01"/></svg>';
+    } else if (type === 'err' || type === 'danger') {
+      dot.innerHTML = '<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>';
+    } else if (type === 'info') {
+      dot.innerHTML = '<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>';
     } else {
       dot.innerHTML = '';
     }
@@ -7683,7 +7719,18 @@
             </div>
             <div class="form-group">
               <label>Gemini API Key (Disimpan di Firebase, batasi domain di Google AI Studio)</label>
-              <input type="password" id="cfgGeminiKey" class="field mono" placeholder="AIza..." value="${esc(getCloudCfg().geminiKey)}">
+              ${(cloudSyncConnected && getCloudCfg().geminiKey && !window._showEditGeminiKey) ? `
+                <div style="display:flex; align-items:center; justify-content:space-between; gap:10px; flex-wrap:wrap; padding:10px 12px; border-radius:12px; background:var(--ok-soft); border:1px solid var(--ok-border);">
+                  <span style="font-size:12.5px; font-weight:600; color:var(--ok);">✓ Gemini API Key aktif &amp; tersinkronisasi di Firebase</span>
+                  <button type="button" class="btn btn-ghost btn-sm" onclick="window._showEditGeminiKey=true; renderAdminTab();">Ubah API Key</button>
+                </div>
+                <input type="hidden" id="cfgGeminiKey" value="${esc(getCloudCfg().geminiKey)}">
+              ` : `
+                <div style="display:flex; gap:8px; align-items:center;">
+                  <input type="password" id="cfgGeminiKey" class="field mono" placeholder="AIza..." value="${esc(getCloudCfg().geminiKey)}" style="flex:1;">
+                  ${(window._showEditGeminiKey && getCloudCfg().geminiKey) ? `<button type="button" class="btn btn-ghost btn-sm" onclick="window._showEditGeminiKey=false; renderAdminTab();">Batal</button>` : ''}
+                </div>
+              `}
             </div>
             <div style="display:flex; gap:8px; flex-wrap:wrap;">
               <button type="button" class="btn btn-primary btn-sm" onclick="saveCloudCfgFromAdmin()">Simpan &amp; Sinkronkan</button>
@@ -8012,6 +8059,7 @@
           hasImportedAbsensi = Object.keys(importedAbsensiMap).length > 0;
         }
 
+        if (typeof syncTodayAttendanceFromShift === 'function') syncTodayAttendanceFromShift(false);
         if (typeof syncSidebarUserAvatar === 'function') syncSidebarUserAvatar();
         if (typeof renderAnggota === 'function') renderAnggota();
         if (typeof renderTable === 'function') renderTable();
@@ -9099,9 +9147,115 @@ document.addEventListener('click', function(e) {
       `;
       bubble.appendChild(card);
     }
+    bubble.dataset.rawText = String(text || '');
     wrap.appendChild(bubble);
+    if (sender === 'bot') {
+      const tools = document.createElement('div');
+      tools.className = 'ai-msg-tools';
+      const hasTbl = !!bubble.querySelector('table');
+      tools.innerHTML = `
+        <button type="button" class="ai-tool-btn" onclick="copyAiMessageText(this)">Salin Teks</button>
+        ${hasTbl ? '<button type="button" class="ai-tool-btn" onclick="copyAiTableCanvas(this)">Salin Tabel (Canvas)</button>' : ''}
+        <button type="button" class="ai-tool-btn" onclick="shareAiToWhatsApp(this)">Kirim WA</button>
+      `;
+      wrap.appendChild(tools);
+    }
     log.appendChild(wrap);
     log.scrollTop = log.scrollHeight;
+  }
+
+  function formatAiTextForWhatsApp(rawText, bubbleEl) {
+    let txt = String(rawText || '').trim();
+    if (!txt && bubbleEl) txt = bubbleEl.innerText || '';
+    const lines = txt.split(/\r?\n/);
+    const out = [];
+    let tblRows = [];
+    const flushWaTbl = () => {
+      if (!tblRows.length) return;
+      const headers = tblRows[0];
+      out.push('```');
+      tblRows.forEach((row, idx) => {
+        if (idx === 0) {
+          out.push(row.join(' | '));
+          out.push(row.map(() => '---').join('-+-'));
+        } else {
+          out.push(row.join(' | '));
+        }
+      });
+      out.push('```');
+      tblRows = [];
+    };
+    for (const line of lines) {
+      const tr = line.trim();
+      if (tr.startsWith('|') && tr.endsWith('|')) {
+        const cells = tr.slice(1, -1).split('|').map(c => c.trim().replace(/\*\*(.+?)\*\*/g, '$1'));
+        if (cells.every(c => /^:?-{2,}:?$/.test(c))) continue;
+        tblRows.push(cells);
+      } else {
+        flushWaTbl();
+        out.push(line.replace(/\*\*(.+?)\*\*/g, '*$1*'));
+      }
+    }
+    flushWaTbl();
+    return out.join('\n').trim();
+  }
+
+  function copyAiMessageText(btn) {
+    const bubble = btn?.closest('.ai-msg')?.querySelector('.ai-bubble');
+    if (!bubble) return;
+    const text = formatAiTextForWhatsApp(bubble.dataset.rawText || '', bubble);
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(() => showPillToast('Teks jawaban AI disalin!', 'ok'));
+    } else {
+      showPillToast('Clipboard tidak tersedia di browser ini', 'warn');
+    }
+  }
+
+  async function copyAiTableCanvas(btn) {
+    const bubble = btn?.closest('.ai-msg')?.querySelector('.ai-bubble');
+    if (!bubble) return;
+    if (typeof window.html2canvas !== 'function') {
+      return showPillToast('Library gambar HD sedang dimuat, coba sesaat lagi', 'info');
+    }
+    try {
+      showPillToast('Membuat gambar tabel canvas...', 'loading', 5000);
+      const bg = getComputedStyle(document.documentElement).getPropertyValue('--glass-solid').trim() || '#ffffff';
+      const clone = bubble.cloneNode(true);
+      clone.querySelectorAll('.ai-action-card').forEach(el => el.remove());
+      clone.querySelectorAll('.ai-table-wrap').forEach(el => { el.style.overflow = 'visible'; el.style.maxWidth = 'none'; });
+      const host = document.createElement('div');
+      host.style.cssText = 'position:fixed; left:-9999px; top:0; padding:16px; border-radius:16px; max-width:720px; width:max-content; background:' + bg + '; color:' + (getComputedStyle(document.documentElement).getPropertyValue('--ink').trim() || '#1d1d1f') + ';';
+      clone.style.margin = '0';
+      clone.style.border = 'none';
+      clone.style.background = 'transparent';
+      host.appendChild(clone);
+      document.body.appendChild(host);
+      const canvas = await window.html2canvas(host, { scale: 2.5, backgroundColor: bg, useCORS: true, logging: false });
+      document.body.removeChild(host);
+      const blob = await new Promise(res => canvas.toBlob(res, 'image/png'));
+      if (blob && navigator.clipboard && navigator.clipboard.write && typeof window.ClipboardItem === 'function') {
+        await navigator.clipboard.write([new ClipboardItem({ 'image/png': blob })]);
+        showPillToast('Gambar tabel canvas disalin ke clipboard!', 'ok');
+      } else {
+        const a = document.createElement('a');
+        a.href = canvas.toDataURL('image/png');
+        a.download = 'Tabel_AI_Outbound_' + new Date().toISOString().slice(0, 10) + '.png';
+        a.click();
+        showPillToast('Gambar tabel canvas diunduh (PNG)', 'download');
+      }
+    } catch (err) {
+      showPillToast('Gagal menyalin canvas: ' + (err.message || 'error'), 'err');
+    }
+  }
+
+  function shareAiToWhatsApp(btn) {
+    const bubble = btn?.closest('.ai-msg')?.querySelector('.ai-bubble');
+    if (!bubble) return;
+    const waText = formatAiTextForWhatsApp(bubble.dataset.rawText || '', bubble);
+    if (!waText) return;
+    const url = 'https://wa.me/?text=' + encodeURIComponent(waText);
+    window.open(url, '_blank', 'noopener');
+    showPillToast('Membuka WhatsApp dengan deskripsi & tabel', 'ok');
   }
 
   function openAiAssistantModal() {
@@ -9326,11 +9480,11 @@ ${top3}`, action: null };
     const fmtInline = (s) => esc(s).replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>');
     const flushTable = () => {
       if (!tableRows.length) return;
-      let tbl = '<table><thead><tr>' + tableRows[0].map(c => `<th>${fmtInline(c)}</th>`).join('') + '</tr></thead><tbody>';
+      let tbl = '<div class="ai-table-wrap"><table><thead><tr>' + tableRows[0].map(c => `<th>${fmtInline(c)}</th>`).join('') + '</tr></thead><tbody>';
       for (let i = 1; i < tableRows.length; i++) {
         tbl += '<tr>' + tableRows[i].map(c => `<td>${fmtInline(c)}</td>`).join('') + '</tr>';
       }
-      tbl += '</tbody></table>';
+      tbl += '</tbody></table></div>';
       out.push(tbl);
       tableRows = [];
       inTable = false;
@@ -9537,7 +9691,9 @@ ${top3}`, action: null };
 
     if (stateOk && cfgOk) {
       cloudSyncConnected = true;
+      window._showEditGeminiKey = false;
       updateCloudConnBadge('Firebase Live', true);
+      if (typeof renderAdminTab === 'function') renderAdminTab();
       showPillToast('Firebase & Gemini API Key tersimpan dan sinkron realtime untuk semua user!', 'ok');
     } else {
       cloudSyncConnected = false;
@@ -9644,6 +9800,7 @@ ${top3}`, action: null };
               if (Array.isArray(d.destEmailList)) destEmailList = d.destEmailList;
               if (Array.isArray(d.ccEmailList)) ccEmailList = d.ccEmailList;
               if (typeof checkAutoResetShift === 'function') checkAutoResetShift();
+              if (typeof syncTodayAttendanceFromShift === 'function') syncTodayAttendanceFromShift(false);
               if (typeof syncSidebarUserAvatar === 'function') syncSidebarUserAvatar();
               if (typeof renderAnggota === 'function') renderAnggota();
               if (typeof renderTable === 'function') renderTable();
@@ -9683,6 +9840,8 @@ ${top3}`, action: null };
     updateCloudConnBadge();
     updateLoginEmptyStateBanner();
     if (typeof renderRecentOpsChips === 'function') renderRecentOpsChips();
+    if (typeof checkLoginBiometricVisibility === 'function') checkLoginBiometricVisibility();
+    if (typeof renderAdminTab === 'function' && document.getElementById('view-admin')?.classList.contains('active')) renderAdminTab();
     if (typeof checkLoginBiometricVisibility === 'function') checkLoginBiometricVisibility();
   }
 
@@ -9843,6 +10002,8 @@ ${top3}`, action: null };
   }
 
   loadLocalState();
+  if (typeof syncTodayAttendanceFromShift === 'function') syncTodayAttendanceFromShift(false);
+  if (typeof renderTable === 'function') renderTable();
   document.body.classList.add('is-logged-out');
   updateLoginEmptyStateBanner();
 
@@ -9956,13 +10117,38 @@ ${top3}`, action: null };
     return bytes.buffer;
   }
 
+  function resolveBiometricLoginTarget(opsInput) {
+    const creds = getBiometricCredsMap();
+    const raw = String(opsInput || '').trim();
+    if (raw) {
+      const k = raw.toLowerCase();
+      return (creds[k] && creds[k].rawId) ? { key: k, displayId: creds[k].displayId || raw, cred: creds[k] } : null;
+    }
+    const entries = Object.entries(creds).filter(([, v]) => v && v.rawId);
+    if (!entries.length) return null;
+    entries.sort((a, b) => String(b[1].createdAt || '').localeCompare(String(a[1].createdAt || '')));
+    const [k, v] = entries[0];
+    const m = Array.isArray(members) ? members.find(x => String(x.id || '').toLowerCase() === k) : null;
+    return { key: k, displayId: (m && m.id) || v.displayId || k, cred: v };
+  }
+
   function checkLoginBiometricVisibility() {
     const btn = document.getElementById('loginBiometricBtn');
     if (!btn) return;
-    const ops = (document.getElementById('loginOpsId')?.value || '').trim().toLowerCase();
-    const creds = getBiometricCredsMap();
-    const hasBio = !!(ops && creds[ops] && creds[ops].rawId && window.PublicKeyCredential);
-    btn.style.display = hasBio ? 'flex' : 'none';
+    if (!window.PublicKeyCredential || !window.isSecureContext) {
+      btn.style.display = 'none';
+      return;
+    }
+    const ops = (document.getElementById('loginOpsId')?.value || '').trim();
+    const target = resolveBiometricLoginTarget(ops);
+    if (target) {
+      btn.style.display = 'flex';
+      btn.dataset.bioOpsId = target.displayId;
+      btn.textContent = `Masuk Sidik Jari / Wajah (${target.displayId})`;
+    } else {
+      btn.style.display = 'none';
+      delete btn.dataset.bioOpsId;
+    }
   }
 
   function openBiometricModal() {
@@ -10005,7 +10191,7 @@ ${top3}`, action: null };
       return;
     }
 
-    if (!window.PublicKeyCredential || !navigator.credentials || !navigator.credentials.create) {
+    if (!window.isSecureContext || !window.PublicKeyCredential || !navigator.credentials || !navigator.credentials.create) {
       if (sw) sw.checked = false;
       if (callout) callout.textContent = 'Browser/perangkat ini belum mendukung WebAuthn sidik jari/wajah (pastikan dibuka via HTTPS).';
       return showPillToast('Perangkat tidak mendukung WebAuthn', 'warn');
@@ -10016,21 +10202,30 @@ ${top3}`, action: null };
       crypto.getRandomValues(challenge);
       const userIdBytes = new TextEncoder().encode(currentUserId);
       const m = members.find(x => x.id.toLowerCase() === key);
+      const rpObj = { name: 'Outbound Team B Medan DC' };
+      if (window.location && window.location.hostname) rpObj.id = window.location.hostname;
       const cred = await navigator.credentials.create({
         publicKey: {
           challenge,
-          rp: { name: 'Outbound Team B Medan DC' },
+          rp: rpObj,
           user: { id: userIdBytes, name: currentUserId, displayName: m ? m.nama : currentUserId },
           pubKeyCredParams: [{ alg: -7, type: 'public-key' }, { alg: -257, type: 'public-key' }],
-          authenticatorSelection: { authenticatorAttachment: 'platform', userVerification: 'required' },
+          authenticatorSelection: { authenticatorAttachment: 'platform', residentKey: 'preferred', requireResidentKey: false, userVerification: 'required' },
+          attestation: 'none',
           timeout: 60000
         }
       });
-      creds[key] = { rawId: bufToB64Url(cred.rawId), createdAt: new Date().toISOString() };
+      creds[key] = {
+        rawId: bufToB64Url(cred.rawId),
+        displayId: currentUserId,
+        displayName: m ? m.nama : currentUserId,
+        createdAt: new Date().toISOString()
+      };
       saveBiometricCredsMap(creds);
       if (m) m.biometricEnabled = true;
       if (callout) callout.textContent = `Sidik jari / verifikasi wajah aktif untuk ${currentUserId} di perangkat ini.`;
       saveLocalState();
+      checkLoginBiometricVisibility();
       showPillToast('Sidik jari / wajah berhasil didaftarkan!', 'ok');
     } catch (err) {
       if (sw) sw.checked = false;
@@ -10040,7 +10235,15 @@ ${top3}`, action: null };
   }
 
   async function doBiometricLogin() {
-    const ops = (document.getElementById('loginOpsId')?.value || '').trim();
+    const opsInp = document.getElementById('loginOpsId');
+    let ops = (opsInp?.value || '').trim();
+    if (!ops) {
+      const target = resolveBiometricLoginTarget('');
+      if (target) {
+        ops = target.displayId;
+        if (opsInp) opsInp.value = ops;
+      }
+    }
     if (!ops) return showPillToast('Masukkan Ops ID terlebih dahulu', 'warn');
     const found = members.find(m => m.id.toLowerCase() === ops.toLowerCase());
     if (!found) return showPillToast(`OPS ID "${ops}" tidak terdaftar`, 'err');
@@ -10050,14 +10253,14 @@ ${top3}`, action: null };
     try {
       const challenge = new Uint8Array(32);
       crypto.getRandomValues(challenge);
-      await navigator.credentials.get({
-        publicKey: {
-          challenge,
-          allowCredentials: [{ id: b64UrlToBuf(credInfo.rawId), type: 'public-key' }],
-          userVerification: 'required',
-          timeout: 60000
-        }
-      });
+      const pubKeyGet = {
+        challenge,
+        allowCredentials: [{ id: b64UrlToBuf(credInfo.rawId), type: 'public-key', transports: ['internal', 'hybrid'] }],
+        userVerification: 'required',
+        timeout: 60000
+      };
+      if (window.location && window.location.hostname) pubKeyGet.rpId = window.location.hostname;
+      await navigator.credentials.get({ publicKey: pubKeyGet });
       // Verifikasi sukses -> login langsung tanpa PIN
       currentUserId = found.id;
       const now = new Date();
@@ -10084,7 +10287,7 @@ ${top3}`, action: null };
     document.addEventListener('visibilitychange', () => { if (!document.hidden) loadCloudState(); });
   }
 
-  window.addEventListener('DOMContentLoaded', () => { loadCloudState(); renderRecentOpsChips(); });
+  window.addEventListener('DOMContentLoaded', () => { loadCloudState(); renderRecentOpsChips(); checkLoginBiometricVisibility(); });
 
   </script>
 </body>
