@@ -8,6 +8,11 @@
   <link rel="icon" type="image/png" href="icon-192.png">
   <link rel="manifest" href="manifest.json">
   <link rel="apple-touch-icon" href="icon-192.png">
+  <meta name="theme-color" content="#0071e3">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="Dasboard OB">
   <script>
     (function() {
       try {
@@ -1159,8 +1164,35 @@
     background: var(--bg);
     transition: opacity .25s ease, visibility .25s ease;
   }
+  .login-gate {
+    overflow: hidden;
+    --lmx: 50%;
+    --lmy: 45%;
+  }
   .login-gate.hidden { opacity: 0; visibility: hidden; pointer-events: none; }
+  .login-spotlight-grid {
+    position: absolute; inset: 0; pointer-events: none; z-index: 0;
+    background-image:
+      linear-gradient(to right, rgba(0, 113, 227, 0.09) 1px, transparent 1px),
+      linear-gradient(to bottom, rgba(0, 113, 227, 0.09) 1px, transparent 1px);
+    background-size: 40px 40px;
+    -webkit-mask-image: radial-gradient(circle 280px at var(--lmx) var(--lmy), #000 0%, rgba(0,0,0,0.35) 48%, transparent 78%);
+    mask-image: radial-gradient(circle 280px at var(--lmx) var(--lmy), #000 0%, rgba(0,0,0,0.35) 48%, transparent 78%);
+  }
+  .login-spotlight-glow {
+    position: absolute; inset: 0; pointer-events: none; z-index: 0;
+    background: radial-gradient(circle 320px at var(--lmx) var(--lmy), rgba(0, 113, 227, 0.14) 0%, transparent 72%);
+  }
+  [data-theme="dark"] .login-spotlight-grid {
+    background-image:
+      linear-gradient(to right, rgba(56, 189, 248, 0.14) 1px, transparent 1px),
+      linear-gradient(to bottom, rgba(56, 189, 248, 0.14) 1px, transparent 1px);
+  }
+  [data-theme="dark"] .login-spotlight-glow {
+    background: radial-gradient(circle 320px at var(--lmx) var(--lmy), rgba(56, 189, 248, 0.18) 0%, transparent 72%);
+  }
   .login-card {
+    position: relative; z-index: 2; overflow: hidden;
     width: 100%; max-width: 390px;
     background: var(--glass-solid);
     backdrop-filter: blur(28px) saturate(180%);
@@ -1170,6 +1202,101 @@
     padding: 26px 24px 22px;
     box-shadow: var(--shadow-lg);
     display: flex; flex-direction: column; gap: 14px;
+    transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.24s ease, border-color 0.25s ease, box-shadow 0.25s ease;
+  }
+  .login-card.is-verified {
+    border-color: rgba(16, 185, 129, 0.45);
+    box-shadow: var(--shadow-lg), 0 0 0 3px rgba(16, 185, 129, 0.1);
+  }
+  .login-gate.is-exiting .login-card {
+    transform: scale(1.035) translateY(-6px);
+    opacity: 0;
+  }
+  .field.is-valid {
+    border-color: #10b981 !important;
+    box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.14) !important;
+  }
+  .login-verified-pill {
+    display: none;
+    align-items: center;
+    gap: 10px;
+    margin-top: 8px;
+    padding: 8px 11px;
+    border-radius: 14px;
+    background: rgba(16, 185, 129, 0.1);
+    border: 1px solid rgba(16, 185, 129, 0.28);
+    animation: loginPillPop 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  .login-verified-pill.show { display: flex; }
+  .lvp-av {
+    width: 32px; height: 32px; border-radius: 50%; flex-shrink: 0;
+    background: linear-gradient(135deg, #10b981, #0071e3);
+    color: #fff; font-size: 11px; font-weight: 700;
+    display: flex; align-items: center; justify-content: center; overflow: hidden;
+  }
+  .lvp-av img { width: 100%; height: 100%; object-fit: cover; }
+  .lvp-info { min-width: 0; flex: 1; }
+  .lvp-name { font-size: 12.5px; font-weight: 700; color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .lvp-role { font-size: 10.5px; color: #059669; font-weight: 600; }
+  [data-theme="dark"] .lvp-role { color: #34d399; }
+  .lvp-check {
+    width: 22px; height: 22px; border-radius: 50%;
+    background: #10b981; color: #fff; flex-shrink: 0;
+    display: flex; align-items: center; justify-content: center;
+  }
+  .login-success-overlay {
+    position: absolute; inset: 0; z-index: 10;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    text-align: center; padding: 24px; gap: 12px;
+    background: var(--glass-solid);
+    backdrop-filter: blur(22px);
+    -webkit-backdrop-filter: blur(22px);
+    opacity: 0; visibility: hidden; pointer-events: none;
+    transform: scale(0.96);
+    transition: opacity 0.24s ease, transform 0.28s cubic-bezier(0.22, 1, 0.36, 1), visibility 0.24s ease;
+  }
+  .login-card.is-success .login-success-overlay {
+    opacity: 1; visibility: visible; pointer-events: auto; transform: scale(1);
+  }
+  .lso-ring {
+    position: relative; width: 68px; height: 68px;
+    display: flex; align-items: center; justify-content: center;
+  }
+  .lso-ring::before {
+    content: ""; position: absolute; inset: -6px; border-radius: 50%;
+    background: radial-gradient(circle, rgba(16, 185, 129, 0.26) 0%, transparent 70%);
+    animation: lsoPulse 0.9s ease-out forwards;
+  }
+  .lso-av {
+    width: 58px; height: 58px; border-radius: 50%;
+    background: linear-gradient(135deg, #0071e3, #10b981);
+    color: #fff; font-size: 18px; font-weight: 800;
+    display: flex; align-items: center; justify-content: center; overflow: hidden;
+    box-shadow: 0 10px 26px rgba(16, 185, 129, 0.28);
+  }
+  .lso-av img { width: 100%; height: 100%; object-fit: cover; }
+  .lso-badge-check {
+    position: absolute; right: 0; bottom: 0;
+    width: 24px; height: 24px; border-radius: 50%;
+    background: #10b981; border: 2px solid var(--glass-solid);
+    display: flex; align-items: center; justify-content: center;
+  }
+  .lso-check-path {
+    stroke-dasharray: 24; stroke-dashoffset: 24;
+  }
+  .login-card.is-success .lso-check-path {
+    animation: lsoCheckDraw 0.38s 0.1s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  }
+  @keyframes loginPillPop {
+    from { opacity: 0; transform: translateY(-6px) scale(0.97); }
+    to { opacity: 1; transform: translateY(0) scale(1); }
+  }
+  @keyframes lsoCheckDraw {
+    to { stroke-dashoffset: 0; }
+  }
+  @keyframes lsoPulse {
+    0% { transform: scale(0.7); opacity: 0.9; }
+    100% { transform: scale(1.45); opacity: 0; }
   }
 
   /* ===== DATA BUJAS ===== */
@@ -2753,7 +2880,22 @@
 
   <!-- LOGIN GATE -->
   <div class="login-gate" id="loginGate">
-    <div class="login-card">
+    <div class="login-spotlight-grid" aria-hidden="true"></div>
+    <div class="login-spotlight-glow" aria-hidden="true"></div>
+    <div class="login-card" id="loginCard">
+      <div class="login-success-overlay" id="loginSuccessOverlay" aria-hidden="true">
+        <div class="lso-ring">
+          <div class="lso-av" id="lsoAvatar">OB</div>
+          <div class="lso-badge-check">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+              <path class="lso-check-path" d="M5 13l4 4L19 7"></path>
+            </svg>
+          </div>
+        </div>
+        <div style="font-size:11px; font-weight:700; letter-spacing:0.08em; text-transform:uppercase; color:#10b981;">Akses Terverifikasi</div>
+        <div id="lsoName" style="font-size:18px; font-weight:800; color:var(--ink); letter-spacing:-0.02em;">Selamat Datang</div>
+        <div id="lsoRole" style="font-size:12px; color:var(--ink-muted); font-weight:600;">Outbound Team B</div>
+      </div>
       <div style="display:flex; align-items:center; justify-content:space-between;">
         <div>
           <h2 style="font-size:19px; font-weight:800; letter-spacing:-0.02em;">Masuk Dashboard</h2>
@@ -2765,13 +2907,23 @@
         <label>Ops ID</label>
         <input type="text" id="loginOpsId" class="field mono" placeholder="Masukkan Ops ID Anda" value="" oninput="checkLoginOpsPinVisibility(); checkLoginBiometricVisibility();
       if (typeof renderAdminTab === 'function' && typeof adminTab !== 'undefined' && adminTab === 'identitas') renderAdminTab();" onkeydown="handleLoginKeydown(event, 'ops')" autocomplete="off">
+        <div class="login-verified-pill" id="loginVerifiedPill">
+          <div class="lvp-av" id="lvpAvatar">OB</div>
+          <div class="lvp-info">
+            <div class="lvp-name" id="lvpName">-</div>
+            <div class="lvp-role" id="lvpRole">Terdaftar</div>
+          </div>
+          <div class="lvp-check">
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 13l4 4L19 7"/></svg>
+          </div>
+        </div>
         <div id="loginRecentOpsBox" style="display:none; flex-wrap:wrap; gap:6px; margin-top:6px;"></div>
       </div>
       <div class="form-group" id="loginPinGroup" style="display:none;">
         <label>PIN Keamanan PIC</label>
-        <input type="password" id="loginPin" class="field mono" maxlength="6" placeholder="••••••" value="" onkeydown="handleLoginKeydown(event, 'pin')" autocomplete="off">
+        <input type="password" id="loginPin" class="field mono" maxlength="6" placeholder="••••••" value="" oninput="checkLoginOpsPinVisibility()" onkeydown="handleLoginKeydown(event, 'pin')" autocomplete="off">
       </div>
-      <button type="button" class="btn btn-primary" style="width:100%; justify-content:center;" onclick="doLogin()">Masuk sebagai PIC / Operator</button>
+      <button type="button" id="loginSubmitBtn" class="btn btn-primary" style="width:100%; justify-content:center; will-change:transform;" onclick="doLogin()">Masuk sebagai PIC / Operator</button>
       <button type="button" id="loginBiometricBtn" class="btn btn-ghost" style="display:none; width:100%; justify-content:center; border-color:var(--accent); color:var(--accent);" onclick="doBiometricLogin()">Masuk dengan Sidik Jari / Wajah</button>
       <button type="button" class="btn btn-ghost" style="width:100%; justify-content:center;" onclick="doGuestLogin()">Masuk Mode Tamu (Read-Only)</button>
       <div id="loginCloudSyncNote" style="display:none; font-size:11.5px; color:var(--ink-muted); text-align:center; padding:4px 0;">Menghubungkan ke database tim...</div>
@@ -3174,6 +3326,7 @@
       </div>
       <div class="btn-group">
         <button type="button" class="btn btn-wa" onclick="copyActiveCotWa()">Copy to WhatsApp (UHD)</button>
+        <button type="button" class="btn btn-ghost" onclick="copyCotSummaryText()">Salin Rincian Teks</button>
         <button type="button" class="btn btn-danger" onclick="resetActiveCot()">Reset Slot</button>
       </div>
     </div>
@@ -4160,7 +4313,7 @@
   }
 
   function openLoginGate() { document.body.classList.add('is-logged-out'); if (typeof renderRecentOpsChips === 'function') renderRecentOpsChips(); if (typeof checkLoginBiometricVisibility === 'function') checkLoginBiometricVisibility();
-      if (typeof renderAdminTab === 'function' && typeof adminTab !== 'undefined' && adminTab === 'identitas') renderAdminTab(); const o=document.getElementById('loginOpsId'), p=document.getElementById('loginPin'), g=document.getElementById('loginPinGroup'); if(o) o.value=''; if(p) p.value=''; if(g) g.style.display='none'; document.getElementById('loginGate').classList.remove('hidden'); }
+      if (typeof renderAdminTab === 'function' && typeof adminTab !== 'undefined' && adminTab === 'identitas') renderAdminTab(); const o=document.getElementById('loginOpsId'), p=document.getElementById('loginPin'), g=document.getElementById('loginPinGroup'); if(o) o.value=''; if(p) p.value=''; if(g) g.style.display='none'; if (typeof resetLoginAnimState === 'function') resetLoginAnimState(); document.getElementById('loginGate').classList.remove('hidden'); }
   let currentRole = 'TAMU';
   let currentUserId = '';
   function shakeLoginCard() {
@@ -4174,16 +4327,110 @@
     if (!found || (found.role !== 'PIC' && found.role !== 'TEAM LEAD')) return false;
     return !!(found.pinEnabled && found.pin && String(found.pin).trim());
   }
+  let _loginAnimating = false;
+  function resetLoginAnimState() {
+    _loginAnimating = false;
+    const gate = document.getElementById('loginGate');
+    const card = document.getElementById('loginCard');
+    const pill = document.getElementById('loginVerifiedPill');
+    const opsEl = document.getElementById('loginOpsId');
+    const pinEl = document.getElementById('loginPin');
+    if (gate) gate.classList.remove('is-exiting');
+    if (card) card.classList.remove('is-success', 'is-verified');
+    if (pill) pill.classList.remove('show');
+    if (opsEl) opsEl.classList.remove('is-valid');
+    if (pinEl) pinEl.classList.remove('is-valid');
+  }
+
+  function playLoginSuccessTransition(info, onComplete) {
+    const gate = document.getElementById('loginGate');
+    const card = document.getElementById('loginCard');
+    const reduceMotion = typeof window !== 'undefined' && window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (!gate || !card || reduceMotion) {
+      if (gate) gate.classList.add('hidden');
+      document.body.classList.remove('is-logged-out');
+      if (typeof onComplete === 'function') onComplete();
+      return;
+    }
+    if (_loginAnimating) return;
+    _loginAnimating = true;
+    const lsoAv = document.getElementById('lsoAvatar');
+    const lsoNm = document.getElementById('lsoName');
+    const lsoRl = document.getElementById('lsoRole');
+    if (lsoAv) lsoAv.innerHTML = info.foto ? `<img src="${info.foto}" alt="${esc(info.nama)}">` : esc(info.initials || getInitials(info.nama));
+    if (lsoNm) lsoNm.textContent = 'Selamat datang, ' + info.nama;
+    if (lsoRl) lsoRl.textContent = info.roleLabel || info.role || 'Outbound Team B';
+    card.classList.add('is-success');
+    setTimeout(() => {
+      gate.classList.add('is-exiting');
+      setTimeout(() => {
+        gate.classList.add('hidden');
+        document.body.classList.remove('is-logged-out');
+        resetLoginAnimState();
+        if (typeof onComplete === 'function') onComplete();
+      }, 240);
+    }, 560);
+  }
+
+  (function initLoginGateMotion() {
+    const gate = document.getElementById('loginGate');
+    const btn = document.getElementById('loginSubmitBtn');
+    if (!gate) return;
+    gate.addEventListener('pointermove', e => {
+      const r = gate.getBoundingClientRect();
+      gate.style.setProperty('--lmx', (e.clientX - r.left).toFixed(1) + 'px');
+      gate.style.setProperty('--lmy', (e.clientY - r.top).toFixed(1) + 'px');
+      if (btn) {
+        const br = btn.getBoundingClientRect();
+        const dx = e.clientX - (br.left + br.width / 2);
+        const dy = e.clientY - (br.top + br.height / 2);
+        const dist = Math.hypot(dx, dy);
+        if (dist < 140) {
+          const pull = (1 - dist / 140) * 0.22;
+          btn.style.transform = `translate3d(${(dx * pull).toFixed(2)}px, ${(dy * pull).toFixed(2)}px, 0)`;
+        } else {
+          btn.style.transform = 'translate3d(0, 0, 0)';
+        }
+      }
+    });
+    gate.addEventListener('pointerleave', () => {
+      if (btn) btn.style.transform = 'translate3d(0, 0, 0)';
+    });
+  })();
+
   function checkLoginOpsPinVisibility() {
-    const ops = (document.getElementById('loginOpsId').value || '').trim();
+    const opsEl = document.getElementById('loginOpsId');
+    const pinEl = document.getElementById('loginPin');
+    const ops = (opsEl ? opsEl.value : '').trim();
     const grp = document.getElementById('loginPinGroup');
-    if (!grp) return;
+    const pill = document.getElementById('loginVerifiedPill');
+    const card = document.getElementById('loginCard');
     const found = ops ? members.find(m => m.id.toLowerCase() === ops.toLowerCase()) : null;
     const needPin = isPinRequiredForMember(found);
-    grp.style.display = needPin ? 'flex' : 'none';
-    if (!needPin) {
-      const pinEl = document.getElementById('loginPin');
-      if (pinEl) pinEl.value = '';
+    if (grp) grp.style.display = needPin ? 'flex' : 'none';
+    if (!needPin && pinEl) {
+      pinEl.value = '';
+      pinEl.classList.remove('is-valid');
+    }
+    if (opsEl) opsEl.classList.toggle('is-valid', !!found);
+    if (card) card.classList.toggle('is-verified', !!found);
+    if (pill) {
+      if (found) {
+        const av = document.getElementById('lvpAvatar');
+        const nm = document.getElementById('lvpName');
+        const rl = document.getElementById('lvpRole');
+        if (av) av.innerHTML = found.foto ? `<img src="${found.foto}" alt="${esc(found.nama)}">` : esc(getInitials(found.nama));
+        if (nm) nm.textContent = found.nama;
+        if (rl) rl.textContent = found.role + (needPin ? ' • Masukkan PIN' : ' • Data Sesuai');
+        pill.classList.add('show');
+      } else {
+        pill.classList.remove('show');
+      }
+    }
+    if (needPin && pinEl && found) {
+      const expectedPin = String(found.pin || '').trim();
+      const pinVal = String(pinEl.value || '').trim();
+      pinEl.classList.toggle('is-valid', !!pinVal && pinVal === expectedPin);
     }
   }
     function getEffectiveOpPerms(opsId) {
@@ -4316,8 +4563,10 @@
     if (dkAv && av) dkAv.innerHTML = av.innerHTML;
     if (typeof saveRecentOpsId === 'function') saveRecentOpsId(found);
     applyRole(found.role);
-    document.getElementById('loginGate').classList.add('hidden'); document.body.classList.remove('is-logged-out');
-    showPillToast('Selamat datang, ' + found.nama + ' (' + found.role + ')', 'ok');
+    const roleLbl = found.role + ' • ' + (sh.short === 'Off' ? 'Off Day' : sh.short);
+    playLoginSuccessTransition({ nama: found.nama, roleLabel: roleLbl, foto: found.foto }, () => {
+      showPillToast('Selamat datang, ' + found.nama + ' (' + found.role + ')', 'ok');
+    });
   }
   function doGuestLogin() {
     currentUserId = 'TAMU';
@@ -4331,8 +4580,9 @@
     if (dkAv) dkAv.textContent = 'TM';
     applyRole('TAMU');
     switchView('schedule', 'Schedule Outbound');
-    document.getElementById('loginGate').classList.add('hidden'); document.body.classList.remove('is-logged-out');
-    showPillToast('Masuk dalam Mode Tamu (Read-Only)', 'info');
+    playLoginSuccessTransition({ nama: 'Tamu', roleLabel: 'Mode Tamu • Read-Only', initials: 'TM' }, () => {
+      showPillToast('Masuk dalam Mode Tamu (Read-Only)', 'info');
+    });
   }
 
   /* ===== UNIFIED DATA ANGGOTA ===== */
@@ -5157,7 +5407,7 @@
     { id: '4', routes: ['Medan DC > Medan Selayang Hub - Medan Selayang 2 Hub'], teamIdx: 0 },
     { id: '5', routes: ['Medan DC > Medan Amplas Hub - Medan Amplas 3 Hub'], teamIdx: 0 },
     { id: '6', routes: ['Medan DC > Medan Amplas DC - Medan Deli DC'], teamIdx: 0 },
-    { id: '7', routes: ['Medan DC > Medan Maimun Hub - Medan Tuntungan Hub', 'Medan DC > Namorambe Hub - Sinembah Tanjung Muda Hilir Hub'], teamIdx: 1 },
+    { id: '7', routes: ['Medan DC > Medan Maimun Hub - Medan Tuntungan Hub', 'Medan DC > Namorambe Hub - Sinembah Tanjung Muda Hilir Hub'], teamIdx: 1, routeTeamIdx: [0, 1] },
     { id: '8', routes: ['Medan DC > Patumbak Hub - Deli Tua Hub - Deli Tua 2 Hub'], teamIdx: 1 },
     { id: '9', routes: ['Medan DC > Medan Denai Hub - Tanjung Morawa Hub'], teamIdx: 1 },
     { id: '10', routes: ['Medan DC > Batubara Hub - Talawi Hub', 'Medan DC > Medang Deras Hub - Air Putih Hub'], teamIdx: 1 },
@@ -5176,15 +5426,25 @@
   function buildDefaultGatesState() {
     const s2Offset = [2, 0, 3, 1];
     const s3Offset = [1, 3, 0, 2];
-    return DEFAULT_GATES.map(g => ({
-      id: g.id,
-      routes: [...g.routes],
-      ownersByShift: {
-        'Shift 1 (Malam)': [...DEFAULT_LOADER_TEAMS[g.teamIdx]],
-        'Shift 2 (Pagi)': [...DEFAULT_LOADER_TEAMS[s2Offset[g.teamIdx]]],
-        'Shift 3 (Sore)': [...DEFAULT_LOADER_TEAMS[s3Offset[g.teamIdx]]]
+    return DEFAULT_GATES.map(g => {
+      const obj = {
+        id: g.id,
+        routes: [...g.routes],
+        ownersByShift: {
+          'Shift 1 (Malam)': [...DEFAULT_LOADER_TEAMS[g.teamIdx]],
+          'Shift 2 (Pagi)': [...DEFAULT_LOADER_TEAMS[s2Offset[g.teamIdx]]],
+          'Shift 3 (Sore)': [...DEFAULT_LOADER_TEAMS[s3Offset[g.teamIdx]]]
+        }
+      };
+      if (Array.isArray(g.routeTeamIdx) && g.routeTeamIdx.length === g.routes.length) {
+        obj.routeOwnersByShift = {
+          'Shift 1 (Malam)': g.routeTeamIdx.map(ti => [...DEFAULT_LOADER_TEAMS[ti]]),
+          'Shift 2 (Pagi)': g.routeTeamIdx.map(ti => [...DEFAULT_LOADER_TEAMS[s2Offset[ti]]]),
+          'Shift 3 (Sore)': g.routeTeamIdx.map(ti => [...DEFAULT_LOADER_TEAMS[s3Offset[ti]]])
+        };
       }
-    }));
+      return obj;
+    });
   }
 
   let gates = (() => {
@@ -5236,26 +5496,44 @@
     return String(t || '').toLowerCase().replace(/\b(hub|dc|rdc|sumut|kab\.)\b/g, '').replace(/\s+/g, ' ').trim();
   }
 
-  function findGateObjForRoute(routeStr) {
+  function findGateRouteMatch(routeStr) {
     const rLow = String(routeStr || '').toLowerCase().replace(/\(etd[^)]*\)/gi, '').replace(/\s+/g, ' ').trim();
     if (!rLow) return null;
-    let match = gates.find(g => (g.routes || []).some(rt => String(rt || '').toLowerCase().replace(/\(etd[^)]*\)/gi, '').replace(/\s+/g, ' ').trim() === rLow));
-    if (match) return match;
+    for (const g of gates) {
+      const idx = (g.routes || []).findIndex(rt => String(rt || '').toLowerCase().replace(/\(etd[^)]*\)/gi, '').replace(/\s+/g, ' ').trim() === rLow);
+      if (idx !== -1) return { gate: g, routeIdx: idx };
+    }
     const rTokens = extractDestTokens(rLow);
-    return gates.find(g => (g.routes || []).some(rt => {
-      const gTokens = extractDestTokens(rt);
-      return rTokens.some(tok => {
-        const nt = normalizeHubToken(tok);
-        return gTokens.some(gt => gt === tok || (nt.length >= 4 && normalizeHubToken(gt) === nt));
+    for (const g of gates) {
+      const idx = (g.routes || []).findIndex(rt => {
+        const gTokens = extractDestTokens(rt);
+        return rTokens.some(tok => {
+          const nt = normalizeHubToken(tok);
+          return gTokens.some(gt => gt === tok || (nt.length >= 4 && normalizeHubToken(gt) === nt));
+        });
       });
-    })) || null;
+      if (idx !== -1) return { gate: g, routeIdx: idx };
+    }
+    return null;
+  }
+
+  function findGateObjForRoute(routeStr) {
+    const res = findGateRouteMatch(routeStr);
+    return res ? res.gate : null;
   }
 
   function findGateForRoute(routeStr, shiftName) {
-    const match = findGateObjForRoute(routeStr);
-    if (!match) return 'Gate Belum Diatur';
-    if (shiftName && match.ownersByShift && match.ownersByShift[shiftName] && match.ownersByShift[shiftName].length) {
-      return `Gate ${match.id} (${match.ownersByShift[shiftName].join(', ')})`;
+    const res = findGateRouteMatch(routeStr);
+    if (!res) return 'Gate Belum Diatur';
+    const match = res.gate;
+    if (shiftName) {
+      const rOwners = match.routeOwnersByShift && match.routeOwnersByShift[shiftName] && match.routeOwnersByShift[shiftName][res.routeIdx];
+      if (Array.isArray(rOwners) && rOwners.length) {
+        return `Gate ${match.id} (${rOwners.join(', ')})`;
+      }
+      if (match.ownersByShift && match.ownersByShift[shiftName] && match.ownersByShift[shiftName].length) {
+        return `Gate ${match.id} (${match.ownersByShift[shiftName].join(', ')})`;
+      }
     }
     return `Gate ${match.id}`;
   }
@@ -5590,6 +5868,7 @@
     try { localStorage.setItem('otb_preview_schedule_v1', JSON.stringify(schMasterData)); } catch (e) {}
     closePasteModal();
     renderSchedules();
+    if (typeof renderMonDashboard === 'function') renderMonDashboard();
     showPillToast(syncedGates > 0 ? `${parsed.length} rute diterapkan & ${syncedGates} rute gate disinkronkan` : `${parsed.length} rute Schedule Outbound diterapkan`, 'ok');
   }
 
@@ -5652,7 +5931,17 @@
       const owners = (g.ownersByShift && g.ownersByShift[shift]) || [];
       return (`gate ${g.id} ` + (g.routes || []).join(' ') + ' ' + owners.join(' ')).toLowerCase().includes(q);
     });
-    document.getElementById('gatesSummaryText').textContent = `${gates.length} Gate Terdaftar • ${shift}`;
+    const teamRouteCounts = {};
+    gates.forEach(g => {
+      const rts = g.routes || [];
+      rts.forEach((_, ri) => {
+        const ow = (g.routeOwnersByShift && g.routeOwnersByShift[shift] && g.routeOwnersByShift[shift][ri]) || (g.ownersByShift && g.ownersByShift[shift]) || [];
+        const key = ow.join(', ') || 'Belum Diatur';
+        teamRouteCounts[key] = (teamRouteCounts[key] || 0) + 1;
+      });
+    });
+    const distSummary = Object.entries(teamRouteCounts).map(([k, v]) => `${k.split(',')[0]}: ${v} rute`).join(' • ');
+    document.getElementById('gatesSummaryText').textContent = `${gates.length} Gate (${Object.values(teamRouteCounts).reduce((a,b)=>a+b,0)} Rute) • ${shift} • ${distSummary}`;
 
     document.getElementById('gatesGrid').innerHTML = list.length ? list.map(({ g, idx }) => {
       const owners = (g.ownersByShift && g.ownersByShift[shift]) || [];
@@ -5680,8 +5969,12 @@
               <button type="button" class="btn btn-ghost btn-sm" style="min-height:26px; padding:0 8px; font-size:11px;" onclick="editingGateIdx=${idx}; renderGatesGrid()">Edit</button>
             </div>
           </div>
-          <div style="display:flex; flex-direction:column; gap:3px;">
-            ${(g.routes || []).map(rt => `<div class="gate-route-line">${esc(rt)}</div>`).join('')}
+          <div style="display:flex; flex-direction:column; gap:4px;">
+            ${(g.routes || []).map((rt, ri) => {
+              const rOwn = (g.routeOwnersByShift && g.routeOwnersByShift[shift] && g.routeOwnersByShift[shift][ri]) || null;
+              const isSplit = Array.isArray(g.routeOwnersByShift && g.routeOwnersByShift[shift]) && g.routeOwnersByShift[shift].some(x => x.join(',') !== owners.join(','));
+              return `<div class="gate-route-line">${esc(rt)}${isSplit && rOwn ? ` <span class="badge b-accent" style="font-size:10px; margin-left:4px;">${esc(rOwn.join(', '))}</span>` : ''}</div>`;
+            }).join('')}
           </div>
           <div style="display:flex; gap:5px; flex-wrap:wrap; margin-top:2px;">
             ${owners.map(o => `<span class="badge b-off" style="font-size:11px;">${esc(o)}</span>`).join('')}
@@ -5739,10 +6032,25 @@
       const j = Math.floor(Math.random() * (i + 1));
       [pool[i], pool[j]] = [pool[j], pool[i]];
     }
-    gates.forEach((g, idx) => {
+    const totalRoutes = gates.reduce((acc, g) => acc + Math.max(1, (g.routes || []).length), 0);
+    const perTeamQuota = Math.ceil(totalRoutes / pool.length);
+    let routeCursor = 0;
+    gates.forEach((g) => {
       if (!g.ownersByShift) g.ownersByShift = {};
-      const groupIdx = Math.min(pool.length - 1, Math.floor((idx * pool.length) / Math.max(1, gates.length)));
-      g.ownersByShift[shift] = [...pool[groupIdx]];
+      const rts = (g.routes && g.routes.length) ? g.routes : [''];
+      const rOwners = rts.map(() => {
+        const ti = Math.min(pool.length - 1, Math.floor(routeCursor / perTeamQuota));
+        routeCursor++;
+        return [...pool[ti]];
+      });
+      g.ownersByShift[shift] = [...rOwners[rOwners.length - 1]];
+      const hasSplit = rOwners.some(x => x.join(',') !== rOwners[0].join(','));
+      if (hasSplit) {
+        if (!g.routeOwnersByShift) g.routeOwnersByShift = {};
+        g.routeOwnersByShift[shift] = rOwners;
+      } else if (g.routeOwnersByShift && g.routeOwnersByShift[shift]) {
+        delete g.routeOwnersByShift[shift];
+      }
     });
     editingGateIdx = null;
     saveGatesState();
@@ -5823,6 +6131,54 @@
 
   
   
+  function captureFullElementUHD(el, opts = {}) {
+    const minW = opts.minWidth || 1280;
+    const renderW = Math.max(el.scrollWidth || 0, minW);
+    const estH = Math.max(el.scrollHeight || 0, el.offsetHeight || 0, 900);
+    const uhdScale = calcUltraHdScale(renderW, estH);
+    const targetId = el.id;
+    return window.html2canvas(el, {
+      scale: uhdScale,
+      width: renderW,
+      windowWidth: renderW,
+      scrollX: 0,
+      scrollY: 0,
+      useCORS: true,
+      logging: false,
+      backgroundColor: opts.backgroundColor || '#EEF2F8',
+      onclone: clonedDoc => {
+        clonedDoc.documentElement.style.width = renderW + 'px';
+        clonedDoc.documentElement.style.maxWidth = 'none';
+        clonedDoc.documentElement.style.overflow = 'visible';
+        clonedDoc.body.style.width = renderW + 'px';
+        clonedDoc.body.style.maxWidth = 'none';
+        clonedDoc.body.style.overflow = 'visible';
+        const clonedEl = targetId ? clonedDoc.getElementById(targetId) : null;
+        if (clonedEl) {
+          let p = clonedEl.parentElement;
+          while (p && p !== clonedDoc.body) {
+            p.style.width = '100%';
+            p.style.maxWidth = 'none';
+            p.style.overflow = 'visible';
+            p = p.parentElement;
+          }
+          clonedEl.style.width = renderW + 'px';
+          clonedEl.style.maxWidth = 'none';
+          clonedEl.style.height = 'auto';
+          clonedEl.style.maxHeight = 'none';
+          clonedEl.style.overflow = 'visible';
+          clonedEl.querySelectorAll('.table-wrap, .cot-table-wrap').forEach(tw => {
+            tw.style.overflow = 'visible';
+            tw.style.maxWidth = 'none';
+            tw.style.maxHeight = 'none';
+            tw.style.width = '100%';
+          });
+          if (typeof opts.onCloneExtra === 'function') opts.onCloneExtra(clonedDoc, clonedEl);
+        }
+      }
+    });
+  }
+
   function schExportHDScreenshot(btn) {
     const target = document.getElementById('schTablesWrap');
     if (!target || !target.children.length) return showPillToast('Tidak ada tabel jadwal untuk diunduh', 'info');
@@ -5830,22 +6186,14 @@
     setBtnDownloading(btn, true, 'Mengunduh HD...');
     showPillToast('Menyiapkan unduhan gambar Ultra HD...', 'loading');
     const isDark = document.documentElement.getAttribute('data-theme') === 'dark';
-    const renderW = Math.max(target.scrollWidth || 0, 1180);
-    const uhdScale = calcUltraHdScale(renderW, target.scrollHeight || 900);
-    window.html2canvas(target, {
-      scale: uhdScale, useCORS: true, logging: false,
-      windowWidth: renderW,
+    captureFullElementUHD(target, {
+      minWidth: 1280,
       backgroundColor: isDark ? '#0B0F17' : '#EEF2F8',
-      onclone: clonedDoc => {
-        const container = clonedDoc.getElementById('schTablesWrap');
-        if (container) {
-          container.style.width = renderW + 'px';
-          container.style.maxWidth = 'none';
-          const wm = clonedDoc.createElement('div');
-          wm.style.cssText = `text-align:center; padding:12px 0; font-size:11px; font-weight:700; color:${isDark ? '#8E99A8' : '#647082'};`;
-          wm.textContent = getAppFooterText(false);
-          container.appendChild(wm);
-        }
+      onCloneExtra: (clonedDoc, container) => {
+        const wm = clonedDoc.createElement('div');
+        wm.style.cssText = `text-align:center; padding:12px 0; font-size:11px; font-weight:700; color:${isDark ? '#8E99A8' : '#647082'};`;
+        wm.textContent = getAppFooterText(false);
+        container.appendChild(wm);
       }
     }).then(canvas => {
       triggerCanvasBlobDownload(canvas, `Schedule-Outbound_UHD_${todayIsoStr()}.png`, () => {
@@ -6241,14 +6589,16 @@
   }
 
   function buildAggregatedFromScheduleAndHubs(hubList) {
-    let schList = null;
-    try {
-      const saved = localStorage.getItem('otb_preview_schedule_v1');
-      if (saved) {
-        const parsed = JSON.parse(saved);
-        if (Array.isArray(parsed) && parsed.length) schList = parsed;
-      }
-    } catch (e) {}
+    let schList = (typeof schMasterData !== 'undefined' && Array.isArray(schMasterData) && schMasterData.length) ? schMasterData : null;
+    if (!schList) {
+      try {
+        const saved = localStorage.getItem('otb_preview_schedule_v1');
+        if (saved) {
+          const parsed = JSON.parse(saved);
+          if (Array.isArray(parsed) && parsed.length) schList = parsed;
+        }
+      } catch (e) {}
+    }
     if (!schList) return null;
 
     const routesMap = {};
@@ -6711,19 +7061,9 @@
     setBtnDownloading(btn, true, 'Mengunduh HD...');
     showPillToast('Menyiapkan unduhan gambar Ultra HD...', 'loading');
     const isDark = document.documentElement.getAttribute('data-theme') === 'dark';
-    const renderW = Math.max(target.scrollWidth || 0, 1180);
-    const uhdScale = calcUltraHdScale(renderW, target.scrollHeight || 900);
-    window.html2canvas(target, {
-      scale: uhdScale, useCORS: true, logging: false, windowWidth: renderW,
-      backgroundColor: isDark ? '#0B0F17' : '#EEF2F8',
-      onclone: clonedDoc => {
-        const card = clonedDoc.getElementById('monTableCard');
-        if (card) {
-          card.style.width = renderW + 'px';
-          const tw = card.querySelector('.table-wrap');
-          if (tw) tw.style.overflow = 'visible';
-        }
-      }
+    captureFullElementUHD(target, {
+      minWidth: 1280,
+      backgroundColor: isDark ? '#0B0F17' : '#EEF2F8'
     }).then(canvas => {
       triggerCanvasBlobDownload(canvas, `Pending-Line-Haul_${monQuickFilter.toUpperCase()}_UHD_${todayIsoStr()}.png`, () => {
         showPillToast(`Unduh HD berhasil (${canvas.width}x${canvas.height}px)`, 'download');
@@ -7455,6 +7795,32 @@
     if (typeof showPillToast === 'function') showPillToast('Silakan tempel data COT TO asli dari SPX WMS', 'info');
   }
 
+  function buildCotSummaryText(matrix) {
+    if (!Array.isArray(matrix) || matrix.length <= 1) return '';
+    const destCounts = new Map();
+    const toLines = [];
+    for (let i = 1; i < matrix.length; i++) {
+      const row = matrix[i] || [];
+      const toNum = String(row[0] || '').trim();
+      const dest = String(row[3] || '').trim() || '-';
+      destCounts.set(dest, (destCounts.get(dest) || 0) + 1);
+      if (toNum) toLines.push(`${toNum} - ${dest}`);
+    }
+    const rincianLines = [];
+    destCounts.forEach((cnt, dest) => {
+      rincianLines.push(`• ${dest} : ${cnt} TO`);
+    });
+    return [
+      'Rekap Data SPX Express',
+      '',
+      'Rincian Destinasi:',
+      ...rincianLines,
+      '',
+      'Daftar TO Number:',
+      ...toLines
+    ].join('\n');
+  }
+
   function renderCotView() {
     const st = cotSlots[activeTab];
     const box = document.getElementById('cotTableBox');
@@ -7476,6 +7842,15 @@
     }
     if (curDest) html += `<tr class="subtotal-row"><td colspan="11">Total ${esc(curDest)} : ${cnt} TO</td></tr>`;
     html += '</tbody></table></div>';
+    const summaryText = buildCotSummaryText(st.matrix);
+    html += `
+      <div id="cotSummaryBox" style="margin-top:14px; padding:14px 16px; border-radius:16px; background:var(--surface-2, rgba(148,163,184,0.08)); border:1px solid var(--border);">
+        <div style="display:flex; align-items:center; justify-content:space-between; gap:10px; flex-wrap:wrap; margin-bottom:8px;">
+          <strong style="font-size:13px;">Rincian Teks WhatsApp</strong>
+          <button type="button" class="btn btn-ghost btn-sm" onclick="copyCotSummaryText()">Salin Rincian Teks</button>
+        </div>
+        <pre id="cotSummaryPre" style="margin:0; white-space:pre-wrap; word-break:break-word; font-family:inherit; font-size:12.5px; line-height:1.5; color:var(--ink);">${esc(summaryText)}</pre>
+      </div>`;
     box.innerHTML = html;
   }
 
@@ -7487,21 +7862,78 @@
     toast('info', 'Slot Cek COT dikosongkan.');
   }
 
+  async function copyCotSummaryText() {
+    const st = cotSlots[activeTab];
+    if (!st || st.matrix.length <= 1) return toast('warning', 'Belum ada data tabel.');
+    const summaryText = buildCotSummaryText(st.matrix);
+    try {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        await navigator.clipboard.writeText(summaryText);
+        toast('success', 'Rincian Destinasi & Daftar TO disalin ke Clipboard!');
+        return true;
+      }
+    } catch (e) {}
+    const ta = document.createElement('textarea');
+    ta.value = summaryText;
+    ta.style.position = 'fixed';
+    ta.style.opacity = '0';
+    document.body.appendChild(ta);
+    ta.select();
+    try {
+      document.execCommand('copy');
+      toast('success', 'Rincian Destinasi & Daftar TO disalin ke Clipboard!');
+    } catch (e) {
+      toast('error', 'Gagal menyalin rincian teks.');
+    } finally {
+      ta.remove();
+    }
+    return false;
+  }
+
   async function copyActiveCotWa() {
     const st = cotSlots[activeTab];
     if (st.matrix.length <= 1) return toast('warning', 'Belum ada data tabel.');
     const tbl = document.getElementById('cotResultTable');
     if (!tbl || typeof html2canvas !== 'function') return;
-    toast('info', 'Membuat gambar tabel Ultra HD...');
-    const canvas = await html2canvas(tbl, { scale: calcUltraHdScale(tbl), backgroundColor: '#ffffff', useCORS: true, logging: false });
-    canvas.toBlob(async blob => {
-      if (blob && navigator.clipboard && window.ClipboardItem) {
+    const summaryText = buildCotSummaryText(st.matrix);
+    toast('info', 'Membuat gambar tabel Ultra HD & rincian...');
+    try {
+      const canvas = await captureFullElementUHD(tbl, { minWidth: 1180, backgroundColor: '#ffffff' });
+      canvas.toBlob(async blob => {
+        if (blob && navigator.clipboard && window.ClipboardItem) {
+          try {
+            await navigator.clipboard.write([
+              new ClipboardItem({
+                'image/png': blob,
+                'text/plain': new Blob([summaryText], { type: 'text/plain' })
+              })
+            ]);
+            toast('success', `Tabel UHD (${canvas.width}x${canvas.height}px) + Rincian Teks disalin! Langsung Paste di WhatsApp.`);
+            return;
+          } catch (eMulti) {
+            try {
+              await navigator.clipboard.write([new ClipboardItem({ 'image/png': blob })]);
+              toast('success', `Gambar UHD (${canvas.width}x${canvas.height}px) disalin! Gunakan tombol "Salin Rincian Teks" untuk caption.`);
+              return;
+            } catch (eImg) {}
+          }
+        }
+        let textCopied = false;
         try {
-          await navigator.clipboard.write([new ClipboardItem({ 'image/png': blob })]);
-          toast('success', `Gambar Ultra HD (${canvas.width}x${canvas.height}px) disalin ke Clipboard!`);
-        } catch (e) { toast('info', 'Gambar dibuat, gunakan HTTPS untuk salin otomatis.'); }
-      }
-    }, 'image/png', 1.0);
+          if (navigator.clipboard && navigator.clipboard.writeText) {
+            await navigator.clipboard.writeText(summaryText);
+            textCopied = true;
+          }
+        } catch (eTxt) {}
+        triggerCanvasBlobDownload(canvas, `Cek-COT_UHD_${todayIsoStr()}.png`, () => {
+          toast('success', textCopied
+            ? `Gambar UHD (${canvas.width}x${canvas.height}px) diunduh & Rincian Teks disalin ke Clipboard!`
+            : `Gambar UHD (${canvas.width}x${canvas.height}px) diunduh! Klik "Salin Rincian Teks" untuk caption.`);
+        });
+      }, 'image/png', 1.0);
+    } catch (e) {
+      toast('error', 'Gagal membuat gambar Ultra HD.');
+    }
   }
 
 
@@ -9064,6 +9496,7 @@
   </div>
   <script>
     function openMobileMenu() {
+      if (typeof updateNotificationBadges === 'function') updateNotificationBadges();
       var m = document.getElementById('mobileMenuModal');
       if (m) m.classList.add('open');
     }
@@ -9955,8 +10388,8 @@
           topBadge.classList.toggle('has-count', unread > 0);
         }
         if (mobCount) {
-          mobCount.textContent = String(items.length);
-          mobCount.style.display = items.length > 0 ? 'inline-flex' : 'none';
+          mobCount.textContent = String(unread);
+          mobCount.style.display = unread > 0 ? 'inline-flex' : 'none';
         }
       };
 
@@ -11336,9 +11769,10 @@ ${top3}`, action: null };
       if (typeof syncTopbarAv === 'function') syncTopbarAv();
       saveRecentOpsId(found);
       applyRole(found.role);
-      document.getElementById('loginGate').classList.add('hidden');
-      document.body.classList.remove('is-logged-out');
-      showPillToast(`Verifikasi biometrik berhasil. Selamat datang, ${found.nama}!`, 'ok');
+      const bioRoleLbl = found.role + ' • ' + (sh.short === 'Off' ? 'Off Day' : sh.short);
+      playLoginSuccessTransition({ nama: found.nama, roleLabel: bioRoleLbl, foto: found.foto }, () => {
+        showPillToast(`Verifikasi biometrik berhasil. Selamat datang, ${found.nama}!`, 'ok');
+      });
     } catch (err) {
       shakeLoginCard();
       showPillToast('Verifikasi sidik jari / wajah dibatalkan atau gagal', 'err');
@@ -11354,6 +11788,69 @@ ${top3}`, action: null };
   window.addEventListener('DOMContentLoaded', () => { loadCloudState(); renderRecentOpsChips(); checkLoginBiometricVisibility();
       if (typeof renderAdminTab === 'function' && typeof adminTab !== 'undefined' && adminTab === 'identitas') renderAdminTab(); });
 
+  </script>
+  <!-- PWA INSTALL PROMPT BANNER -->
+  <div id="pwaInstallBanner" style="display:none; position:fixed; left:14px; right:14px; bottom:84px; z-index:920; max-width:440px; margin:0 auto; padding:12px 14px; border-radius:18px; background:var(--surface, #ffffff); border:1px solid var(--border, rgba(15,23,42,0.12)); box-shadow:0 14px 36px rgba(15,23,42,0.18); backdrop-filter:blur(18px); align-items:center; justify-content:space-between; gap:10px;">
+    <div style="display:flex; align-items:center; gap:10px; min-width:0;">
+      <img src="icon-192.png" alt="Dasboard OB" style="width:38px; height:38px; border-radius:10px; flex-shrink:0;" onerror="this.style.display='none'">
+      <div style="min-width:0;">
+        <div style="font-size:13px; font-weight:700; color:var(--ink);">Install Dasboard OB</div>
+        <div id="pwaInstallSub" style="font-size:11.5px; color:var(--ink-muted); white-space:normal;">Pasang di layar utama HP untuk akses cepat &amp; layar penuh.</div>
+      </div>
+    </div>
+    <div style="display:flex; align-items:center; gap:6px; flex-shrink:0;">
+      <button type="button" class="btn btn-ghost btn-sm" onclick="dismissPwaInstallBanner()">Nanti</button>
+      <button type="button" id="pwaInstallBtn" class="btn btn-primary btn-sm" onclick="triggerPwaInstall()">Install</button>
+    </div>
+  </div>
+  <script>
+  (function initPwaInstallAndSw() {
+    if ('serviceWorker' in navigator && typeof location !== 'undefined' && /^https?:/.test(location.protocol)) {
+      navigator.serviceWorker.register('./sw.js').catch(function() {});
+    }
+    var deferredPrompt = null;
+    var banner = document.getElementById('pwaInstallBanner');
+    var subEl = document.getElementById('pwaInstallSub');
+    var installBtn = document.getElementById('pwaInstallBtn');
+    var isStandalone = (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches) || window.navigator.standalone === true;
+    if (isStandalone || sessionStorage.getItem('otb_pwa_dismissed') === '1') return;
+
+    window.addEventListener('beforeinstallprompt', function(e) {
+      e.preventDefault();
+      deferredPrompt = e;
+      if (banner) banner.style.display = 'flex';
+    });
+
+    window.addEventListener('appinstalled', function() {
+      deferredPrompt = null;
+      if (banner) banner.style.display = 'none';
+      if (typeof showPillToast === 'function') showPillToast('Dasboard OB berhasil diinstall di perangkat', 'ok');
+    });
+
+    var isIos = /iphone|ipad|ipod/i.test(navigator.userAgent || '') && !window.MSStream;
+    if (isIos && banner && subEl && installBtn) {
+      subEl.textContent = 'Ketuk ikon Bagikan (Share) lalu pilih Tambah ke Layar Utama.';
+      installBtn.style.display = 'none';
+      setTimeout(function() {
+        if (sessionStorage.getItem('otb_pwa_dismissed') !== '1') banner.style.display = 'flex';
+      }, 1500);
+    }
+
+    window.triggerPwaInstall = async function() {
+      if (!deferredPrompt) return;
+      deferredPrompt.prompt();
+      try {
+        var res = await deferredPrompt.userChoice;
+        if (res && res.outcome === 'accepted' && banner) banner.style.display = 'none';
+      } catch (e) {}
+      deferredPrompt = null;
+    };
+
+    window.dismissPwaInstallBanner = function() {
+      sessionStorage.setItem('otb_pwa_dismissed', '1');
+      if (banner) banner.style.display = 'none';
+    };
+  })();
   </script>
 </body>
 </html>
