@@ -7414,22 +7414,121 @@
 
   /* ===== UNDUH HD & PDF A4 LANDSCAPE ===== */
     
+  function buildMonLandscapeExportNode(isDark) {
+    const kpiEl = document.querySelector('#view-monitoring-lh .mon-kpi-grid');
+    const tableCard = document.getElementById('monTableCard');
+    const srcTable = tableCard ? tableCard.querySelector('table') : null;
+    if (!tableCard || !srcTable) return null;
+
+    const allRows = Array.from(srcTable.querySelectorAll('tbody tr')).filter(tr => tr.style.display !== 'none');
+    const rowCount = allRows.length;
+    const useTwoCols = rowCount > 10;
+    const wrapWidth = useTwoCols ? (rowCount > 36 ? 2160 : 1920) : 1540;
+
+    const wrap = document.createElement('div');
+    wrap.style.cssText = `position:fixed; left:-99999px; top:0; width:${wrapWidth}px; padding:22px 24px; box-sizing:border-box; background:${isDark ? '#0B0F17' : '#EEF2F8'}; color:${isDark ? '#F1F5F9' : '#0F172A'}; font-family:inherit; z-index:-1;`;
+
+    // Header Bar
+    const routeCountText = (document.getElementById('monTotalRoutesCount')?.textContent || String(rowCount)).trim();
+    const updateText = (document.getElementById('monUpdateTimeText')?.textContent || '-').trim();
+    const filterLabel = String(monQuickFilter || 'all').toUpperCase();
+    const header = document.createElement('div');
+    header.style.cssText = 'display:flex; justify-content:space-between; align-items:center; margin-bottom:14px; padding:0 2px;';
+    header.innerHTML = `
+      <div style="display:flex; align-items:center; gap:10px;">
+        <span style="font-size:19px; font-weight:800; letter-spacing:-0.02em;">Pending Line Haul &mdash; Medan DC</span>
+        <span style="font-size:11.5px; font-weight:700; padding:3px 10px; border-radius:999px; background:${isDark ? 'rgba(59,130,246,0.2)' : '#DBEAFE'}; color:${isDark ? '#93C5FD' : '#1D4ED8'};">${esc(filterLabel)}</span>
+        <span style="font-size:11.5px; font-weight:700; padding:3px 10px; border-radius:999px; background:${isDark ? 'rgba(255,255,255,0.08)' : '#E2E8F0'};">Rute: ${esc(routeCountText)}</span>
+      </div>
+      <div style="font-size:12px; font-weight:600; color:${isDark ? '#94A3B8' : '#475569'};">Update: ${esc(updateText)} &bull; Dasboard OB</div>
+    `;
+    wrap.appendChild(header);
+
+    // KPI Cards Row (4 columns horizontal)
+    if (kpiEl) {
+      const kpiClone = kpiEl.cloneNode(true);
+      kpiClone.style.cssText = 'display:grid; grid-template-columns:repeat(4, minmax(0, 1fr)); gap:12px; margin-bottom:14px;';
+      kpiClone.querySelectorAll('.mon-kpi-card').forEach(c => {
+        c.style.margin = '0';
+        c.style.minWidth = '0';
+      });
+      wrap.appendChild(kpiClone);
+    }
+
+    // Helper to build a clean table card from a subset of rows
+    const makeTableCard = (rowsSubset) => {
+      const card = document.createElement('div');
+      card.className = 'glass-card';
+      card.style.cssText = 'overflow:visible; height:auto; margin:0;';
+      const tw = document.createElement('div');
+      tw.className = 'table-wrap';
+      tw.style.cssText = 'overflow:visible; max-height:none;';
+      const tbl = document.createElement('table');
+      tbl.style.cssText = 'width:100%; border-collapse:collapse;';
+      const thead = srcTable.querySelector('thead');
+      if (thead) tbl.appendChild(thead.cloneNode(true));
+      const tbody = document.createElement('tbody');
+      rowsSubset.forEach(tr => {
+        const trClone = tr.cloneNode(true);
+        // Replace <select> with clean readable pill badge so html2canvas never clips dropdown text
+        trClone.querySelectorAll('select').forEach(sel => {
+          const val = String(sel.value || '').toLowerCase();
+          const label = sel.options && sel.selectedIndex >= 0 ? sel.options[sel.selectedIndex].text : (sel.value || '-');
+          const pill = document.createElement('span');
+          const isPre = val.includes('preload');
+          const isWait = val.includes('waiting');
+          const bg = isPre ? (isDark ? 'rgba(16,185,129,0.22)' : '#DCFCE7') : (isWait ? (isDark ? 'rgba(245,158,11,0.22)' : '#FEF3C7') : (isDark ? 'rgba(148,163,184,0.2)' : '#F1F5F9'));
+          const fg = isPre ? (isDark ? '#6EE7B7' : '#15803D') : (isWait ? (isDark ? '#FCD34D' : '#B45309') : (isDark ? '#CBD5E1' : '#334155'));
+          pill.style.cssText = `display:inline-block; padding:4px 10px; border-radius:8px; font-size:11.5px; font-weight:700; background:${bg}; color:${fg}; white-space:nowrap;`;
+          pill.textContent = label;
+          sel.parentNode.replaceChild(pill, sel);
+        });
+        tbody.appendChild(trClone);
+      });
+      tbl.appendChild(tbody);
+      tw.appendChild(tbl);
+      card.appendChild(tw);
+      return card;
+    };
+
+    if (useTwoCols) {
+      const mid = Math.ceil(rowCount / 2);
+      const grid = document.createElement('div');
+      grid.style.cssText = 'display:grid; grid-template-columns:repeat(2, minmax(0, 1fr)); gap:14px; align-items:start;';
+      grid.appendChild(makeTableCard(allRows.slice(0, mid)));
+      grid.appendChild(makeTableCard(allRows.slice(mid)));
+      wrap.appendChild(grid);
+    } else {
+      wrap.appendChild(makeTableCard(allRows));
+    }
+
+    document.body.appendChild(wrap);
+    return { wrap, wrapWidth };
+  }
+
   function monCaptureDashboardHD(btn) {
-    const target = document.getElementById('monTableCard');
-    if (!target) return;
+    if (!document.getElementById('monTableCard')) return;
     if (typeof window.html2canvas !== 'function') return showPillToast('Library gambar HD sedang dimuat, coba sesaat lagi', 'info');
     setBtnDownloading(btn, true, 'Mengunduh HD...');
-    showPillToast('Menyiapkan unduhan gambar Ultra HD...', 'loading');
+    showPillToast('Menyiapkan unduhan gambar Landscape HD (KPI + Tabel)...', 'loading');
     const isDark = document.documentElement.getAttribute('data-theme') === 'dark';
-    captureFullElementUHD(target, {
-      minWidth: 1280,
+    const built = buildMonLandscapeExportNode(isDark);
+    if (!built) {
+      setBtnDownloading(btn, false);
+      return showPillToast('Data tabel tidak ditemukan', 'warn');
+    }
+    captureFullElementUHD(built.wrap, {
+      minWidth: built.wrapWidth,
       backgroundColor: isDark ? '#0B0F17' : '#EEF2F8'
     }).then(canvas => {
       triggerCanvasBlobDownload(canvas, `Pending-Line-Haul_${monQuickFilter.toUpperCase()}_UHD_${todayIsoStr()}.png`, () => {
         showPillToast(`Unduh HD berhasil (${canvas.width}x${canvas.height}px)`, 'download');
       });
     }).catch(() => showPillToast('Gagal membuat gambar HD', 'warn'))
-      .finally(() => setBtnDownloading(btn, false));
+      .finally(() => {
+        if (built.wrap && built.wrap.parentNode) built.wrap.parentNode.removeChild(built.wrap);
+        setBtnDownloading(btn, false);
+      });
   }
 
   function exportMonitoringA4Pdf(btn) {
@@ -10623,7 +10722,7 @@
   </script>
 
   <!-- GLOBAL iOS LIQUID GLASS SELECT PICKER (REPLAING STIFF NATIVE DARK DROPDOWN) -->
-  <div class="modal-backdrop" id="iosSelectModal" style="z-index:980 !important;" onclick="if(event.target===this) closeIosSelectModal()">
+  <div class="modal-backdrop" id="iosSelectModal" style="z-index:995 !important;" onclick="if(event.target===this) closeIosSelectModal()">
     <div class="modal-sheet ios-select-sheet">
       <div class="modal-head" style="padding:14px 18px;">
         <strong style="font-size:15px;" id="iosSelectTitle">Pilih Opsi</strong>
@@ -10669,6 +10768,10 @@
           listEl.appendChild(btn);
         });
         modal.classList.add('open');
+        requestAnimationFrame(() => {
+          const act = listEl.querySelector('.ios-select-opt.active');
+          if (act) act.scrollIntoView({ block: 'center' });
+        });
       }
       document.addEventListener('mousedown', function(e) {
         const sel = e.target && e.target.closest ? e.target.closest('select') : null;
@@ -10704,7 +10807,10 @@
           <button type="button" class="icon-btn" style="width:34px; height:34px;" onclick="shiftIosCalMonth(-1)" aria-label="Bulan sebelumnya">
             <svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polyline points="15 18 9 12 15 6"/></svg>
           </button>
-          <span class="ios-cal-title" id="iosCalMonthLbl">Desember 2026</span>
+          <div style="display:flex; align-items:center; gap:6px;">
+            <select id="iosCalMonthSel" class="field" style="width:auto; min-width:112px; height:34px; padding:4px 8px; font-size:13.5px; font-weight:700; border-radius:10px; text-align:center;" onchange="setIosCalMonthYear()" aria-label="Pilih Bulan"></select>
+            <select id="iosCalYearSel" class="field" style="width:auto; min-width:82px; height:34px; padding:4px 8px; font-size:13.5px; font-weight:700; border-radius:10px; text-align:center;" onchange="setIosCalMonthYear()" aria-label="Pilih Tahun"></select>
+          </div>
           <button type="button" class="icon-btn" style="width:34px; height:34px;" onclick="shiftIosCalMonth(1)" aria-label="Bulan berikutnya">
             <svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polyline points="9 18 15 12 9 6"/></svg>
           </button>
@@ -10732,7 +10838,7 @@
           <button type="button" class="icon-btn" style="width:34px; height:34px;" onclick="shiftIosMonthYear(-1)" aria-label="Tahun sebelumnya">
             <svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polyline points="15 18 9 12 15 6"/></svg>
           </button>
-          <span class="ios-cal-title" id="iosMonthYearLbl">2026</span>
+          <select id="iosMonthYearSel" class="field" style="width:auto; min-width:94px; height:34px; padding:4px 10px; font-size:14px; font-weight:700; border-radius:10px; text-align:center;" onchange="setIosMonthYear()" aria-label="Pilih Tahun"></select>
           <button type="button" class="icon-btn" style="width:34px; height:34px;" onclick="shiftIosMonthYear(1)" aria-label="Tahun berikutnya">
             <svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polyline points="9 18 15 12 9 6"/></svg>
           </button>
@@ -10783,11 +10889,56 @@
       window.closeIosMonthModal = () => { const m = document.getElementById('iosMonthModal'); if (m) m.classList.remove('open'); monthInput = null; };
       window.closeIosTimeModal = () => { const m = document.getElementById('iosTimeModal'); if (m) m.classList.remove('open'); timeInput = null; };
 
+      function ensureIosCalDropdowns() {
+        const mSel = document.getElementById('iosCalMonthSel');
+        const ySel = document.getElementById('iosCalYearSel');
+        const mySel = document.getElementById('iosMonthYearSel');
+        const maxY = Math.max(new Date().getFullYear() + 5, 2035);
+        const minY = 1950;
+        if (mSel && !mSel.options.length) {
+          mSel.innerHTML = MONTHS_ID.map((nm, idx) => `<option value="${idx}">${nm}</option>`).join('');
+        }
+        const buildYearOpts = (cur) => {
+          const lo = Math.min(minY, cur);
+          const hi = Math.max(maxY, cur);
+          let opts = '';
+          for (let y = hi; y >= lo; y--) opts += `<option value="${y}">${y}</option>`;
+          return opts;
+        };
+        if (ySel) {
+          if (!ySel.options.length || calY < Number(ySel.options[ySel.options.length - 1].value) || calY > Number(ySel.options[0].value)) {
+            ySel.innerHTML = buildYearOpts(calY);
+          }
+        }
+        if (mySel) {
+          if (!mySel.options.length || mYear < Number(mySel.options[mySel.options.length - 1].value) || mYear > Number(mySel.options[0].value)) {
+            mySel.innerHTML = buildYearOpts(mYear);
+          }
+        }
+      }
+
+      window.setIosCalMonthYear = () => {
+        const mSel = document.getElementById('iosCalMonthSel');
+        const ySel = document.getElementById('iosCalYearSel');
+        if (mSel) calM = parseInt(mSel.value, 10) || 0;
+        if (ySel) calY = parseInt(ySel.value, 10) || new Date().getFullYear();
+        renderIosCal();
+      };
+
+      window.setIosMonthYear = () => {
+        const mySel = document.getElementById('iosMonthYearSel');
+        if (mySel) mYear = parseInt(mySel.value, 10) || new Date().getFullYear();
+        renderIosMonth();
+      };
+
       function renderIosCal() {
-        const lbl = document.getElementById('iosCalMonthLbl');
+        ensureIosCalDropdowns();
+        const mSel = document.getElementById('iosCalMonthSel');
+        const ySel = document.getElementById('iosCalYearSel');
         const grid = document.getElementById('iosCalGrid');
-        if (!lbl || !grid) return;
-        lbl.textContent = MONTHS_ID[calM] + ' ' + calY;
+        if (!grid) return;
+        if (mSel) mSel.value = String(calM);
+        if (ySel) ySel.value = String(calY);
         const firstDay = new Date(calY, calM, 1).getDay();
         const daysInMonth = new Date(calY, calM + 1, 0).getDate();
         const prevDays = new Date(calY, calM, 0).getDate();
@@ -10843,10 +10994,11 @@
       }
 
       function renderIosMonth() {
-        const lbl = document.getElementById('iosMonthYearLbl');
+        ensureIosCalDropdowns();
+        const mySel = document.getElementById('iosMonthYearSel');
         const grid = document.getElementById('iosMonthGrid');
-        if (!lbl || !grid) return;
-        lbl.textContent = String(mYear);
+        if (!grid) return;
+        if (mySel) mySel.value = String(mYear);
         const curVal = monthInput ? monthInput.value : '';
         grid.innerHTML = MONTHS_SHORT.map((name, i) => {
           const val = `${mYear}-${pad2(i + 1)}`;
@@ -11439,7 +11591,7 @@ document.addEventListener('click', function(e) {
       td.style.padding = '7px 10px';
     });
     const host = document.createElement('div');
-    host.style.cssText = 'position:fixed; left:-9999px; top:0; padding:20px 22px; border-radius:16px; max-width:980px; width:max-content; background:#ffffff; color:#0f172a; font-family:Inter,-apple-system,sans-serif; border:1px solid #e2e8f0;';
+    host.style.cssText = 'position:fixed; left:-9999px; top:0; padding:22px 24px; border-radius:16px; min-width:480px; max-width:980px; width:max-content; background:#ffffff; color:#0f172a; font-family:Inter,-apple-system,sans-serif; border:1px solid #e2e8f0;';
     clone.style.margin = '0';
     clone.style.border = 'none';
     clone.style.background = 'transparent';
@@ -11451,7 +11603,7 @@ document.addEventListener('click', function(e) {
     host.appendChild(foot);
     document.body.appendChild(host);
     try {
-      const canvas = await window.html2canvas(host, { scale: 2.5, backgroundColor: '#ffffff', useCORS: true, logging: false });
+      const canvas = await window.html2canvas(host, { scale: 3, backgroundColor: '#ffffff', useCORS: true, logging: false });
       return await new Promise(res => canvas.toBlob(res, 'image/png', 1.0));
     } finally {
       if (host.parentNode) host.parentNode.removeChild(host);
@@ -11462,8 +11614,7 @@ document.addEventListener('click', function(e) {
     const bubble = btn?.closest('.ai-msg')?.querySelector('.ai-bubble');
     if (!bubble) return;
     const text = formatAiTextForWhatsApp(bubble.dataset.rawText || '', bubble);
-    const hasTbl = !!bubble.querySelector('table');
-    if (hasTbl && typeof window.html2canvas === 'function') {
+    if (typeof window.html2canvas === 'function') {
       try {
         showPillToast('Menyalin gambar tabel & teks...', 'loading', 4000);
         const blob = await renderAiBubbleToPngBlob(bubble);
@@ -11499,8 +11650,7 @@ document.addEventListener('click', function(e) {
     if (!bubble) return;
     const waText = formatAiTextForWhatsApp(bubble.dataset.rawText || '', bubble);
     if (!waText) return;
-    const hasTbl = !!bubble.querySelector('table');
-    if (hasTbl && typeof window.html2canvas === 'function') {
+    if (typeof window.html2canvas === 'function') {
       try {
         showPillToast('Menyiapkan gambar tabel untuk WhatsApp...', 'loading', 5000);
         const blob = await renderAiBubbleToPngBlob(bubble);
