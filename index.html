@@ -2115,6 +2115,8 @@
   .login-gate {
     z-index: 950 !important;
   }
+  body.is-logged-out .app-shell,
+  body:has(#loginGate:not(.hidden)) .app-shell,
   body.is-logged-out .floating-dock,
   body:has(#loginGate:not(.hidden)) .floating-dock {
     display: none !important;
@@ -3368,12 +3370,18 @@
           </div>
         </div>
         <div class="mgr-form">
-          <input type="text" id="inDestHub" class="field" placeholder="Nama Destinasi Tujuan (cth: Banda Aceh Hub)">
+          <input type="text" id="inDestHub" class="field" list="destHubDatalist" placeholder="Pilih / ketik Hub tujuan (sinkron otomatis dari Schedule)">
+          <datalist id="destHubDatalist"></datalist>
           <input type="text" id="inDestName" class="field" placeholder="Nama Kontak / PIC Hub">
           <input type="email" id="inDestEmail" class="field" placeholder="Email Tujuan (cth: btj.hub@spxexpress.com)" style="grid-column:1/-1;">
         </div>
         <button type="button" class="btn btn-primary" onclick="addDestEmail()" style="width:fit-content;">+ Tambah Email Tujuan</button>
-        <div class="cot-table-wrap" style="max-height:280px;">
+        <div id="destMissingHubsBar" style="display:none; flex-wrap:wrap; gap:6px; align-items:center; padding:8px 10px; border-radius:12px; background:var(--surface-2, rgba(0,113,227,0.06)); border:1px dashed var(--border);"></div>
+        <div style="position:relative; display:flex; align-items:center;">
+          <svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="position:absolute; left:12px; color:var(--ink-muted); pointer-events:none;"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+          <input type="text" id="destEmailSearch" class="field" style="padding-left:36px; width:100%;" placeholder="Cari Gate, Rute, Hub tujuan, PIC, atau Email..." oninput="renderEmailManager()">
+        </div>
+        <div class="cot-table-wrap" style="max-height:360px;">
           <table class="mini-tbl">
             <thead><tr><th>Destinasi Tujuan</th><th>Nama</th><th>Email</th><th style="text-align:right;">Aksi</th></tr></thead>
             <tbody id="destEmailTbody"></tbody>
@@ -3403,7 +3411,11 @@
           <input type="email" id="inCcEmail" class="field" placeholder="Email CC (cth: medan.dc@spxexpress.com)">
         </div>
         <button type="button" class="btn btn-primary" onclick="addCcEmail()" style="width:fit-content;">+ Tambah CC Email</button>
-        <div class="cot-table-wrap" style="max-height:280px;">
+        <div style="position:relative; display:flex; align-items:center;">
+          <svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="position:absolute; left:12px; color:var(--ink-muted); pointer-events:none;"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+          <input type="text" id="ccEmailSearch" class="field" style="padding-left:36px; width:100%;" placeholder="Cari nama atau email CC..." oninput="renderEmailManager()">
+        </div>
+        <div class="cot-table-wrap" style="max-height:360px;">
           <table class="mini-tbl">
             <thead><tr><th>Nama</th><th>Email CC</th><th style="text-align:right;">Aksi</th></tr></thead>
             <tbody id="ccEmailTbody"></tbody>
@@ -4323,9 +4335,106 @@
     void lc.offsetWidth;
     lc.classList.add('shake-error');
   }
+  function sha256Hex(ascii) {
+    function rightRotate(v, a) { return (v >>> a) | (v << (32 - a)); }
+    const maxWord = Math.pow(2, 32), result = [];
+    let asciiBitLength = ascii.length * 8;
+    const hash = sha256Hex.h = sha256Hex.h || [];
+    const k = sha256Hex.k = sha256Hex.k || [];
+    let primeCounter = k.length;
+    const isComposite = {};
+    for (let candidate = 2; primeCounter < 64; candidate++) {
+      if (!isComposite[candidate]) {
+        for (let i = 0; i < 313; i += candidate) isComposite[i] = candidate;
+        hash[primeCounter] = (Math.pow(candidate, 0.5) * maxWord) | 0;
+        k[primeCounter++] = (Math.pow(candidate, 1 / 3) * maxWord) | 0;
+      }
+    }
+    const h = hash.slice(0);
+    const words = [];
+    ascii += '\x80';
+    while (ascii.length % 64 - 56) ascii += '\x00';
+    for (let i = 0; i < ascii.length; i++) {
+      const j = ascii.charCodeAt(i);
+      if (j >> 8) return '';
+      words[i >> 2] |= j << ((3 - i) % 4) * 8;
+    }
+    words[words.length] = ((asciiBitLength / maxWord) | 0);
+    words[words.length] = (asciiBitLength);
+    for (let j = 0; j < words.length;) {
+      const w = words.slice(j, j += 16);
+      const oldHash = h.slice(0);
+      for (let i = 0; i < 64; i++) {
+        const w15 = w[i - 15], w2 = w[i - 2];
+        const a = h[0], e = h[4];
+        const temp1 = h[7]
+          + (rightRotate(e, 6) ^ rightRotate(e, 11) ^ rightRotate(e, 25))
+          + ((e & h[5]) ^ ((~e) & h[6]))
+          + k[i]
+          + (w[i] = (i < 16) ? w[i] : (
+            w[i - 16]
+            + (rightRotate(w15, 7) ^ rightRotate(w15, 18) ^ (w15 >>> 3))
+            + w[i - 7]
+            + (rightRotate(w2, 17) ^ rightRotate(w2, 19) ^ (w2 >>> 10))
+          ) | 0);
+        const temp2 = (rightRotate(a, 2) ^ rightRotate(a, 13) ^ rightRotate(a, 22))
+          + ((a & h[1]) ^ (a & h[2]) ^ (h[1] & h[2]));
+        h.unshift((temp1 + temp2) | 0);
+        h.pop();
+        h[4] = (h[4] + temp1) | 0;
+      }
+      for (let i = 0; i < 8; i++) h[i] = (h[i] + oldHash[i]) | 0;
+    }
+    let hex = '';
+    for (let i = 0; i < 8; i++) {
+      for (let j = 3; j + 1; j--) {
+        const b = (h[i] >> (j * 8)) & 255;
+        hex += ((b < 16) ? '0' : '') + b.toString(16);
+      }
+    }
+    return hex;
+  }
+
+  function hashMemberPin(pin, opsId) {
+    const cleanPin = String(pin || '').trim();
+    if (!cleanPin) return '';
+    const cleanId = String(opsId || '').trim().toLowerCase();
+    return 'sha256:' + sha256Hex(`OTB_MEDAN_DC_V5:${cleanId}:${cleanPin}`);
+  }
+
+  function verifyMemberPin(inputPin, memberObj) {
+    if (!memberObj) return false;
+    const cleanPin = String(inputPin || '').trim();
+    if (!cleanPin) return false;
+    if (memberObj.pinHash && String(memberObj.pinHash).startsWith('sha256:')) {
+      return hashMemberPin(cleanPin, memberObj.id) === memberObj.pinHash;
+    }
+    if (memberObj.pin && String(memberObj.pin).trim()) {
+      const ok = cleanPin === String(memberObj.pin).trim();
+      if (ok) {
+        memberObj.pinHash = hashMemberPin(cleanPin, memberObj.id);
+        delete memberObj.pin;
+      }
+      return ok;
+    }
+    return false;
+  }
+
+  function migrateAllMemberPins(list) {
+    const arr = Array.isArray(list) ? list : (typeof members !== 'undefined' ? members : []);
+    arr.forEach(m => {
+      if (!m || typeof m !== 'object') return;
+      if (m.pin && String(m.pin).trim()) {
+        m.pinHash = hashMemberPin(m.pin, m.id);
+        if (m.pinEnabled === undefined) m.pinEnabled = true;
+      }
+      if ('pin' in m) delete m.pin;
+    });
+  }
+
   function isPinRequiredForMember(found) {
     if (!found || (found.role !== 'PIC' && found.role !== 'TEAM LEAD')) return false;
-    return !!(found.pinEnabled && found.pin && String(found.pin).trim());
+    return !!(found.pinEnabled && (found.pinHash || (found.pin && String(found.pin).trim())));
   }
   let _loginAnimating = false;
   function resetLoginAnimState() {
@@ -4376,26 +4485,65 @@
     const gate = document.getElementById('loginGate');
     const btn = document.getElementById('loginSubmitBtn');
     if (!gate) return;
-    gate.addEventListener('pointermove', e => {
+    let targetX = 0, targetY = 0, targetScale = 1;
+    let curX = 0, curY = 0, curScale = 1, rafId = null;
+
+    if (btn) {
+      btn.style.transition = 'background-color 0.18s ease, border-color 0.18s ease, box-shadow 0.22s ease';
+    }
+
+    function tickMagnetic() {
+      curX += (targetX - curX) * 0.24;
+      curY += (targetY - curY) * 0.24;
+      curScale += (targetScale - curScale) * 0.24;
+      if (btn) {
+        btn.style.transform = `translate3d(${curX.toFixed(2)}px, ${curY.toFixed(2)}px, 0) scale(${curScale.toFixed(3)})`;
+      }
+      if (Math.abs(targetX - curX) > 0.05 || Math.abs(targetY - curY) > 0.05 || Math.abs(targetScale - curScale) > 0.002) {
+        rafId = requestAnimationFrame(tickMagnetic);
+      } else {
+        curX = targetX; curY = targetY; curScale = targetScale;
+        if (btn) btn.style.transform = `translate3d(${curX.toFixed(2)}px, ${curY.toFixed(2)}px, 0) scale(${curScale.toFixed(3)})`;
+        rafId = null;
+      }
+    }
+
+    function handleMove(e) {
       const r = gate.getBoundingClientRect();
       gate.style.setProperty('--lmx', (e.clientX - r.left).toFixed(1) + 'px');
       gate.style.setProperty('--lmy', (e.clientY - r.top).toFixed(1) + 'px');
-      if (btn) {
-        const br = btn.getBoundingClientRect();
-        const dx = e.clientX - (br.left + br.width / 2);
-        const dy = e.clientY - (br.top + br.height / 2);
-        const dist = Math.hypot(dx, dy);
-        if (dist < 140) {
-          const pull = (1 - dist / 140) * 0.22;
-          btn.style.transform = `translate3d(${(dx * pull).toFixed(2)}px, ${(dy * pull).toFixed(2)}px, 0)`;
-        } else {
-          btn.style.transform = 'translate3d(0, 0, 0)';
-        }
+      if (!btn) return;
+      const br = btn.getBoundingClientRect();
+      const cx = br.left + br.width / 2;
+      const cy = br.top + br.height / 2;
+      const dx = e.clientX - cx;
+      const dy = e.clientY - cy;
+      const dist = Math.hypot(dx, dy);
+      const radius = 210;
+      if (dist < radius) {
+        const strength = 1 - dist / radius;
+        const maxShiftX = 16, maxShiftY = 10;
+        targetX = Math.max(-maxShiftX, Math.min(maxShiftX, dx * strength * 0.34));
+        targetY = Math.max(-maxShiftY, Math.min(maxShiftY, dy * strength * 0.34));
+        targetScale = 1 + strength * 0.025;
+        btn.style.boxShadow = `0 ${(8 + strength * 8).toFixed(1)}px ${(20 + strength * 12).toFixed(1)}px rgba(0, 113, 227, ${(0.2 + strength * 0.18).toFixed(2)})`;
+      } else {
+        targetX = 0; targetY = 0; targetScale = 1;
+        btn.style.boxShadow = '';
       }
-    });
-    gate.addEventListener('pointerleave', () => {
-      if (btn) btn.style.transform = 'translate3d(0, 0, 0)';
-    });
+      if (!rafId) rafId = requestAnimationFrame(tickMagnetic);
+    }
+
+    function handleLeave() {
+      targetX = 0; targetY = 0; targetScale = 1;
+      if (btn) btn.style.boxShadow = '';
+      if (!rafId) rafId = requestAnimationFrame(tickMagnetic);
+    }
+
+    gate.addEventListener('pointermove', handleMove);
+    gate.addEventListener('mousemove', handleMove);
+    gate.addEventListener('pointerleave', handleLeave);
+    gate.addEventListener('mouseleave', handleLeave);
   })();
 
   function checkLoginOpsPinVisibility() {
@@ -4428,9 +4576,8 @@
       }
     }
     if (needPin && pinEl && found) {
-      const expectedPin = String(found.pin || '').trim();
       const pinVal = String(pinEl.value || '').trim();
-      pinEl.classList.toggle('is-valid', !!pinVal && pinVal === expectedPin);
+      pinEl.classList.toggle('is-valid', /^\d{4,6}$/.test(pinVal));
     }
   }
     function getEffectiveOpPerms(opsId) {
@@ -4538,16 +4685,16 @@
     el.innerHTML = `<div class="broadcast-preview bp-${esc(adminConfig.bcType || 'info')}" style="justify-content:space-between; align-items:center;"><span>${esc(adminConfig.bcText)}</span><span class="badge b-off" style="font-size:10px; flex-shrink:0;">${lbl}</span></div>`;
   }
   function doLogin() {
+    if (_loginAnimating) return;
     const ops = (document.getElementById('loginOpsId').value || '').trim();
     const pin = (document.getElementById('loginPin').value || '').trim();
     if (!ops) { shakeLoginCard(); return showPillToast('Masukkan OPS ID terlebih dahulu', 'warn'); }
     const found = members.find(m => m.id.toLowerCase() === ops.toLowerCase());
-    if (!found) { shakeLoginCard(); return showPillToast('OPS ID "' + ops + '" tidak terdaftar', 'err'); }
+    if (!found) { shakeLoginCard(); return showPillToast('OPS ID atau PIN tidak sesuai', 'err'); }
     if (isPinRequiredForMember(found)) {
-      const expectedPin = String(found.pin || '').trim();
       const grp = document.getElementById('loginPinGroup'); if (grp) grp.style.display = 'flex';
       if (!pin) { shakeLoginCard(); setTimeout(() => { const p = document.getElementById('loginPin'); if (p) p.focus(); }, 60); return showPillToast('Akun ini mewajibkan PIN keamanan', 'warn'); }
-      if (pin !== expectedPin) { shakeLoginCard(); return showPillToast('PIN Keamanan salah', 'err'); }
+      if (!verifyMemberPin(pin, found)) { shakeLoginCard(); return showPillToast('OPS ID atau PIN tidak sesuai', 'err'); }
     }
     currentUserId = found.id;
     const now = new Date();
@@ -5796,13 +5943,24 @@
       }
     }
 
-    // 2. Hanya tambahkan rute ke gate jika belum tercakup (tidak menduplikasi rute yang sudah ada)
+    // 2. Sinkronkan rute Gate dengan Schedule Outbound terbaru (perbarui rute yang berubah & tambahkan rute baru tanpa duplikasi)
     const uniqueRoutes = [...new Set(parsedItems.map(p => p.route).filter(r => r && r !== '-'))];
     uniqueRoutes.forEach(rt => {
       const matched = findGateObjForRoute(rt);
-      if (matched && !isRouteAlreadyInGate(matched, rt)) {
-        matched.routes.push(rt);
-        addedCount++;
+      if (matched) {
+        const rtNorm = norm(rt);
+        const alreadyExact = matched.routes.some(existing => norm(existing) === rtNorm);
+        if (!alreadyExact) {
+          // Cek apakah ada rute lama di gate ini yang beririsan hub dengan rute baru -> perbarui in-place agar tidak perlu ganti script
+          const rtHubs = new Set((rt.includes('>') ? rt.split('>').slice(1).join('>') : rt).split(/\s+-\s+/).map(x => norm(x).replace(/\s+(hub|dc)$/i, '')).filter(Boolean));
+          const replaceIdx = matched.routes.findIndex(existing => {
+            const exHubs = (existing.includes('>') ? existing.split('>').slice(1).join('>') : existing).split(/\s+-\s+/).map(x => norm(x).replace(/\s+(hub|dc)$/i, '')).filter(Boolean);
+            return exHubs.some(h => rtHubs.has(h));
+          });
+          if (replaceIdx !== -1) matched.routes[replaceIdx] = rt;
+          else matched.routes.push(rt);
+          addedCount++;
+        }
       }
     });
 
@@ -5869,6 +6027,9 @@
     closePasteModal();
     renderSchedules();
     if (typeof renderMonDashboard === 'function') renderMonDashboard();
+    if (typeof renderEmailManager === 'function') renderEmailManager();
+    if (typeof saveLocalState === 'function') saveLocalState();
+    if (typeof scheduleCloudSync === 'function') scheduleCloudSync();
     showPillToast(syncedGates > 0 ? `${parsed.length} rute diterapkan & ${syncedGates} rute gate disinkronkan` : `${parsed.length} rute Schedule Outbound diterapkan`, 'ok');
   }
 
@@ -6135,23 +6296,30 @@
     const minW = opts.minWidth || 1280;
     const renderW = Math.max(el.scrollWidth || 0, minW);
     const estH = Math.max(el.scrollHeight || 0, el.offsetHeight || 0, 900);
-    const uhdScale = calcUltraHdScale(renderW, estH);
+    const rawScale = calcUltraHdScale(renderW, estH);
+    const maxSafeScale = 14000 / Math.max(renderW, estH, 1);
+    const uhdScale = Math.max(1.2, Math.min(rawScale, maxSafeScale));
     const targetId = el.id;
     return window.html2canvas(el, {
       scale: uhdScale,
       width: renderW,
+      height: estH,
       windowWidth: renderW,
+      windowHeight: estH + 120,
       scrollX: 0,
       scrollY: 0,
       useCORS: true,
       logging: false,
       backgroundColor: opts.backgroundColor || '#EEF2F8',
       onclone: clonedDoc => {
+        if (opts.forceLight) clonedDoc.documentElement.setAttribute('data-theme', 'light');
         clonedDoc.documentElement.style.width = renderW + 'px';
         clonedDoc.documentElement.style.maxWidth = 'none';
+        clonedDoc.documentElement.style.height = 'auto';
         clonedDoc.documentElement.style.overflow = 'visible';
         clonedDoc.body.style.width = renderW + 'px';
         clonedDoc.body.style.maxWidth = 'none';
+        clonedDoc.body.style.height = 'auto';
         clonedDoc.body.style.overflow = 'visible';
         const clonedEl = targetId ? clonedDoc.getElementById(targetId) : null;
         if (clonedEl) {
@@ -6159,6 +6327,8 @@
           while (p && p !== clonedDoc.body) {
             p.style.width = '100%';
             p.style.maxWidth = 'none';
+            p.style.height = 'auto';
+            p.style.maxHeight = 'none';
             p.style.overflow = 'visible';
             p = p.parentElement;
           }
@@ -6171,6 +6341,7 @@
             tw.style.overflow = 'visible';
             tw.style.maxWidth = 'none';
             tw.style.maxHeight = 'none';
+            tw.style.height = 'auto';
             tw.style.width = '100%';
           });
           if (typeof opts.onCloneExtra === 'function') opts.onCloneExtra(clonedDoc, clonedEl);
@@ -6442,14 +6613,21 @@
   
       
           
-    function getDetailString(val) {
+  function extractNumber(val) {
+    if (!val || val === '-' || val === '0' || val === '0 (-)') return 0;
+    const head = String(val).split('(')[0].trim();
+    const cleaned = head.replace(/\.(?=\d{3}(\D|$))/g, '').replace(/,/g, '');
+    const m = cleaned.match(/\d+/);
+    return m ? (parseInt(m[0], 10) || 0) : 0;
+  }
+  function getDetailString(val) {
     if (!val || val === '-' || val === '0' || val === '0 (-)') return '';
-    const match = String(val).trim().match(/\(([^)]+)\)/);
+    const match = String(val).trim().match(/\((.+)\)\s*$/);
     return (match && match[1] && match[1] !== '-') ? match[1].trim() : '';
   }
   function parseTypes(rawVal, mapObj) {
     if (!rawVal || String(rawVal) === '-' || String(rawVal) === '0' || String(rawVal) === '0 (-)') return;
-    const m = String(rawVal).trim().match(/\(([^)]+)\)/);
+    const m = String(rawVal).trim().match(/\((.+)\)\s*$/);
     if (!m || !m[1]) return;
     m[1].split(',').forEach(part => {
       const sub = part.trim().match(/^(\d+)\s+(.+)$/);
@@ -6792,6 +6970,8 @@
     selEl.className = 'action-select ' + actionClassFor(val);
     selEl.closest('tr').setAttribute('data-action', val.toLowerCase());
     monFilterTable();
+    if (typeof saveLocalState === 'function') saveLocalState();
+    if (typeof scheduleCloudSync === 'function') scheduleCloudSync();
     showPillToast(`Action Plan "${val}" disimpan (${monActionStore.shiftKey})`, 'ok');
   }
 
@@ -6891,6 +7071,170 @@
     setTimeout(() => ta.focus(), 40);
   }
 
+  function sumSpxParenItems(parenStr) {
+    const inner = String(parenStr || '').replace(/^\(|\)$/g, '').trim();
+    if (!inner || inner === '-') return 0;
+    let total = 0;
+    inner.split(',').forEach(part => {
+      const m = part.trim().match(/^(\d+)\s+/);
+      if (m) total += parseInt(m[1], 10) || 0;
+    });
+    return total;
+  }
+
+  function splitSpxOrdersAndTo(lineStr) {
+    const s = String(lineStr || '').trim();
+    const m = s.match(/^([\d.,]+)\s*(\(.+\))$/);
+    if (!m) return { orders: extractNumber(s), toCount: 0, paren: '(-)', toText: '-' };
+    const numRaw = m[1];
+    const paren = m[2];
+    if (paren === '(-)') {
+      if (numRaw === '00' || numRaw === '0') return { orders: 0, toCount: 0, paren: '(-)', toText: '0 (-)' };
+      const ordClean = numRaw.replace(/0+$/, '');
+      return { orders: extractNumber(ordClean || '0'), toCount: 0, paren: '(-)', toText: '0 (-)' };
+    }
+    const toSum = sumSpxParenItems(paren);
+    const sumStr = String(toSum);
+    let ordersStr = numRaw;
+    if (toSum > 0 && numRaw.endsWith(sumStr) && numRaw.length > sumStr.length) {
+      ordersStr = numRaw.slice(0, numRaw.length - sumStr.length);
+    }
+    const ordersNum = extractNumber(ordersStr);
+    return { orders: ordersNum, toCount: toSum, paren, toText: `${ordersNum} ${paren}` };
+  }
+
+  function parseSpxWebPendingLhToMatrix(rawText) {
+    const lines = String(rawText || '').split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+    const idxCluster = lines.findIndex(l => /Subsequent\s+Station\s+Cluster/i.test(l));
+    if (idxCluster === -1) return null;
+    if (lines.slice(idxCluster, idxCluster + 5).some(l => l.includes('\t') && l.split('\t').length >= 6)) {
+      return null;
+    }
+
+    const isHeaderNoise = l => /^(Subsequent\s+Station|Loading\s+Trips|Upcoming\s+Trips|SOC\s+Staging|SOC\s+Packed|In\s+Facility|Action|Select|-)$/i.test(l)
+      || (/Loading\s+Trips/i.test(l) && /Upcoming\s+Trips/i.test(l))
+      || (/Loading\s+Trips/i.test(l) && /SOC\s+Staging/i.test(l))
+      || (/SOC\s+Staging\s+TO/i.test(l) && /SOC\s+Packed/i.test(l));
+    const isFooterNoise = l => /^-\s*Total:/i.test(l) || /^100\s*\/\s*Page/i.test(l) || /^Go to page/i.test(l);
+    const isParenDataLine = l => /^[\d.,]+(?:\s+[\d.,]+)*\s*\(.+\)$/.test(l);
+
+    const out = [[
+      'Subsequent Station Cluster', 'Loading Trips', 'Upcoming Trips',
+      'SOC Staging Orders', 'SOC Staging TO', 'SOC Packed Orders', 'SOC To Pack', 'In Facility Orders'
+    ]];
+
+    let i = idxCluster + 1;
+    while (i < lines.length && isHeaderNoise(lines[i])) i++;
+
+    let curHub = '';
+    while (i < lines.length) {
+      if (isFooterNoise(lines[i])) break;
+
+      // 1. Pastikan kita punya nama Hub terlebih dahulu
+      if (!curHub) {
+        const cand = lines[i++];
+        if (!cand || isHeaderNoise(cand) || isFooterNoise(cand) || /^\d+$/.test(cand) || isParenDataLine(cand)) {
+          if (isFooterNoise(cand)) break;
+          continue;
+        }
+        curHub = cand;
+        continue;
+      }
+
+      // 2. Cari baris Trips (bisa 1 baris gabungan seperti "1000 (-)" atau terpisah per sel: "1", "0", "0", "0 (-)")
+      let lineTrips = '';
+      let explicitLoadingTrips = null;
+      let explicitStgOrders = null;
+      const numLeadLines = [];
+      while (i < lines.length && /^[\d.,]+(?:\s+[\d.,]+)*$/.test(lines[i])) {
+        lines[i++].split(/\s+/).forEach(tok => { if (tok) numLeadLines.push(tok); });
+      }
+      if (i >= lines.length || isFooterNoise(lines[i])) break;
+      lineTrips = lines[i++] || '';
+      if (isFooterNoise(lineTrips)) break;
+      if (!isParenDataLine(lineTrips)) {
+        if (/^[A-Za-z]/.test(lineTrips) && !isHeaderNoise(lineTrips)) curHub = lineTrips;
+        continue;
+      }
+      if (numLeadLines.length >= 3) {
+        explicitLoadingTrips = String(extractNumber(numLeadLines[0]));
+        explicitStgOrders = extractNumber(numLeadLines[2]);
+      } else if (numLeadLines.length === 1 || numLeadLines.length === 2) {
+        explicitLoadingTrips = String(extractNumber(numLeadLines[0]));
+      }
+
+      if (i >= lines.length || isFooterNoise(lines[i])) break;
+
+      let packedParsed;
+      if (/^[\d.,]+$/.test(lines[i]) && (i + 1) < lines.length && isParenDataLine(lines[i + 1])) {
+        // Format Chrome SPX langsung: SOC Packed Orders di baris sendiri, SOC Packed TO (...) di baris berikutnya
+        const ordNum = extractNumber(lines[i]);
+        const toLine = lines[i + 1];
+        const pm = toLine.match(/^([\d.,]+)\s*(\(.+\))$/);
+        const paren = pm ? pm[2] : '(-)';
+        const toCnt = paren === '(-)' ? 0 : (sumSpxParenItems(paren) || extractNumber(pm ? pm[1] : '0'));
+        packedParsed = {
+          orders: ordNum,
+          toCount: toCnt,
+          paren,
+          toText: paren === '(-)' && ordNum === 0 ? '0 (-)' : `${ordNum} ${paren}`
+        };
+        i += 2;
+      } else {
+        const linePacked = lines[i++] || '';
+        if (isFooterNoise(linePacked)) break;
+        packedParsed = splitSpxOrdersAndTo(linePacked);
+      }
+
+      const lineInFac = (i < lines.length && !isFooterNoise(lines[i])) ? lines[i++] : '0';
+
+      let loadingTrips = explicitLoadingTrips !== null ? explicitLoadingTrips : '0';
+      if (explicitLoadingTrips === null) {
+        const tm = lineTrips.match(/^(\d+)/);
+        if (tm) {
+          const d = tm[1];
+          if (d.length >= 4 && d.endsWith('000')) loadingTrips = d.slice(0, d.length - 3);
+          else if (d.length >= 4) loadingTrips = d[0];
+          else loadingTrips = d;
+        }
+      }
+
+      const stgParsed = splitSpxOrdersAndTo(lineTrips);
+      if (explicitStgOrders !== null) stgParsed.orders = explicitStgOrders;
+
+      let inFacVal = '0';
+      let nextHub = '';
+      const mNext = lineInFac.match(/^([\d.,]+)\s*(.*)$/);
+      if (mNext) {
+        inFacVal = String(extractNumber(mNext[1]));
+        nextHub = (mNext[2] || '').trim();
+      } else {
+        // Jika lineInFac ternyata langsung nama hub berikutnya (tidak ada angka)
+        nextHub = lineInFac.trim();
+      }
+
+      const totalToPackRow = (packedParsed.toCount || 0) + (stgParsed.toCount || 0);
+      const toPackCell = totalToPackRow > 0
+        ? `${totalToPackRow} ${packedParsed.toCount > 0 ? packedParsed.paren : stgParsed.paren}`
+        : (stgParsed.orders > 0 ? stgParsed.toText : '-');
+
+      out.push([
+        curHub,
+        loadingTrips,
+        '0',
+        String(stgParsed.orders || 0),
+        stgParsed.toText,
+        packedParsed.toText,
+        toPackCell,
+        inFacVal
+      ]);
+
+      if (nextHub && isFooterNoise(nextHub)) break;
+      curHub = (nextHub && !isHeaderNoise(nextHub)) ? nextHub : '';
+    }
+    return out.length > 1 ? out : null;
+  }
+
   function monApplyRawPaste(val) {
     const clean = String(val || '').replace(/^[\r\n]+|[\r\n]+$/g, '');
     if (!clean.trim()) return;
@@ -6898,8 +7242,12 @@
     document.getElementById('monRawDataInput').value = '';
     document.getElementById('monPasteDropzone').style.display = 'none';
     document.getElementById('monPasteReadyBar').style.display = 'flex';
-    monParsedRawArray = parseTsvMatrix(monRawPasteBuffer);
+    const spxWebMatrix = parseSpxWebPendingLhToMatrix(monRawPasteBuffer);
+    monParsedRawArray = spxWebMatrix || parseTsvMatrix(monRawPasteBuffer);
     monRenderRawPreview();
+    if (spxWebMatrix && typeof showPillToast === 'function') {
+      showPillToast(`Format Web SPX terdeteksi (${spxWebMatrix.length - 1} Hub siap diproses)!`, 'ok');
+    }
   }
 
   function monHandlePasteInput() {
@@ -7047,9 +7395,21 @@
       }));
     }
 
+    monActionStore.shiftKey = getShiftKey();
+    (monState.aggregatedData || []).forEach(r => {
+      const rKey = (r.route || '').trim();
+      if (!rKey) return;
+      monActionStore.map[rKey] = r.autoPreload ? 'preload' : 'waiting truck';
+    });
+    try { localStorage.setItem('otb_preview_mon_actions_v1', JSON.stringify(monActionStore)); } catch (e) {}
+
     closeModal('monRawDataModal');
     renderMonDashboard();
-    showPillToast(`Raw data diproses (${hubBreakdown.length} hub)`, 'ok');
+    if (typeof saveLocalState === 'function') saveLocalState();
+    if (typeof scheduleCloudSync === 'function') scheduleCloudSync();
+    const _preCnt = (monState.aggregatedData || []).filter(r => r.autoPreload).length;
+    const _waitCnt = (monState.aggregatedData || []).length - _preCnt;
+    showPillToast(`Raw data diproses (${hubBreakdown.length} hub • ${_preCnt} Preload, ${_waitCnt} Waiting Truck)`, 'ok');
   }
 
   /* ===== UNDUH HD & PDF A4 LANDSCAPE ===== */
@@ -7080,41 +7440,37 @@
       return window.print();
     }
     setBtnDownloading(btn, true, 'Menyiapkan PDF...');
-    showPillToast('Menyiapkan PDF A4 Landscape...', 'loading');
-    const renderWidthPx = 1320;
-    window.html2canvas(target, {
-      scale: 1.8, useCORS: true, logging: false, width: renderWidthPx, windowWidth: renderWidthPx, backgroundColor: '#FFFFFF',
-      onclone: clonedDoc => {
-        clonedDoc.documentElement.setAttribute('data-theme', 'light');
-        const card = clonedDoc.getElementById('monTableCard');
-        if (!card) return;
-        card.style.width = renderWidthPx + 'px';
+    showPillToast('Menyiapkan PDF 1 Halaman Utuh...', 'loading');
+    captureFullElementUHD(target, {
+      minWidth: 1320,
+      backgroundColor: '#FFFFFF',
+      forceLight: true,
+      onCloneExtra: (clonedDoc, card) => {
         card.style.background = '#FFFFFF';
         card.style.boxShadow = 'none';
         card.style.border = '1px solid #D5DCE6';
-        const tw = card.querySelector('.table-wrap');
-        if (tw) tw.style.overflow = 'visible';
       }
     }).then(canvas => {
       const { jsPDF } = window.jspdf;
-      const pdf = new jsPDF({ orientation: 'landscape', unit: 'mm', format: 'a4' });
-      const pageW = pdf.internal.pageSize.getWidth(), pageH = pdf.internal.pageSize.getHeight(), margin = 7;
+      const pageW = 297, margin = 7, availW = pageW - margin * 2;
+      const imgW = availW;
+      const imgH = (canvas.height * imgW) / canvas.width;
+      const pageH = Math.max(210, Math.ceil(imgH + 22));
+      const orient = pageH > pageW ? 'portrait' : 'landscape';
+      const pdf = new jsPDF({ orientation: orient, unit: 'mm', format: [pageW, pageH] });
+
       pdf.setFontSize(11.5); pdf.setTextColor(20);
       pdf.text('Pending Line Haul — Medan DC — Dasboard OB', margin, 9.5);
       pdf.setFontSize(8); pdf.setTextColor(110);
       pdf.text(`Dicetak: ${new Date().toLocaleString('id-ID')}`, pageW - margin, 9.5, { align: 'right' });
 
-      const availW = pageW - margin * 2, availH = pageH - 18;
-      let imgW = availW, imgH = (canvas.height * imgW) / canvas.width;
-      if (imgH > availH) { imgH = availH; imgW = (canvas.width * imgH) / canvas.height; }
-      const xPos = margin + (availW - imgW) / 2;
-      pdf.addImage(canvas.toDataURL('image/jpeg', 0.95), 'JPEG', xPos, 12.5, imgW, imgH, undefined, 'FAST');
+      pdf.addImage(canvas.toDataURL('image/jpeg', 0.95), 'JPEG', margin, 12.5, imgW, imgH, undefined, 'FAST');
       pdf.setFontSize(7.5); pdf.setTextColor(120);
       pdf.text(getAppFooterText(false), pageW - margin, pageH - 3.5, { align: 'right' });
 
       const outName = `Pending_Line_Haul_A4_Landscape_${todayIsoStr()}.pdf`;
       pdf.save(outName);
-      showPillToast(`PDF A4 Landscape (${outName}) berhasil diunduh`, 'download');
+      showPillToast(`PDF (${outName}) berhasil diunduh (1 halaman utuh)`, 'download');
     }).catch(() => window.print())
       .finally(() => setBtnDownloading(btn, false));
   }
@@ -7202,24 +7558,168 @@
     }
   }
 
-  // ===== DAFTAR EMAIL TUJUAN & CC =====
+  // ===== DAFTAR EMAIL TUJUAN & CC (TERURUT BERDASARKAN RUTE GATE + CARI & EDIT) =====
+  function getAllScheduleAndGateHubs() {
+    const hubSet = new Set();
+    const schList = (typeof schMasterData !== 'undefined' && Array.isArray(schMasterData)) ? schMasterData : [];
+    schList.forEach(s => {
+      const rt = String(s.route || '').trim();
+      if (!rt || rt === '-') return;
+      const destPart = rt.includes('>') ? rt.split('>').slice(1).join('>') : rt;
+      destPart.split(/\s+-\s+/).map(x => x.trim()).filter(Boolean).forEach(h => hubSet.add(h));
+    });
+    const gateList = (typeof gates !== 'undefined' && Array.isArray(gates) && gates.length)
+      ? gates
+      : (typeof DEFAULT_GATES !== 'undefined' ? DEFAULT_GATES : []);
+    gateList.forEach(g => {
+      (g.routes || []).forEach(rt => {
+        const destPart = rt.includes('>') ? rt.split('>').slice(1).join('>') : rt;
+        destPart.split(/\s+-\s+/).map(x => x.trim()).filter(Boolean).forEach(h => hubSet.add(h));
+      });
+    });
+    return Array.from(hubSet);
+  }
+
+  function findRouteGateMetaForHub(hubName) {
+    const hNorm = norm(hubName).replace(/\s+(hub|dc)$/i, '');
+    if (!hNorm) return { gateNum: 999, gateLabel: 'Rute Lainnya / Non-Gate', routeText: '' };
+    const gateList = (typeof gates !== 'undefined' && Array.isArray(gates) && gates.length)
+      ? gates
+      : (typeof DEFAULT_GATES !== 'undefined' ? DEFAULT_GATES : []);
+    for (const g of gateList) {
+      const rList = Array.isArray(g.routes) ? g.routes : [];
+      for (const rt of rList) {
+        const destPart = rt.includes('>') ? rt.split('>').slice(1).join('>') : rt;
+        const hubs = destPart.split(/\s+-\s+/).map(x => norm(x).replace(/\s+(hub|dc)$/i, ''));
+        if (hubs.some(x => x === hNorm || (hNorm.length >= 4 && x.includes(hNorm)) || (x.length >= 4 && hNorm.includes(x)))) {
+          const gNum = parseInt(String(g.gate || g.id || '').replace(/\D+/g, ''), 10) || 999;
+          return {
+            gateNum: gNum,
+            gateLabel: `Gate ${gNum} — ${rList.join(' | ')}`,
+            routeText: rList.join(' ')
+          };
+        }
+      }
+    }
+    const schList = (typeof schMasterData !== 'undefined' && Array.isArray(schMasterData)) ? schMasterData : [];
+    for (const s of schList) {
+      const rt = String(s.route || '').trim();
+      if (!rt || rt === '-') continue;
+      const destPart = rt.includes('>') ? rt.split('>').slice(1).join('>') : rt;
+      const hubs = destPart.split(/\s+-\s+/).map(x => norm(x).replace(/\s+(hub|dc)$/i, ''));
+      if (hubs.some(x => x === hNorm || (hNorm.length >= 4 && x.includes(hNorm)) || (x.length >= 4 && hNorm.includes(x)))) {
+        const gNum = parseInt(String(s.gate || '').replace(/\D+/g, ''), 10) || 900;
+        return {
+          gateNum: gNum,
+          gateLabel: (s.gate && s.gate !== '-' ? `Gate ${String(s.gate).replace(/gate/i, '').trim()} — ` : 'Rute Schedule — ') + rt,
+          routeText: rt
+        };
+      }
+    }
+    return { gateNum: 999, gateLabel: 'Rute Lainnya / Non-Gate', routeText: '' };
+  }
+
+  function quickPickDestHub(hubName) {
+    const inp = document.getElementById('inDestHub');
+    if (inp) {
+      inp.value = hubName;
+      inp.focus();
+    }
+    const nameInp = document.getElementById('inDestName');
+    if (nameInp && !nameInp.value) nameInp.focus();
+  }
+
+  function editDestEmail(i) {
+    const item = destEmailList[i];
+    if (!item) return;
+    document.getElementById('inDestHub').value = item.hub || '';
+    document.getElementById('inDestName').value = item.nama === '-' ? '' : (item.nama || '');
+    document.getElementById('inDestEmail').value = item.email || '';
+    destEmailList.splice(i, 1);
+    renderEmailManager();
+    const hubInp = document.getElementById('inDestHub');
+    if (hubInp) { hubInp.focus(); hubInp.scrollIntoView({ behavior: 'smooth', block: 'center' }); }
+    toast('info', `Data ${item.hub} dimuat ke form untuk diedit, lalu klik + Tambah Email Tujuan.`);
+  }
+
+  function editCcEmail(i) {
+    const item = ccEmailList[i];
+    if (!item) return;
+    document.getElementById('inCcName').value = item.nama === '-' ? '' : (item.nama || '');
+    document.getElementById('inCcEmail').value = item.email || '';
+    ccEmailList.splice(i, 1);
+    renderEmailManager();
+    const nmInp = document.getElementById('inCcName');
+    if (nmInp) { nmInp.focus(); nmInp.scrollIntoView({ behavior: 'smooth', block: 'center' }); }
+    toast('info', `Data CC ${item.email} dimuat ke form untuk diedit.`);
+  }
+
   function renderEmailManager() {
+    const allHubs = getAllScheduleAndGateHubs();
+    const dl = document.getElementById('destHubDatalist');
+    if (dl) {
+      dl.innerHTML = allHubs.map(h => `<option value="${esc(h)}">`).join('');
+    }
+    const missingBar = document.getElementById('destMissingHubsBar');
+    if (missingBar) {
+      const covered = new Set(destEmailList.map(d => norm(d.hub)));
+      const missing = allHubs.filter(h => !covered.has(norm(h)));
+      if (missing.length) {
+        missingBar.style.display = 'flex';
+        missingBar.innerHTML = `<span style="font-size:11px; font-weight:700; color:var(--accent);">Hub Schedule belum punya email (${missing.length}):</span>` +
+          missing.slice(0, 12).map(h => `<button type="button" class="btn btn-ghost btn-sm" style="padding:3px 9px; font-size:11px;" onclick="quickPickDestHub('${esc(h).replace(/'/g, "\\'")}')">+ ${esc(h)}</button>`).join('') +
+          (missing.length > 12 ? `<span style="font-size:11px; color:var(--ink-muted);">+${missing.length - 12} lainnya (ketik di kolom Hub)</span>` : '');
+      } else {
+        missingBar.style.display = 'none';
+      }
+    }
     const dt = document.getElementById('destEmailTbody');
-    dt.innerHTML = destEmailList.length ? destEmailList.map((d, i) => `
-      <tr>
-        <td><b>${esc(d.hub)}</b></td>
-        <td>${esc(d.nama || '-')}</td>
-        <td class="mono">${esc(d.email)}</td>
-        <td style="text-align:right;"><button type="button" class="btn btn-danger" style="padding:4px 8px; font-size:11px;" onclick="removeDestEmail(${i})">Hapus</button></td>
-      </tr>`).join('') : '<tr><td colspan="4" style="text-align:center; color:var(--muted);">Belum ada data email tujuan.</td></tr>';
+    const qDest = norm(document.getElementById('destEmailSearch')?.value || '');
+    const enrichedDest = destEmailList.map((d, idx) => ({
+      d, idx, meta: findRouteGateMetaForHub(d.hub)
+    })).filter(({ d, meta }) => {
+      if (!qDest) return true;
+      return norm(d.hub).includes(qDest) || norm(d.nama).includes(qDest) || norm(d.email).includes(qDest) || norm(meta.gateLabel).includes(qDest);
+    }).sort((a, b) => (a.meta.gateNum - b.meta.gateNum) || a.d.hub.localeCompare(b.d.hub));
+
+    if (!enrichedDest.length) {
+      dt.innerHTML = `<tr><td colspan="4" style="text-align:center; color:var(--muted);">${qDest ? 'Tidak ada email tujuan yang cocok dengan pencarian.' : 'Belum ada data email tujuan.'}</td></tr>`;
+    } else {
+      let lastGroup = '', rowsHtml = '';
+      enrichedDest.forEach(({ d, idx, meta }) => {
+        if (meta.gateLabel !== lastGroup) {
+          lastGroup = meta.gateLabel;
+          rowsHtml += `<tr style="background:var(--surface-2, rgba(0,113,227,0.06));"><td colspan="4" style="font-size:11px; font-weight:700; color:var(--accent); padding:7px 10px;">${esc(lastGroup)}</td></tr>`;
+        }
+        rowsHtml += `
+          <tr>
+            <td><b>${esc(d.hub)}</b></td>
+            <td>${esc(d.nama || '-')}</td>
+            <td class="mono">${esc(d.email)}</td>
+            <td style="text-align:right; white-space:nowrap;">
+              <button type="button" class="btn btn-ghost" style="padding:4px 8px; font-size:11px;" onclick="editDestEmail(${idx})">Edit</button>
+              <button type="button" class="btn btn-danger" style="padding:4px 8px; font-size:11px;" onclick="removeDestEmail(${idx})">Hapus</button>
+            </td>
+          </tr>`;
+      });
+      dt.innerHTML = rowsHtml;
+    }
 
     const ct = document.getElementById('ccEmailTbody');
-    ct.innerHTML = ccEmailList.length ? ccEmailList.map((c, i) => `
+    const qCc = norm(document.getElementById('ccEmailSearch')?.value || '');
+    const filteredCc = ccEmailList.map((c, idx) => ({ c, idx })).filter(({ c }) => {
+      if (!qCc) return true;
+      return norm(c.nama).includes(qCc) || norm(c.email).includes(qCc);
+    });
+    ct.innerHTML = filteredCc.length ? filteredCc.map(({ c, idx }) => `
       <tr>
         <td><b>${esc(c.nama || '-')}</b></td>
         <td class="mono">${esc(c.email)}</td>
-        <td style="text-align:right;"><button type="button" class="btn btn-danger" style="padding:4px 8px; font-size:11px;" onclick="removeCcEmail(${i})">Hapus</button></td>
-      </tr>`).join('') : '<tr><td colspan="3" style="text-align:center; color:var(--muted);">Belum ada data CC email.</td></tr>';
+        <td style="text-align:right; white-space:nowrap;">
+          <button type="button" class="btn btn-ghost" style="padding:4px 8px; font-size:11px;" onclick="editCcEmail(${idx})">Edit</button>
+          <button type="button" class="btn btn-danger" style="padding:4px 8px; font-size:11px;" onclick="removeCcEmail(${idx})">Hapus</button>
+        </td>
+      </tr>`).join('') : `<tr><td colspan="3" style="text-align:center; color:var(--muted);">${qCc ? 'Tidak ada CC email yang cocok.' : 'Belum ada data CC email.'}</td></tr>`;
   }
 
   function addDestEmail() {
@@ -7702,20 +8202,182 @@
     if (typeof showPillToast === 'function') showPillToast('Format Report disalin ke clipboard!', 'ok');
   }
 
-  async function previewDraftEmail() {
+  function buildReportEmailHtml(r, slotVal, sealVal) {
+    const cleanDep = String(r.departed || '-').replace(/^Departed:\s*/i, '').trim() || '-';
+    const toList = r.toDetails || [];
+    const toRows = toList.map((t, idx) => `
+      <tr>
+        <td style="padding:7px 10px; border-bottom:1px solid #ececef; font-family:'SF Mono',ui-monospace,Consolas,monospace; font-size:11.5px; color:#1d1d1f;">${esc(t.toNumber)}</td>
+        <td style="padding:7px 10px; border-bottom:1px solid #ececef; text-align:right; font-weight:600; font-size:11.5px; color:#1d1d1f;">${esc(t.qty)}</td>
+      </tr>`).join('');
+    return `
+      <div style="margin:0; padding:20px 14px; background:#F5F5F7; font-family:-apple-system,BlinkMacSystemFont,'SF Pro Text','Segoe UI',Roboto,sans-serif; color:#1D1D1F; font-size:13px; line-height:1.45;">
+        <div style="max-width:640px; margin:0 auto;">
+          <!-- Header Toolbar Card -->
+          <div style="background:#FFFFFF; border:1px solid rgba(60,60,67,0.12); border-radius:14px; padding:12px 18px; margin-bottom:14px;">
+            <table style="width:100%; border-collapse:collapse;">
+              <tr>
+                <td style="vertical-align:middle;">
+                  <span style="display:inline-block; width:10px; height:10px; border-radius:50%; background:#FF5F56; margin-right:5px;"></span>
+                  <span style="display:inline-block; width:10px; height:10px; border-radius:50%; background:#FFBD2E; margin-right:5px;"></span>
+                  <span style="display:inline-block; width:10px; height:10px; border-radius:50%; background:#27C93F; margin-right:10px;"></span>
+                  <span style="font-size:15px; font-weight:600; color:#1D1D1F; letter-spacing:-0.015em; vertical-align:middle;">Report Outbound</span>
+                  <span style="display:inline-block; margin-left:8px; font-size:11px; font-weight:600; padding:2px 9px; border-radius:999px; background:rgba(0,122,255,0.12); color:#007AFF; vertical-align:middle;">Medan DC</span>
+                </td>
+                <td style="text-align:right; vertical-align:middle;">
+                  <span style="display:inline-block; font-size:11px; font-weight:500; color:#6E6E73; padding:4px 10px; border-radius:999px; background:rgba(118,118,128,0.10);">Pre Alert Line Haul</span>
+                </td>
+              </tr>
+            </table>
+          </div>
+
+          <!-- Trip Inspector Card -->
+          <div style="background:#FFFFFF; border:1px solid rgba(60,60,67,0.12); border-radius:14px; padding:14px 18px; margin-bottom:14px;">
+            <table style="width:100%; border-collapse:collapse;">
+              <tr>
+                <td style="padding:4px 8px 8px 0; vertical-align:top; width:34%;">
+                  <div style="font-size:10.5px; font-weight:600; color:#6E6E73; text-transform:uppercase; letter-spacing:0.03em;">LH Trip Number</div>
+                  <div style="font-size:13px; font-weight:600; font-family:'SF Mono',ui-monospace,Menlo,Consolas,monospace; color:#007AFF; margin-top:2px;">${esc(r.ltNumber)}</div>
+                </td>
+                <td style="padding:4px 8px 8px 0; vertical-align:top; width:33%;">
+                  <div style="font-size:10.5px; font-weight:600; color:#6E6E73; text-transform:uppercase; letter-spacing:0.03em;">Waktu Berangkat</div>
+                  <div style="font-size:13px; font-weight:600; color:#1D1D1F; margin-top:2px;">${esc(r.date)} &middot; ${esc(cleanDep)}</div>
+                </td>
+                <td style="padding:4px 0 8px 0; vertical-align:top; width:33%;">
+                  <div style="font-size:10.5px; font-weight:600; color:#6E6E73; text-transform:uppercase; letter-spacing:0.03em;">Armada &amp; Driver</div>
+                  <div style="font-size:13px; font-weight:600; color:#1D1D1F; margin-top:2px;">${esc(r.vehiclePlate)} &middot; ${esc(r.driver)}</div>
+                </td>
+              </tr>
+              <tr>
+                <td style="padding:6px 8px 2px 0; vertical-align:top;">
+                  <div style="font-size:10.5px; font-weight:600; color:#6E6E73; text-transform:uppercase; letter-spacing:0.03em;">Slot</div>
+                  <div style="font-size:12.5px; font-weight:600; color:#1D1D1F; background:rgba(118,118,128,0.10); border-radius:8px; padding:5px 9px; margin-top:3px; display:inline-block;">${esc(slotVal || '-')}</div>
+                </td>
+                <td style="padding:6px 8px 2px 0; vertical-align:top;">
+                  <div style="font-size:10.5px; font-weight:600; color:#6E6E73; text-transform:uppercase; letter-spacing:0.03em;">Seal</div>
+                  <div style="font-size:12.5px; font-weight:600; color:#1D1D1F; background:rgba(118,118,128,0.10); border-radius:8px; padding:5px 9px; margin-top:3px; display:inline-block;">${esc(sealVal || '-')}</div>
+                </td>
+                <td style="padding:6px 0 2px 0; vertical-align:top;">
+                  <div style="font-size:10.5px; font-weight:600; color:#6E6E73; text-transform:uppercase; letter-spacing:0.03em;">Total Muatan</div>
+                  <div style="margin-top:4px;">
+                    <span style="display:inline-block; padding:4px 9px; border-radius:8px; background:rgba(118,118,128,0.10); font-size:12px; font-weight:600; color:#1D1D1F; margin-right:4px;">${Number(r.qtyTo) || 0} TO</span>
+                    <span style="display:inline-block; padding:4px 9px; border-radius:8px; background:rgba(118,118,128,0.10); font-size:12px; font-weight:600; color:#1D1D1F;">${Number(r.qtyParcel) || 0} Parcel</span>
+                  </div>
+                </td>
+              </tr>
+            </table>
+          </div>
+
+          <!-- Hub Card -->
+          <div style="background:#FFFFFF; border:1px solid rgba(60,60,67,0.12); border-radius:16px; padding:16px 18px;">
+            <table style="width:100%; border-collapse:collapse; margin-bottom:12px;">
+              <tr>
+                <td style="font-size:15px; font-weight:600; letter-spacing:-0.01em; color:#1D1D1F;">${esc(r.hubName)}</td>
+                <td style="text-align:right;"><span style="display:inline-block; font-size:11px; font-weight:600; color:#6E6E73; background:rgba(118,118,128,0.10); padding:2px 9px; border-radius:999px;">1</span></td>
+              </tr>
+            </table>
+
+            <!-- KPI Grid -->
+            <table style="width:100%; border-collapse:collapse; margin-bottom:12px;">
+              <tr>
+                <td style="width:49%; background:rgba(118,118,128,0.10); border-radius:11px; padding:10px; text-align:center;">
+                  <div style="font-size:11px; color:#6E6E73; font-weight:500;">Qty TO</div>
+                  <div style="font-size:18px; font-weight:700; color:#1D1D1F; margin-top:2px;">${Number(r.qtyTo) || 0}</div>
+                </td>
+                <td style="width:2%;"></td>
+                <td style="width:49%; background:rgba(118,118,128,0.10); border-radius:11px; padding:10px; text-align:center;">
+                  <div style="font-size:11px; color:#6E6E73; font-weight:500;">Qty Parcel</div>
+                  <div style="font-size:18px; font-weight:700; color:#1D1D1F; margin-top:2px;">${Number(r.qtyParcel) || 0}</div>
+                </td>
+              </tr>
+            </table>
+
+            <!-- Detail TO Number -->
+            <div style="background:rgba(118,118,128,0.10); border-radius:10px; padding:8px 11px; font-size:12px; font-weight:600; color:#1D1D1F; margin-bottom:8px;">
+              Detail TO Number (${toList.length})
+            </div>
+            <div style="border:1px solid rgba(60,60,67,0.12); border-radius:10px; overflow:hidden;">
+              <table style="width:100%; border-collapse:collapse; font-size:11.5px;">
+                <thead>
+                  <tr style="background:#FAFAFC;">
+                    <th style="padding:7px 10px; text-align:left; color:#6E6E73; font-weight:600; border-bottom:1px solid rgba(60,60,67,0.12);">TO Number</th>
+                    <th style="padding:7px 10px; text-align:right; color:#6E6E73; font-weight:600; border-bottom:1px solid rgba(60,60,67,0.12);">Qty</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  ${toRows || '<tr><td colspan="2" style="padding:10px; text-align:center; color:#6E6E73;">Tidak ada detail TO</td></tr>'}
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          <!-- Catatan SLA & Signature Card -->
+          <div style="background:#FFFFFF; border:1px solid rgba(60,60,67,0.12); border-radius:16px; padding:16px 18px; margin-top:14px;">
+            <div style="background:#FEF2F2; border-left:3px solid #EF4444; border-radius:6px; padding:12px 14px; font-size:12.5px; line-height:1.5; color:#7F1D1D;">
+              <strong>Catatan SLA:</strong> Jika dalam waktu <strong>3 jam</strong> sejak barang tiba tidak terdapat konfirmasi, maka tanggung jawab atas paket sepenuhnya beralih ke pihak <strong>${esc(r.hubName || 'Hub Tujuan')}</strong>.
+            </div>
+            <div style="margin-top:16px; padding-top:14px; border-top:1px solid #ECECEF;">
+              <div style="font-size:12.5px; color:#6E6E73; margin-bottom:8px;">Best regards,</div>
+              <div style="font-size:14.5px; font-weight:700; color:#1D1D1F; letter-spacing:-0.01em;">Muhammad Imam Mustaqim</div>
+              <div style="font-size:12.5px; color:#6E6E73; margin-top:2px; margin-bottom:10px;">SOC Team Lead | Medan DC</div>
+              <table style="width:100%; border-collapse:collapse; font-size:12px; line-height:1.45;">
+                <tr>
+                  <td style="padding:2px 10px 2px 0; color:#6E6E73; width:58px; vertical-align:top;">Seatalk</td>
+                  <td style="padding:2px 0; vertical-align:top;"><a href="mailto:imam.mustaqim@spxexpress.com" style="color:#007AFF; text-decoration:none;">imam.mustaqim@spxexpress.com</a></td>
+                </tr>
+                <tr>
+                  <td style="padding:2px 10px 2px 0; color:#6E6E73; width:58px; vertical-align:top;">Address</td>
+                  <td style="padding:2px 0; color:#007AFF; vertical-align:top;">Jl. Medan - Tanjung Morawa KM 13,5. Desa Bangun Sari, Kec. Tanjung Morawa, Kab. Deli Serdang, Sumatera Utara.</td>
+                </tr>
+              </table>
+            </div>
+          </div>
+
+          <div style="text-align:center; padding-top:16px; font-size:11.5px; color:#6E6E73;">
+            &copy; 2026 Outbound Team B. All rights reserved.
+          </div>
+        </div>
+      </div>`;
+  }
+
+  let _pendingEmailDraftJobs = [];
+
+  function closeEmailDraftPreviewModal() {
+    document.getElementById('emailDraftPreviewModal')?.classList.remove('open');
+  }
+
+  async function confirmSendQueuedEmailDrafts() {
+    if (!_pendingEmailDraftJobs.length) return;
+    const btn = document.getElementById('btnConfirmQueueDrafts');
+    if (btn) { btn.disabled = true; btn.textContent = 'Mengirim ke Antrean...'; }
+    let okCount = 0;
+    for (const job of _pendingEmailDraftJobs) {
+      try {
+        await queueCompanyEmailDraft(job);
+        okCount++;
+      } catch (err) {
+        if (btn) { btn.disabled = false; btn.textContent = 'Kirim ke Antrean Draft Gmail'; }
+        toast('error', err.message || 'Gagal mengirim antrean draft');
+        return;
+      }
+    }
+    if (btn) { btn.disabled = false; btn.textContent = 'Kirim ke Antrean Draft Gmail'; }
+    closeEmailDraftPreviewModal();
+    toast('success', `${okCount} draft HTML masuk antrean Firebase (~1 mnt ke Gmail Drafts)`);
+  }
+
+  function previewDraftEmail() {
     const st = reportSlots[activeTab];
     if (!st.reports.length) return toast('warning', 'Belum ada data report.');
     const validReports = st.reports.filter(r => r.emails && r.emails.trim());
     if (!validReports.length) return toast('warning', 'Alamat email tujuan (To) masih kosong pada seluruh kartu Hub.');
-    toast('info', `Mengirim ${validReports.length} draft ke antrean Gmail perusahaan...`);
-    let okCount = 0;
-    for (const r of validReports) {
+    _pendingEmailDraftJobs = validReports.map(r => {
       const subject = `PRE ALERT (PA) Medan DC to ${r.hubName} | ${r.date}`;
-      const toLines = r.toDetails.map((t, i) => `${i + 1}. ${t.toNumber} (${t.qty} Pcs)`).join('\n');
+      const toLines = (r.toDetails || []).map((t, i) => `${i + 1}. ${t.toNumber} (${t.qty} Pcs)`).join('\n');
       const body = [
         `Dear Team ${r.hubName},`,
         '',
-        `Berikut Pre Alert keberangkatan Line Haul Medan DC:`,
+        'Berikut Pre Alert keberangkatan Line Haul Medan DC:',
         `LH Trip Number : ${r.ltNumber}`,
         `Departed       : ${r.departed}`,
         `Armada/Driver  : ${r.vehiclePlate} / ${r.driver}`,
@@ -7725,15 +8387,48 @@
         'Rincian TO:',
         toLines
       ].join('\n');
-      try {
-        await queueCompanyEmailDraft({ to: r.emails, cc: r.ccEmails, subject, body });
-        okCount++;
-      } catch (err) {
-        toast('error', err.message || 'Gagal mengirim antrean draft');
-        return;
-      }
+      const htmlBody = buildReportEmailHtml(r, st.slot, st.seal);
+      return { hubName: r.hubName, to: r.emails, cc: r.ccEmails, subject, body, htmlBody };
+    });
+
+    let modal = document.getElementById('emailDraftPreviewModal');
+    if (!modal) {
+      modal = document.createElement('div');
+      modal.className = 'modal-backdrop';
+      modal.id = 'emailDraftPreviewModal';
+      modal.onclick = e => { if (e.target === modal) closeEmailDraftPreviewModal(); };
+      modal.innerHTML = `
+        <div class="modal-sheet" style="max-width:740px;">
+          <div class="modal-head">
+            <div>
+              <strong style="font-size:15.5px;">Pratinjau Draft Email (Format Report HTML)</strong>
+              <div id="emailDraftPreviewSub" style="font-size:11.5px; color:var(--ink-muted);">Periksa tujuan &amp; tampilan email sebelum masuk antrean Gmail Drafts.</div>
+            </div>
+            <button type="button" class="icon-btn" style="width:32px; height:32px;" onclick="closeEmailDraftPreviewModal()">&times;</button>
+          </div>
+          <div class="modal-body" id="emailDraftPreviewBody" style="max-height:66vh; overflow-y:auto; display:flex; flex-direction:column; gap:14px;"></div>
+          <div class="modal-foot" style="display:flex; justify-content:flex-end; gap:8px;">
+            <button type="button" class="btn btn-ghost" onclick="closeEmailDraftPreviewModal()">Tutup</button>
+            <button type="button" class="btn btn-primary" id="btnConfirmQueueDrafts" onclick="confirmSendQueuedEmailDrafts()">Kirim ke Antrean Draft Gmail</button>
+          </div>
+        </div>`;
+      document.body.appendChild(modal);
     }
-    toast('success', `${okCount} draft masuk antrean Firebase (~1 mnt ke Gmail Drafts)`);
+    const bodyEl = document.getElementById('emailDraftPreviewBody');
+    const subEl = document.getElementById('emailDraftPreviewSub');
+    if (subEl) subEl.textContent = `${_pendingEmailDraftJobs.length} draft email siap diperiksa sebelum masuk antrean Gmail Drafts.`;
+    if (bodyEl) {
+      bodyEl.innerHTML = _pendingEmailDraftJobs.map((job, idx) => `
+        <div style="border:1px solid var(--border); border-radius:16px; overflow:hidden; background:var(--surface);">
+          <div style="padding:10px 14px; border-bottom:1px solid var(--border); font-size:12px; display:flex; flex-direction:column; gap:3px;">
+            <div><strong>#${idx + 1} Subject:</strong> ${esc(job.subject)}</div>
+            <div><strong>To:</strong> <span class="mono">${esc(job.to)}</span></div>
+            ${job.cc ? `<div><strong>CC:</strong> <span class="mono">${esc(job.cc)}</span></div>` : ''}
+          </div>
+          <div style="padding:8px; background:#f5f5f7;">${job.htmlBody}</div>
+        </div>`).join('');
+    }
+    modal.classList.add('open');
   }
 
   // ===== PARSER CEK COT 1:1 DARI SPX FORMATTER =====
@@ -8575,13 +9270,17 @@
     editingMemberIdx = idx;
     const isEdit = idx !== null;
     document.getElementById('memberModalTitle').textContent = isEdit ? 'Edit Anggota' : 'Tambah Anggota';
-    const m = isEdit ? members[idx] : { nama: '', id: '', role: 'OPERATOR', join: '', foto: '', pin: '' };
+    const m = isEdit ? members[idx] : { nama: '', id: '', role: 'OPERATOR', join: '', foto: '', pinHash: '' };
     draftMemberPhoto = m.foto || '';
     document.getElementById('mNama').value = m.nama;
     document.getElementById('mOpsId').value = m.id;
     document.getElementById('mRole').value = m.role;
     document.getElementById('mJoin').value = m.join;
-    document.getElementById('mPin').value = m.pin || '';
+    const mPinEl = document.getElementById('mPin');
+    if (mPinEl) {
+      mPinEl.value = '';
+      mPinEl.placeholder = (m.pinHash || m.pin) ? 'Kosongkan jika tidak ubah PIN' : '4–6 digit PIN';
+    }
     toggleMemberPinField();
     updateMemberPhotoPreview();
     document.getElementById('memberModal').classList.add('open');
@@ -8596,13 +9295,26 @@
       if (existingTl !== -1) return showPillToast('Role Team Lead hanya boleh 1 orang (' + members[existingTl].nama + ')', 'warn');
     }
     const join = document.getElementById('mJoin').value || '';
-    const pin = document.getElementById('mPin').value.trim();
+    const rawPin = document.getElementById('mPin').value.trim();
     if (!nama || !id) return showPillToast('Nama dan OPS ID wajib diisi', 'info');
+    if (rawPin && !/^\d{4,6}$/.test(rawPin)) return showPillToast('PIN harus 4–6 digit angka', 'warn');
     if (editingMemberIdx !== null) {
-      members[editingMemberIdx] = { ...members[editingMemberIdx], nama, id, role, join, foto: draftMemberPhoto, pin };
+      const prev = members[editingMemberIdx];
+      const next = { ...prev, nama, id, role, join, foto: draftMemberPhoto };
+      delete next.pin;
+      if (rawPin) {
+        next.pinHash = hashMemberPin(rawPin, id);
+        next.pinEnabled = true;
+      }
+      members[editingMemberIdx] = next;
       showPillToast(`Data ${nama} diperbarui`, 'ok');
     } else {
-      members.push({ id, nama, role, join, att: 'Hadir', ket: '', ev: '', status: 'belum', startMs: null, endMs: null, outStr: '-', inStr: '-', durasi: null, hadirBulan: 1, foto: draftMemberPhoto, pin });
+      const newMem = { id, nama, role, join, att: 'Hadir', ket: '', ev: '', status: 'belum', startMs: null, endMs: null, outStr: '-', inStr: '-', durasi: null, hadirBulan: 1, foto: draftMemberPhoto };
+      if (rawPin) {
+        newMem.pinHash = hashMemberPin(rawPin, id);
+        newMem.pinEnabled = true;
+      }
+      members.push(newMem);
       showPillToast(`${nama} ditambahkan ke tim`, 'ok');
     }
     closeModal('memberModal');
@@ -8611,6 +9323,8 @@
     renderAnggota(); if (typeof renderTable === "function") renderTable();
     renderRekap();
     renderLeaderboard();
+    if (typeof saveLocalState === 'function') saveLocalState();
+    if (typeof scheduleCloudSync === 'function') scheduleCloudSync();
   }
 
   function deleteMember(idx) { if (!canPerformAction()) return showPillToast('Aksi ini khusus Team Lead & PIC', 'warn');
@@ -8620,6 +9334,8 @@
     renderAnggota(); if (typeof renderTable === "function") renderTable();
     renderRekap();
     renderLeaderboard();
+    if (typeof saveLocalState === 'function') saveLocalState();
+    if (typeof scheduleCloudSync === 'function') scheduleCloudSync();
     showPillToast(`${removed ? removed.nama : 'Anggota'} dihapus`, 'info');
   }
 
@@ -8742,9 +9458,8 @@
     const c = document.getElementById('adminTabContent');
     if (adminTab === 'identitas') {
       const me = (typeof members !== 'undefined') ? (members.find(m => m.id === currentUserId) || members[0]) : null;
-      const myPin = me && me.pin ? String(me.pin).trim() : '';
-      const myPinEnabled = !!(me && me.pinEnabled && myPin);
-      const hasExistingPin = !!myPin;
+      const hasExistingPin = !!(me && (me.pinHash || (me.pin && String(me.pin).trim())));
+      const myPinEnabled = !!(me && me.pinEnabled && hasExistingPin);
       const showPinForm = !!(myPinEnabled || window._pinSetupPending);
       const bioCreds = (typeof getBiometricCredsMap === 'function') ? getBiometricCredsMap() : {};
       const bioKey = (me && me.id) ? String(me.id).toLowerCase() : (currentUserId ? String(currentUserId).toLowerCase() : '');
@@ -8793,7 +9508,7 @@
             </div>
           ` : (hasExistingPin ? `<div style="display:flex; justify-content:flex-end;"><button type="button" class="btn btn-ghost btn-sm" style="color:var(--danger);" onclick="resetMyPin()">Hapus / Reset PIN Tersimpan</button></div>` : '')}
           ${me && me.role === 'TEAM LEAD' ? (() => {
-            const others = members.filter(x => x.id !== me.id && (x.role === 'PIC' || x.role === 'TEAM LEAD') && x.pin);
+            const others = members.filter(x => x.id !== me.id && (x.role === 'PIC' || x.role === 'TEAM LEAD') && (x.pinHash || x.pin));
             if (!others.length) return '';
             return `<div style="border-top:1px solid var(--border); padding-top:10px; margin-top:4px; display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
               <select id="resetOtherPinSelect" class="field" style="flex:1; min-width:180px;">
@@ -9075,7 +9790,8 @@
     const me = members.find(m => m.id === currentUserId) || members[0];
     if (!me) return;
     if (checked) {
-      if (me.pin && String(me.pin).trim()) {
+      if (me.pinHash || (me.pin && String(me.pin).trim())) {
+        if (me.pin) { me.pinHash = hashMemberPin(me.pin, me.id); delete me.pin; }
         me.pinEnabled = true;
         window._pinSetupPending = false;
         addAuditLog('Keamanan', `Mengaktifkan verifikasi PIN untuk akun ${me.id}`);
@@ -9090,6 +9806,8 @@
       addAuditLog('Keamanan', `Menonaktifkan verifikasi PIN untuk akun ${me.id}`);
       showPillToast(`Verifikasi PIN nonaktif untuk ${me.id}`, 'ok');
     }
+    if (typeof saveLocalState === 'function') saveLocalState();
+    if (typeof scheduleCloudSync === 'function') scheduleCloudSync();
     renderAdminTab();
     checkLoginOpsPinVisibility();
   }
@@ -9098,22 +9816,24 @@
     if (!canPerformAction()) return showPillToast('Aksi ini khusus Team Lead & PIC', 'warn');
     const me = members.find(m => m.id === currentUserId) || members[0];
     if (!me) return;
-    const curPin = me.pin ? String(me.pin).trim() : '';
-    const hasExistingPin = !!curPin;
+    const hasExistingPin = !!(me.pinHash || (me.pin && String(me.pin).trim()));
     const oldPinEl = document.getElementById('oldPinInput');
     const oldPin = oldPinEl ? (oldPinEl.value || '').trim() : '';
     const newPin = (document.getElementById('newPinInput').value || '').trim();
     const confirmPin = (document.getElementById('confirmPinInput').value || '').trim();
-    if (hasExistingPin && oldPin !== curPin) return showPillToast('PIN saat ini salah', 'warn');
+    if (hasExistingPin && !verifyMemberPin(oldPin, me)) return showPillToast('PIN saat ini salah', 'warn');
     if (!/^\d{4,6}$/.test(newPin)) return showPillToast('PIN baru harus 4–6 digit angka', 'warn');
     if (newPin !== confirmPin) return showPillToast('Konfirmasi PIN baru tidak cocok', 'warn');
-    me.pin = newPin;
+    me.pinHash = hashMemberPin(newPin, me.id);
+    delete me.pin;
     me.pinEnabled = true;
     window._pinSetupPending = false;
     if (oldPinEl) oldPinEl.value = '';
     document.getElementById('newPinInput').value = '';
     document.getElementById('confirmPinInput').value = '';
     addAuditLog('Keamanan', hasExistingPin ? `Mengubah PIN akun ${me.id}` : `Mengaktifkan PIN akun ${me.id}`);
+    if (typeof saveLocalState === 'function') saveLocalState();
+    if (typeof scheduleCloudSync === 'function') scheduleCloudSync();
     showPillToast(hasExistingPin ? `PIN akun ${me.id} diperbarui` : `PIN akun ${me.id} aktif & tersimpan`, 'ok');
     renderAdminTab();
     checkLoginOpsPinVisibility();
@@ -9400,12 +10120,14 @@
       appVersion: typeof APP_META !== 'undefined' ? APP_META.version : 'v5.0.8',
       memberCount: members.length,
       adminConfig,
-      members,
+      members: (typeof migrateAllMemberPins === 'function' && migrateAllMemberPins(members), members),
       bujasItems: typeof bujasItems !== 'undefined' ? bujasItems : [],
       schMasterData: typeof schMasterData !== 'undefined' ? schMasterData : [],
       absensiRecords: mergedAbsensi,
       rekapBulananSnapshot: typeof buildRekapDataset === 'function' ? buildRekapDataset() : [],
       gates: typeof gates !== 'undefined' ? gates : [],
+      monState: typeof monState !== 'undefined' ? monState : null,
+      monActionStore: typeof monActionStore !== 'undefined' ? monActionStore : null,
       destEmailList: typeof destEmailList !== 'undefined' ? destEmailList : [],
       ccEmailList: typeof ccEmailList !== 'undefined' ? ccEmailList : [],
       auditLogs: typeof auditLogs !== 'undefined' ? auditLogs : []
@@ -10634,10 +11356,8 @@ document.addEventListener('click', function(e) {
     if (sender === 'bot') {
       const tools = document.createElement('div');
       tools.className = 'ai-msg-tools';
-      const hasTbl = !!bubble.querySelector('table');
       tools.innerHTML = `
-        <button type="button" class="ai-tool-btn" onclick="copyAiMessageText(this)">Salin Teks</button>
-        ${hasTbl ? '<button type="button" class="ai-tool-btn" onclick="copyAiTableCanvas(this)">Salin Tabel (Canvas)</button>' : ''}
+        <button type="button" class="ai-tool-btn" onclick="copyAiMessageText(this)">Salin</button>
         <button type="button" class="ai-tool-btn" onclick="shareAiToWhatsApp(this)">Kirim WA</button>
       `;
       wrap.appendChild(tools);
@@ -10654,17 +11374,14 @@ document.addEventListener('click', function(e) {
     let tblRows = [];
     const flushWaTbl = () => {
       if (!tblRows.length) return;
-      const headers = tblRows[0];
-      out.push('```');
-      tblRows.forEach((row, idx) => {
-        if (idx === 0) {
-          out.push(row.join(' | '));
-          out.push(row.map(() => '---').join('-+-'));
-        } else {
-          out.push(row.join(' | '));
-        }
+      const headers = tblRows[0] || [];
+      tblRows.slice(1).forEach(row => {
+        const parts = row.map((cell, idx) => {
+          const h = headers[idx] ? `${headers[idx]}: ` : '';
+          return idx === 0 ? `*${cell}*` : `${h}${cell}`;
+        });
+        out.push('• ' + parts.join(' | '));
       });
-      out.push('```');
       tblRows = [];
     };
     for (const line of lines) {
@@ -10682,10 +11399,82 @@ document.addEventListener('click', function(e) {
     return out.join('\n').trim();
   }
 
-  function copyAiMessageText(btn) {
+  async function renderAiBubbleToPngBlob(bubble) {
+    if (!bubble || typeof window.html2canvas !== 'function') return null;
+    const clone = bubble.cloneNode(true);
+    clone.querySelectorAll('.ai-action-card').forEach(el => el.remove());
+    clone.querySelectorAll('.ai-table-wrap').forEach(el => {
+      el.style.overflow = 'visible';
+      el.style.maxWidth = 'none';
+      el.style.borderColor = '#cbd5e1';
+      el.style.background = '#ffffff';
+    });
+    clone.querySelectorAll('table').forEach(t => {
+      t.style.borderCollapse = 'collapse';
+      t.style.width = '100%';
+      t.style.background = '#ffffff';
+      t.style.color = '#0f172a';
+    });
+    clone.querySelectorAll('th').forEach(th => {
+      th.style.background = '#f1f5f9';
+      th.style.color = '#0f172a';
+      th.style.borderBottom = '1px solid #cbd5e1';
+      th.style.padding = '8px 10px';
+    });
+    clone.querySelectorAll('td').forEach(td => {
+      td.style.color = '#1e293b';
+      td.style.borderBottom = '1px solid #e2e8f0';
+      td.style.padding = '7px 10px';
+    });
+    const host = document.createElement('div');
+    host.style.cssText = 'position:fixed; left:-9999px; top:0; padding:20px 22px; border-radius:16px; max-width:980px; width:max-content; background:#ffffff; color:#0f172a; font-family:Inter,-apple-system,sans-serif; border:1px solid #e2e8f0;';
+    clone.style.margin = '0';
+    clone.style.border = 'none';
+    clone.style.background = 'transparent';
+    clone.style.color = '#0f172a';
+    host.appendChild(clone);
+    const foot = document.createElement('div');
+    foot.style.cssText = 'margin-top:12px; padding-top:8px; border-top:1px solid #e2e8f0; font-size:10.5px; color:#64748b; display:flex; justify-content:space-between; gap:16px;';
+    foot.innerHTML = '<span>Outbound Team B • Medan DC</span><span>' + new Date().toLocaleString('id-ID') + '</span>';
+    host.appendChild(foot);
+    document.body.appendChild(host);
+    try {
+      const canvas = await window.html2canvas(host, { scale: 2.5, backgroundColor: '#ffffff', useCORS: true, logging: false });
+      return await new Promise(res => canvas.toBlob(res, 'image/png', 1.0));
+    } finally {
+      if (host.parentNode) host.parentNode.removeChild(host);
+    }
+  }
+
+  async function copyAiMessageText(btn) {
     const bubble = btn?.closest('.ai-msg')?.querySelector('.ai-bubble');
     if (!bubble) return;
     const text = formatAiTextForWhatsApp(bubble.dataset.rawText || '', bubble);
+    const hasTbl = !!bubble.querySelector('table');
+    if (hasTbl && typeof window.html2canvas === 'function') {
+      try {
+        showPillToast('Menyalin gambar tabel & teks...', 'loading', 4000);
+        const blob = await renderAiBubbleToPngBlob(bubble);
+        if (blob && navigator.clipboard && navigator.clipboard.write && typeof window.ClipboardItem === 'function') {
+          try {
+            await navigator.clipboard.write([
+              new ClipboardItem({
+                'image/png': blob,
+                'text/plain': new Blob([text], { type: 'text/plain' })
+              })
+            ]);
+            showPillToast('Gambar tabel & teks otomatis tersalin!', 'ok');
+            return;
+          } catch (eMulti) {
+            try {
+              await navigator.clipboard.write([new ClipboardItem({ 'image/png': blob })]);
+              showPillToast('Gambar tabel disalin ke clipboard!', 'ok');
+              return;
+            } catch (eImgOnly) {}
+          }
+        }
+      } catch (err) {}
+    }
     if (navigator.clipboard && navigator.clipboard.writeText) {
       navigator.clipboard.writeText(text).then(() => showPillToast('Teks jawaban AI disalin!', 'ok'));
     } else {
@@ -10693,51 +11482,47 @@ document.addEventListener('click', function(e) {
     }
   }
 
-  async function copyAiTableCanvas(btn) {
-    const bubble = btn?.closest('.ai-msg')?.querySelector('.ai-bubble');
-    if (!bubble) return;
-    if (typeof window.html2canvas !== 'function') {
-      return showPillToast('Library gambar HD sedang dimuat, coba sesaat lagi', 'info');
-    }
-    try {
-      showPillToast('Membuat gambar tabel canvas...', 'loading', 5000);
-      const bg = getComputedStyle(document.documentElement).getPropertyValue('--glass-solid').trim() || '#ffffff';
-      const clone = bubble.cloneNode(true);
-      clone.querySelectorAll('.ai-action-card').forEach(el => el.remove());
-      clone.querySelectorAll('.ai-table-wrap').forEach(el => { el.style.overflow = 'visible'; el.style.maxWidth = 'none'; });
-      const host = document.createElement('div');
-      host.style.cssText = 'position:fixed; left:-9999px; top:0; padding:16px; border-radius:16px; max-width:720px; width:max-content; background:' + bg + '; color:' + (getComputedStyle(document.documentElement).getPropertyValue('--ink').trim() || '#1d1d1f') + ';';
-      clone.style.margin = '0';
-      clone.style.border = 'none';
-      clone.style.background = 'transparent';
-      host.appendChild(clone);
-      document.body.appendChild(host);
-      const canvas = await window.html2canvas(host, { scale: 2.5, backgroundColor: bg, useCORS: true, logging: false });
-      document.body.removeChild(host);
-      const blob = await new Promise(res => canvas.toBlob(res, 'image/png'));
-      if (blob && navigator.clipboard && navigator.clipboard.write && typeof window.ClipboardItem === 'function') {
-        await navigator.clipboard.write([new ClipboardItem({ 'image/png': blob })]);
-        showPillToast('Gambar tabel canvas disalin ke clipboard!', 'ok');
-      } else {
-        const a = document.createElement('a');
-        a.href = canvas.toDataURL('image/png');
-        a.download = 'Tabel_AI_Outbound_' + new Date().toISOString().slice(0, 10) + '.png';
-        a.click();
-        showPillToast('Gambar tabel canvas diunduh (PNG)', 'download');
-      }
-    } catch (err) {
-      showPillToast('Gagal menyalin canvas: ' + (err.message || 'error'), 'err');
-    }
-  }
-
-  function shareAiToWhatsApp(btn) {
+  async function shareAiToWhatsApp(btn) {
     const bubble = btn?.closest('.ai-msg')?.querySelector('.ai-bubble');
     if (!bubble) return;
     const waText = formatAiTextForWhatsApp(bubble.dataset.rawText || '', bubble);
     if (!waText) return;
+    const hasTbl = !!bubble.querySelector('table');
+    if (hasTbl && typeof window.html2canvas === 'function') {
+      try {
+        showPillToast('Menyiapkan gambar tabel untuk WhatsApp...', 'loading', 5000);
+        const blob = await renderAiBubbleToPngBlob(bubble);
+        if (blob) {
+          const fileName = 'Tabel_AI_Outbound_' + new Date().toISOString().slice(0, 10) + '.png';
+          const file = new File([blob], fileName, { type: 'image/png' });
+          if (navigator.canShare && navigator.canShare({ files: [file] })) {
+            await navigator.share({ files: [file], title: 'Laporan Outbound Team B' });
+            showPillToast('Gambar tabel dikirim ke WhatsApp!', 'ok');
+            return;
+          }
+          if (navigator.clipboard && navigator.clipboard.write && typeof window.ClipboardItem === 'function') {
+            try {
+              await navigator.clipboard.write([new ClipboardItem({ 'image/png': blob })]);
+              window.open('https://wa.me/', '_blank', 'noopener');
+              showPillToast('Gambar tabel disalin — langsung Paste (Ctrl+V) di WhatsApp!', 'ok');
+              return;
+            } catch (eClip) {}
+          }
+          const a = document.createElement('a');
+          a.href = URL.createObjectURL(blob);
+          a.download = fileName;
+          document.body.appendChild(a);
+          a.click();
+          a.remove();
+          window.open('https://wa.me/', '_blank', 'noopener');
+          showPillToast('Gambar tabel diunduh — silakan lampirkan di WhatsApp!', 'ok');
+          return;
+        }
+      } catch (e) {}
+    }
     const url = 'https://wa.me/?text=' + encodeURIComponent(waText);
     window.open(url, '_blank', 'noopener');
-    showPillToast('Membuka WhatsApp dengan deskripsi & tabel', 'ok');
+    showPillToast('Membuka WhatsApp', 'ok');
   }
 
   function openAiAssistantModal() {
@@ -11006,11 +11791,15 @@ ${top3}`, action: null };
 
   function saveLocalState() {
     try {
+      if (typeof migrateAllMemberPins === 'function') migrateAllMemberPins(members);
       const snap = {
         members,
         adminConfig,
         bujasItems: typeof bujasItems !== 'undefined' ? bujasItems : [],
         schMasterData: typeof schMasterData !== 'undefined' ? schMasterData : [],
+        gates: typeof gates !== 'undefined' ? gates : [],
+        monState: typeof monState !== 'undefined' ? monState : null,
+        monActionStore: typeof monActionStore !== 'undefined' ? monActionStore : null,
         importedAbsensiMap: typeof importedAbsensiMap !== 'undefined' ? importedAbsensiMap : {},
         auditLogs: typeof auditLogs !== 'undefined' ? auditLogs.slice(0, 80) : [],
         destEmailList: typeof destEmailList !== 'undefined' ? destEmailList : [],
@@ -11026,10 +11815,26 @@ ${top3}`, action: null };
       if (!raw) return false;
       const d = JSON.parse(raw);
       if (!d || typeof d !== 'object') return false;
-      if (Array.isArray(d.members) && d.members.length) members.splice(0, members.length, ...d.members);
+      if (Array.isArray(d.members) && d.members.length) {
+        migrateAllMemberPins(d.members);
+        members.splice(0, members.length, ...d.members);
+      }
       if (d.adminConfig && typeof d.adminConfig === 'object') Object.assign(adminConfig, d.adminConfig);
       if (Array.isArray(d.bujasItems)) bujasItems = d.bujasItems;
-      if (Array.isArray(d.schMasterData)) schMasterData = d.schMasterData;
+      if (Array.isArray(d.schMasterData)) {
+        schMasterData = d.schMasterData;
+        try { localStorage.setItem('otb_preview_schedule_v1', JSON.stringify(schMasterData)); } catch (e) {}
+      }
+      if (Array.isArray(d.gates) && d.gates.length) gates = d.gates;
+      if (d.monState && typeof d.monState === 'object') {
+        if (d.monState.totals) monState.totals = d.monState.totals;
+        if (Array.isArray(d.monState.hubBreakdown)) monState.hubBreakdown = d.monState.hubBreakdown;
+        if (Array.isArray(d.monState.aggregatedData)) monState.aggregatedData = d.monState.aggregatedData;
+      }
+      if (d.monActionStore && typeof d.monActionStore === 'object' && d.monActionStore.map) {
+        monActionStore = d.monActionStore;
+        try { localStorage.setItem('otb_preview_mon_actions_v1', JSON.stringify(monActionStore)); } catch (e) {}
+      }
       if (d.importedAbsensiMap && typeof d.importedAbsensiMap === 'object') importedAbsensiMap = d.importedAbsensiMap;
       if (Array.isArray(d.auditLogs)) { auditLogs.splice(0, auditLogs.length, ...d.auditLogs); }
       if (Array.isArray(d.destEmailList)) destEmailList = d.destEmailList;
@@ -11281,10 +12086,26 @@ ${top3}`, action: null };
             const remoteTs = String(d.updatedAt || '');
             if (!remoteTs || remoteTs !== lastCloudUpdatedAt) {
               lastCloudUpdatedAt = remoteTs;
-              if (Array.isArray(d.members) && d.members.length) members.splice(0, members.length, ...d.members);
+              if (Array.isArray(d.members) && d.members.length) {
+                migrateAllMemberPins(d.members);
+                members.splice(0, members.length, ...d.members);
+              }
               if (d.adminConfig && typeof d.adminConfig === 'object') Object.assign(adminConfig, d.adminConfig);
               if (Array.isArray(d.bujasItems)) bujasItems = d.bujasItems;
-              if (Array.isArray(d.schMasterData)) schMasterData = d.schMasterData;
+              if (Array.isArray(d.schMasterData)) {
+                schMasterData = d.schMasterData;
+                try { localStorage.setItem('otb_preview_schedule_v1', JSON.stringify(schMasterData)); } catch (e) {}
+              }
+              if (Array.isArray(d.gates) && d.gates.length) gates = d.gates;
+              if (d.monState && typeof d.monState === 'object') {
+                if (d.monState.totals) monState.totals = d.monState.totals;
+                if (Array.isArray(d.monState.hubBreakdown)) monState.hubBreakdown = d.monState.hubBreakdown;
+                if (Array.isArray(d.monState.aggregatedData)) monState.aggregatedData = d.monState.aggregatedData;
+              }
+              if (d.monActionStore && typeof d.monActionStore === 'object' && d.monActionStore.map) {
+                monActionStore = d.monActionStore;
+                try { localStorage.setItem('otb_preview_mon_actions_v1', JSON.stringify(monActionStore)); } catch (e) {}
+              }
               if (d.absensiRecords && typeof d.absensiRecords === 'object') {
                 importedAbsensiMap = d.absensiRecords;
                 hasImportedAbsensi = Object.keys(importedAbsensiMap).length > 0;
@@ -11298,6 +12119,9 @@ ${top3}`, action: null };
               if (typeof renderAnggota === 'function') renderAnggota();
               if (typeof renderTable === 'function') renderTable();
               if (typeof renderSchedules === 'function') renderSchedules();
+              if (typeof renderMonDashboard === 'function') renderMonDashboard();
+              if (typeof renderEmailManager === 'function') renderEmailManager();
+              if (typeof renderGates === 'function') renderGates();
               if (typeof renderRekap === 'function') renderRekap();
               if (typeof renderLeaderboard === 'function') renderLeaderboard();
               if (typeof renderBujas === 'function') renderBujas();
@@ -11352,7 +12176,7 @@ ${top3}`, action: null };
     const mode = document.getElementById('aiModelMode')?.value || 'flash-thinking';
     const thinkEl = document.createElement('div');
     thinkEl.className = 'ai-msg bot';
-    thinkEl.innerHTML = `<div class="ai-thinking-row"><span class="ai-spin"></span><span>${mode === 'pro-deep' ? 'Gemini 4 Hydrogen menalar mendalam...' : 'Gemini 3.8 Flash memproses seluruh data...'}</span></div>`;
+    thinkEl.innerHTML = `<div class="ai-thinking-row"><span class="ai-spin"></span><span>${mode === 'pro-deep' ? 'Gemini 4 Hydrogen menalar mendalam...' : 'Gemini 3.5 Flash-Lite memproses cepat...'}</span></div>`;
     log.appendChild(thinkEl);
     log.scrollTop = log.scrollHeight;
 
@@ -11447,8 +12271,8 @@ ${top3}`, action: null };
         };
 
     const candidateModels = mode === 'pro-deep'
-      ? ['gemini-4-hydrogen', 'gemini-3.8-flash', 'gemini-3.5-flash-lite']
-      : ['gemini-3.8-flash', 'gemini-3.5-flash-lite'];
+      ? ['gemini-4-hydrogen', 'gemini-3.5-flash-lite', 'gemini-2.5-flash']
+      : ['gemini-3.5-flash-lite', 'gemini-2.5-flash'];
 
     const systemInstruction = [
       'Anda adalah Asisten AI Gemini resmi untuk Dashboard Outbound Team B (Medan DC) v5.0.',
@@ -11568,10 +12392,13 @@ ${top3}`, action: null };
     if (!canPerformAction()) return showPillToast('Aksi ini khusus Team Lead & PIC', 'warn');
     const me = members.find(m => m.id === currentUserId) || members[0];
     if (!me) return;
-    me.pin = '';
+    delete me.pin;
+    me.pinHash = '';
     me.pinEnabled = false;
     window._pinSetupPending = false;
     addAuditLog('Keamanan', `Reset & menonaktifkan PIN untuk akun ${me.id}`);
+    if (typeof saveLocalState === 'function') saveLocalState();
+    if (typeof scheduleCloudSync === 'function') scheduleCloudSync();
     renderAdminTab();
     checkLoginOpsPinVisibility();
     showPillToast(`PIN akun ${me.id} berhasil direset & dinonaktifkan`, 'ok');
@@ -11583,9 +12410,12 @@ ${top3}`, action: null };
     const targetId = sel ? sel.value : '';
     const target = members.find(m => m.id === targetId);
     if (!target) return;
-    target.pin = '';
+    delete target.pin;
+    target.pinHash = '';
     target.pinEnabled = false;
     addAuditLog('Keamanan', `Team Lead mereset PIN akun ${target.id}`);
+    if (typeof saveLocalState === 'function') saveLocalState();
+    if (typeof scheduleCloudSync === 'function') scheduleCloudSync();
     renderAdminTab();
     showPillToast(`PIN akun ${target.id} berhasil direset`, 'ok');
   }
@@ -11669,12 +12499,20 @@ ${top3}`, action: null };
     document.getElementById('biometricModal')?.classList.remove('open');
   }
 
+  function getValidWebAuthnRpId() {
+    const h = (window.location && window.location.hostname) ? String(window.location.hostname).trim() : '';
+    if (!h) return '';
+    if (h === 'localhost' || /^[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$/.test(h)) return h;
+    return '';
+  }
+
   async function toggleBiometricForCurrentUser(enable) {
     if (!currentUserId || currentRole === 'TAMU') return;
     const key = currentUserId.toLowerCase();
     const creds = getBiometricCredsMap();
     const sw = document.getElementById('bioEnableSwitch');
-    const callout = document.getElementById('bioStatusCallout');
+    const admSw = document.getElementById('adminBioEnableSwitch');
+    const callout = document.getElementById('bioStatusCallout') || document.getElementById('adminBioCallout');
 
     if (!enable) {
       delete creds[key];
@@ -11699,18 +12537,32 @@ ${top3}`, action: null };
       const userIdBytes = new TextEncoder().encode(currentUserId);
       const m = members.find(x => x.id.toLowerCase() === key);
       const rpObj = { name: 'Outbound Team B Medan DC' };
-      if (window.location && window.location.hostname) rpObj.id = window.location.hostname;
-      const cred = await navigator.credentials.create({
-        publicKey: {
-          challenge,
-          rp: rpObj,
-          user: { id: userIdBytes, name: currentUserId, displayName: m ? m.nama : currentUserId },
-          pubKeyCredParams: [{ alg: -7, type: 'public-key' }, { alg: -257, type: 'public-key' }],
-          authenticatorSelection: { authenticatorAttachment: 'platform', residentKey: 'preferred', requireResidentKey: false, userVerification: 'required' },
-          attestation: 'none',
-          timeout: 60000
+      const validRpId = getValidWebAuthnRpId();
+      if (validRpId) rpObj.id = validRpId;
+      const basePubKey = {
+        challenge,
+        rp: rpObj,
+        user: { id: userIdBytes, name: currentUserId, displayName: m ? m.nama : currentUserId },
+        pubKeyCredParams: [{ alg: -7, type: 'public-key' }, { alg: -257, type: 'public-key' }],
+        authenticatorSelection: { authenticatorAttachment: 'platform', residentKey: 'preferred', requireResidentKey: false, userVerification: 'required' },
+        attestation: 'none',
+        timeout: 60000
+      };
+      let cred;
+      try {
+        cred = await navigator.credentials.create({ publicKey: basePubKey });
+      } catch (platErr) {
+        // Fallback untuk PC tanpa sensor internal (pakai Passkey/Security Key/HP hybrid)
+        if (platErr && (platErr.name === 'NotAllowedError' || platErr.name === 'NotSupportedError')) {
+          const crossPubKey = {
+            ...basePubKey,
+            authenticatorSelection: { residentKey: 'preferred', requireResidentKey: false, userVerification: 'required' }
+          };
+          cred = await navigator.credentials.create({ publicKey: crossPubKey });
+        } else {
+          throw platErr;
         }
-      });
+      }
       creds[key] = {
         rawId: bufToB64Url(cred.rawId),
         displayId: currentUserId,
@@ -11732,6 +12584,7 @@ ${top3}`, action: null };
   }
 
   async function doBiometricLogin() {
+    if (_loginAnimating) return;
     const opsInp = document.getElementById('loginOpsId');
     let ops = (opsInp?.value || '').trim();
     if (!ops) {
@@ -11752,13 +12605,14 @@ ${top3}`, action: null };
       crypto.getRandomValues(challenge);
       const pubKeyGet = {
         challenge,
-        allowCredentials: [{ id: b64UrlToBuf(credInfo.rawId), type: 'public-key', transports: ['internal', 'hybrid'] }],
+        allowCredentials: [{ id: b64UrlToBuf(credInfo.rawId), type: 'public-key' }],
         userVerification: 'required',
         timeout: 60000
       };
-      if (window.location && window.location.hostname) pubKeyGet.rpId = window.location.hostname;
+      const validRpId = getValidWebAuthnRpId();
+      if (validRpId) pubKeyGet.rpId = validRpId;
       await navigator.credentials.get({ publicKey: pubKeyGet });
-      // Verifikasi sukses -> login langsung tanpa PIN
+      // Verifikasi biometrik sukses -> login langsung tanpa bentrok dengan PIN
       currentUserId = found.id;
       const now = new Date();
       const sh = typeof calculateShift === 'function' ? calculateShift(now.getFullYear(), now.getMonth(), now.getDate()) : { short: 'Shift 1' };
@@ -11767,6 +12621,10 @@ ${top3}`, action: null };
       const av = document.getElementById('sbUserAvatar');
       if (av) av.innerHTML = found.foto ? `<img src="${found.foto}" alt="${esc(found.nama)}">` : esc(getInitials(found.nama));
       if (typeof syncTopbarAv === 'function') syncTopbarAv();
+      const tbAv = document.getElementById('topbarUserAv');
+      const dkAv = document.getElementById('dockUserAv');
+      if (tbAv && av) tbAv.innerHTML = av.innerHTML;
+      if (dkAv && av) dkAv.innerHTML = av.innerHTML;
       saveRecentOpsId(found);
       applyRole(found.role);
       const bioRoleLbl = found.role + ' • ' + (sh.short === 'Off' ? 'Off Day' : sh.short);
@@ -11780,7 +12638,10 @@ ${top3}`, action: null };
   }
 
   renderRecentOpsChips();
-  setInterval(() => { if (typeof document !== 'undefined' && !document.hidden) loadCloudState(); }, 5000);
+  setInterval(() => { if (typeof document !== 'undefined' && !document.hidden && !_cloudSyncTimer) loadCloudState(); }, 3000);
+  if (typeof window !== 'undefined' && window.addEventListener) {
+    window.addEventListener('online', () => { loadCloudState(); });
+  }
   if (typeof document !== 'undefined' && document.addEventListener) {
     document.addEventListener('visibilitychange', () => { if (!document.hidden) loadCloudState(); });
   }
