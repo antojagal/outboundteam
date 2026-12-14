@@ -11487,11 +11487,21 @@ document.addEventListener('click', function(e) {
   // ===== SINGLE SOURCE OF TRUTH: VERSI & COPYRIGHT OTOMATIS =====
   const APP_META = {
     name: 'Dasboard OB',
-    version: 'v5.0.8',
+    version: 'v5.0.9',
     owner: 'Outbound Team B',
     startYear: 2026,
+    baseVersionNum: 508,
+    baseCommitCount: 21,
     lastUpdate: '2026-12-14'
   };
+
+  function formatAutoSemver(num) {
+    const n = Math.max(0, parseInt(num, 10) || 509);
+    const maj = Math.floor(n / 100);
+    const min = Math.floor((n % 100) / 10);
+    const pat = n % 10;
+    return `v${maj}.${min}.${pat}`;
+  }
 
   function getAppFooterText(withAppTitle) {
     const modDate = (typeof document !== 'undefined' && document.lastModified) ? new Date(document.lastModified) : null;
@@ -11513,20 +11523,63 @@ document.addEventListener('click', function(e) {
   }
 
   async function initDynamicAppMeta() {
+    // 1. Load cached GitHub auto-version first if available
+    try {
+      const cached = JSON.parse(localStorage.getItem('otb_gh_ver_cache_v1') || 'null');
+      if (cached && cached.version) {
+        APP_META.version = cached.version;
+      }
+    } catch (e) {}
     syncAppVersionLabels();
-    if (typeof fetch === 'function' && typeof location !== 'undefined' && /^https?:/.test(location.protocol)) {
-      try {
-        const res = await fetch('./manifest.json', { cache: 'no-store' });
-        if (res.ok) {
-          const mf = await res.json();
-          if (mf && mf.version) {
-            const v = String(mf.version).trim();
-            APP_META.version = v.startsWith('v') ? v : ('v' + v);
+
+    if (typeof fetch !== 'function' || typeof location === 'undefined' || !/^https?:/.test(location.protocol)) return;
+
+    // 2. Fallback read manifest.json
+    try {
+      const res = await fetch('./manifest.json', { cache: 'no-store' });
+      if (res.ok) {
+        const mf = await res.json();
+        if (mf && mf.version && !localStorage.getItem('otb_gh_ver_cache_v1')) {
+          const v = String(mf.version).trim();
+          APP_META.version = v.startsWith('v') ? v : ('v' + v);
+          syncAppVersionLabels();
+        }
+      }
+    } catch (e) {}
+
+    // 3. Auto-increment +0.0.1 per GitHub commit (on github.io or cached > 60s)
+    try {
+      const host = String(location.hostname || '').toLowerCase();
+      let owner = 'antojagal', repo = 'tes';
+      if (host.endsWith('.github.io')) {
+        owner = host.replace('.github.io', '') || owner;
+        const seg = String(location.pathname || '').split('/').filter(Boolean)[0];
+        if (seg) repo = seg;
+      }
+      const cached = JSON.parse(localStorage.getItem('otb_gh_ver_cache_v1') || 'null');
+      const freshEnough = cached && cached.ts && (Date.now() - cached.ts < 60000);
+      if (!freshEnough && host.endsWith('.github.io')) {
+        const ghRes = await fetch(`https://api.github.com/repos/${owner}/${repo}/commits?per_page=1`, { cache: 'no-store' });
+        if (ghRes.ok) {
+          let commits = 0;
+          const linkHdr = ghRes.headers.get('Link') || '';
+          const mLast = linkHdr.match(/[?&]page=(\d+)>;\s*rel="last"/i);
+          if (mLast) {
+            commits = parseInt(mLast[1], 10) || 0;
+          } else {
+            const arr = await ghRes.json();
+            commits = Array.isArray(arr) ? arr.length : 0;
+          }
+          if (commits > 0) {
+            const delta = Math.max(0, commits - APP_META.baseCommitCount);
+            const autoVer = formatAutoSemver(APP_META.baseVersionNum + delta);
+            APP_META.version = autoVer;
+            localStorage.setItem('otb_gh_ver_cache_v1', JSON.stringify({ commits, version: autoVer, ts: Date.now() }));
             syncAppVersionLabels();
           }
         }
-      } catch (e) {}
-    }
+      }
+    } catch (e) {}
   }
 
   if (document.readyState === 'loading') {
