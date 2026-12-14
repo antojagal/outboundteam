@@ -3303,8 +3303,8 @@
         <div style="font-size:11.5px; color:var(--muted);">Paste Detail + TO Number, lalu edit To/CC per tujuan bila diperlukan sebelum buat draft.</div>
       </div>
       <div class="btn-group">
-        <button type="button" class="btn btn-wa" onclick="copyActiveReport()">Salin Report</button>
-        <button type="button" class="btn btn-primary" onclick="previewDraftEmail()">Buat Draft Email</button>
+        <button type="button" class="btn btn-wa" onclick="copyActiveReport(this)">Salin Report</button>
+        <button type="button" class="btn btn-primary" onclick="buatDraftEmailLangsung(this)">Buat Draft Email</button>
         <button type="button" class="btn btn-danger" onclick="resetActiveReport()">Reset Slot</button>
       </div>
     </div>
@@ -4045,8 +4045,11 @@
             <label>Kategori / Role</label>
             <select id="mRole" class="field" onchange="toggleMemberPinField()">
               <option value="OPERATOR">OPERATOR</option>
+              <option value="REGULAR / LOADER">REGULAR / LOADER</option>
+              <option value="REGULAR / RUNNER">REGULAR / RUNNER</option>
               <option value="REGULAR">REGULAR</option>
-              <option value="TEAM LEAD">Team Lead (Maks 1)</option><option value="PIC">PIC</option>
+              <option value="TEAM LEAD">Team Lead (Maks 1)</option>
+              <option value="PIC">PIC</option>
             </select>
           </div>
         </div>
@@ -8297,9 +8300,14 @@
     }).join('');
   }
 
-  function copyActiveReport() {
+  function copyActiveReport(btn) {
     const st = reportSlots[activeTab];
     if (!st.reports.length) return toast('warning', 'Belum ada data report.');
+    if (btn && btn.classList) {
+      btn.classList.remove('is-action-pulse');
+      void btn.offsetWidth;
+      btn.classList.add('is-action-pulse');
+    }
     const p = st.reports[0], waktu = p.departed.replace(/^Departed:\s*/i, '').trim() || '-';
     let msg = '';
     if (st.reports.length === 1) {
@@ -8451,38 +8459,13 @@
       </div>`;
   }
 
-  let _pendingEmailDraftJobs = [];
-
-  function closeEmailDraftPreviewModal() {
-    document.getElementById('emailDraftPreviewModal')?.classList.remove('open');
-  }
-
-  async function confirmSendQueuedEmailDrafts() {
-    if (!_pendingEmailDraftJobs.length) return;
-    const btn = document.getElementById('btnConfirmQueueDrafts');
-    if (btn) { btn.disabled = true; btn.textContent = 'Mengirim ke Antrean...'; }
-    let okCount = 0;
-    for (const job of _pendingEmailDraftJobs) {
-      try {
-        await queueCompanyEmailDraft(job);
-        okCount++;
-      } catch (err) {
-        if (btn) { btn.disabled = false; btn.textContent = 'Kirim ke Antrean Draft Gmail'; }
-        toast('error', err.message || 'Gagal mengirim antrean draft');
-        return;
-      }
-    }
-    if (btn) { btn.disabled = false; btn.textContent = 'Kirim ke Antrean Draft Gmail'; }
-    closeEmailDraftPreviewModal();
-    toast('success', `${okCount} draft HTML masuk antrean Firebase (~1 mnt ke Gmail Drafts)`);
-  }
-
-  function previewDraftEmail() {
+  async function buatDraftEmailLangsung(btn) {
     const st = reportSlots[activeTab];
     if (!st.reports.length) return toast('warning', 'Belum ada data report.');
     const validReports = st.reports.filter(r => r.emails && r.emails.trim());
     if (!validReports.length) return toast('warning', 'Alamat email tujuan (To) masih kosong pada seluruh kartu Hub.');
-    _pendingEmailDraftJobs = validReports.map(r => {
+
+    const jobs = validReports.map(r => {
       const subject = `PRE ALERT (PA) Medan DC to ${r.hubName} | ${r.date}`;
       const toLines = (r.toDetails || []).map((t, i) => `${i + 1}. ${t.toNumber} (${t.qty} Pcs)`).join('\n');
       const body = [
@@ -8502,45 +8485,200 @@
       return { hubName: r.hubName, to: r.emails, cc: r.ccEmails, subject, body, htmlBody };
     });
 
-    let modal = document.getElementById('emailDraftPreviewModal');
-    if (!modal) {
-      modal = document.createElement('div');
-      modal.className = 'modal-backdrop';
-      modal.id = 'emailDraftPreviewModal';
-      modal.onclick = e => { if (e.target === modal) closeEmailDraftPreviewModal(); };
-      modal.innerHTML = `
-        <div class="modal-sheet" style="max-width:740px;">
-          <div class="modal-head">
-            <div>
-              <strong style="font-size:15.5px;">Pratinjau Draft Email (Format Report HTML)</strong>
-              <div id="emailDraftPreviewSub" style="font-size:11.5px; color:var(--ink-muted);">Periksa tujuan &amp; tampilan email sebelum masuk antrean Gmail Drafts.</div>
-            </div>
-            <button type="button" class="icon-btn" style="width:32px; height:32px;" onclick="closeEmailDraftPreviewModal()">&times;</button>
-          </div>
-          <div class="modal-body" id="emailDraftPreviewBody" style="max-height:66vh; overflow-y:auto; display:flex; flex-direction:column; gap:14px;"></div>
-          <div class="modal-foot" style="display:flex; justify-content:flex-end; gap:8px;">
-            <button type="button" class="btn btn-ghost" onclick="closeEmailDraftPreviewModal()">Tutup</button>
-            <button type="button" class="btn btn-primary" id="btnConfirmQueueDrafts" onclick="confirmSendQueuedEmailDrafts()">Kirim ke Antrean Draft Gmail</button>
-          </div>
-        </div>`;
-      document.body.appendChild(modal);
+    if (typeof setBtnDownloading === 'function') setBtnDownloading(btn, true, 'Membuat Draft...');
+    showPillToast(`Mengirim ${jobs.length} draft email ke antrean Gmail...`, 'loading', 5000);
+    let okCount = 0;
+    try {
+      for (const job of jobs) {
+        await queueCompanyEmailDraft(job);
+        okCount++;
+      }
+      toast('success', `${okCount} draft HTML masuk antrean Firebase (~1 mnt ke Gmail Drafts)`);
+    } catch (err) {
+      toast('error', err && err.message ? err.message : 'Gagal mengirim antrean draft');
+    } finally {
+      if (typeof setBtnDownloading === 'function') setBtnDownloading(btn, false);
     }
-    const bodyEl = document.getElementById('emailDraftPreviewBody');
-    const subEl = document.getElementById('emailDraftPreviewSub');
-    if (subEl) subEl.textContent = `${_pendingEmailDraftJobs.length} draft email siap diperiksa sebelum masuk antrean Gmail Drafts.`;
-    if (bodyEl) {
-      bodyEl.innerHTML = _pendingEmailDraftJobs.map((job, idx) => `
-        <div style="border:1px solid var(--border); border-radius:16px; overflow:hidden; background:var(--surface);">
-          <div style="padding:10px 14px; border-bottom:1px solid var(--border); font-size:12px; display:flex; flex-direction:column; gap:3px;">
-            <div><strong>#${idx + 1} Subject:</strong> ${esc(job.subject)}</div>
-            <div><strong>To:</strong> <span class="mono">${esc(job.to)}</span></div>
-            ${job.cc ? `<div><strong>CC:</strong> <span class="mono">${esc(job.cc)}</span></div>` : ''}
-          </div>
-          <div style="padding:8px; background:#f5f5f7;">${job.htmlBody}</div>
-        </div>`).join('');
-    }
-    modal.classList.add('open');
   }
+
+  function resetActiveReport() {
+    reportSlots[activeTab] = { detailText: '', toMap: {}, reports: [], slot: '1', seal: '-', expanded: {}, pasteNote: '' };
+    document.getElementById('repPasteInput').value = '';
+    updateDots();
+    renderReportView();
+    toast('info', 'Slot direset.');
+  }
+
+  function toUnicodeBold(str) {
+    return Array.from(String(str || '')).map(ch => {
+      const c = ch.charCodeAt(0);
+      if (c >= 65 && c <= 90) return String.fromCodePoint(0x1D5D4 + (c - 65));
+      if (c >= 97 && c <= 122) return String.fromCodePoint(0x1D5EE + (c - 97));
+      if (c >= 48 && c <= 57) return String.fromCodePoint(0x1D7EC + (c - 48));
+      return ch;
+    }).join('');
+  }
+
+  function copyActiveReport(btn) {
+    const st = reportSlots[activeTab];
+    if (!st.reports.length) return toast('warning', 'Belum ada data report.');
+    if (btn && btn.classList) {
+      btn.classList.remove('is-action-pulse');
+      void btn.offsetWidth;
+      btn.classList.add('is-action-pulse');
+    }
+    const p = st.reports[0], waktu = p.departed.replace(/^Departed:\s*/i, '').trim() || '-';
+    let msg = '';
+    if (st.reports.length === 1) {
+      msg = `𝗢𝗨𝗧𝗕𝗢𝗨𝗡𝗗 𝗥𝗘𝗣𝗢𝗥𝗧 | 𝗠𝗘𝗗𝗔𝗡 𝗗𝗖\nBerikut informasi keberangkatan LH menuju ${toUnicodeBold(p.hubName)}:\n\n𝗧𝗮𝗻𝗴𝗴𝗮𝗹: ${p.date}\n𝗪𝗮𝗸𝘁𝘂 𝗕𝗲𝗿𝗮𝗻𝗴𝗸𝗮𝘁: ${waktu}\n𝗦𝗹𝗼𝘁: ${st.slot}\n𝗟𝗛 𝗧𝗿𝗶𝗽 𝗡𝘂𝗺𝗯𝗲𝗿: ${p.ltNumber}\n𝗤𝘁𝘆 𝗧𝗢: ${p.qtyTo}\n𝗤𝘁𝘆 𝗣𝗮𝗿𝗰𝗲𝗹: ${p.qtyParcel}\n𝗩𝗲𝗵𝗶𝗰𝗹𝗲 𝗣𝗹𝗮𝘁𝗲: ${p.vehiclePlate}\n𝗗𝗿𝗶𝘃𝗲𝗿: ${p.driver}\n𝗦𝗲𝗮𝗹: ${st.seal}`;
+    } else {
+      let totTo = 0, totPcs = 0;
+      const lines = st.reports.map((h, i) => { totTo += h.qtyTo; totPcs += h.qtyParcel; return `${i + 1}. ${toUnicodeBold(h.hubName)} — ${h.qtyTo} TO | ${h.qtyParcel} Parcel`; });
+      msg = `𝗢𝗨𝗧𝗕𝗢𝗨𝗡𝗗 𝗥𝗘𝗣𝗢𝗥𝗧 | 𝗠𝗘𝗗𝗔𝗡 𝗗𝗖\nBerikut informasi keberangkatan LH menuju ${st.reports.length} Hub tujuan:\n\n𝗧𝗮𝗻𝗴𝗴𝗮𝗹: ${p.date}\n𝗪𝗮𝗸𝘁𝘂 𝗕𝗲𝗿𝗮𝗻𝗴𝗸𝗮𝘁: ${waktu}\n𝗦𝗹𝗼𝘁: ${st.slot}\n𝗟𝗛 𝗧𝗿𝗶𝗽 𝗡𝘂𝗺𝗯𝗲𝗿: ${p.ltNumber}\n𝗩𝗲𝗵𝗶𝗰𝗹𝗲 𝗣𝗹𝗮𝘁𝗲: ${p.vehiclePlate}\n𝗗𝗿𝗶𝘃𝗲𝗿: ${p.driver}\n𝗦𝗲𝗮𝗹: ${st.seal}\n\n𝗥𝗶𝗻𝗰𝗶𝗮𝗻 𝗠𝘂𝗮𝘁𝗮𝗻 𝗽𝗲𝗿 𝗛𝘂𝗯:\n${lines.join('\n')}\n\n𝗧𝗼𝘁𝗮𝗹 𝗠𝘂𝗮𝘁𝗮𝗻: ${totTo} TO | ${totPcs} Parcel`;
+    }
+    navigator.clipboard?.writeText(msg);
+    if (typeof showPillToast === 'function') showPillToast('Format Report disalin ke clipboard!', 'ok');
+  }
+
+  function buildReportEmailHtml(r, slotVal, sealVal) {
+    const cleanDep = String(r.departed || '-').replace(/^Departed:\s*/i, '').trim() || '-';
+    const toList = r.toDetails || [];
+    const toRows = toList.map((t, idx) => `
+      <tr>
+        <td style="padding:7px 10px; border-bottom:1px solid #ececef; font-family:'SF Mono',ui-monospace,Consolas,monospace; font-size:11.5px; color:#1d1d1f;">${esc(t.toNumber)}</td>
+        <td style="padding:7px 10px; border-bottom:1px solid #ececef; text-align:right; font-weight:600; font-size:11.5px; color:#1d1d1f;">${esc(t.qty)}</td>
+      </tr>`).join('');
+    return `
+      <div style="margin:0; padding:20px 14px; background:#F5F5F7; font-family:-apple-system,BlinkMacSystemFont,'SF Pro Text','Segoe UI',Roboto,sans-serif; color:#1D1D1F; font-size:13px; line-height:1.45;">
+        <div style="max-width:640px; margin:0 auto;">
+          <!-- Header Toolbar Card -->
+          <div style="background:#FFFFFF; border:1px solid rgba(60,60,67,0.12); border-radius:14px; padding:12px 18px; margin-bottom:14px;">
+            <table style="width:100%; border-collapse:collapse;">
+              <tr>
+                <td style="vertical-align:middle;">
+                  <span style="display:inline-block; width:10px; height:10px; border-radius:50%; background:#FF5F56; margin-right:5px;"></span>
+                  <span style="display:inline-block; width:10px; height:10px; border-radius:50%; background:#FFBD2E; margin-right:5px;"></span>
+                  <span style="display:inline-block; width:10px; height:10px; border-radius:50%; background:#27C93F; margin-right:10px;"></span>
+                  <span style="font-size:15px; font-weight:600; color:#1D1D1F; letter-spacing:-0.015em; vertical-align:middle;">Report Outbound</span>
+                  <span style="display:inline-block; margin-left:8px; font-size:11px; font-weight:600; padding:2px 9px; border-radius:999px; background:rgba(0,122,255,0.12); color:#007AFF; vertical-align:middle;">Medan DC</span>
+                </td>
+                <td style="text-align:right; vertical-align:middle;">
+                  <span style="display:inline-block; font-size:11px; font-weight:500; color:#6E6E73; padding:4px 10px; border-radius:999px; background:rgba(118,118,128,0.10);">Pre Alert Line Haul</span>
+                </td>
+              </tr>
+            </table>
+          </div>
+
+          <!-- Trip Inspector Card -->
+          <div style="background:#FFFFFF; border:1px solid rgba(60,60,67,0.12); border-radius:14px; padding:14px 18px; margin-bottom:14px;">
+            <table style="width:100%; border-collapse:collapse;">
+              <tr>
+                <td style="padding:4px 8px 8px 0; vertical-align:top; width:34%;">
+                  <div style="font-size:10.5px; font-weight:600; color:#6E6E73; text-transform:uppercase; letter-spacing:0.03em;">LH Trip Number</div>
+                  <div style="font-size:13px; font-weight:600; font-family:'SF Mono',ui-monospace,Menlo,Consolas,monospace; color:#007AFF; margin-top:2px;">${esc(r.ltNumber)}</div>
+                </td>
+                <td style="padding:4px 8px 8px 0; vertical-align:top; width:33%;">
+                  <div style="font-size:10.5px; font-weight:600; color:#6E6E73; text-transform:uppercase; letter-spacing:0.03em;">Waktu Berangkat</div>
+                  <div style="font-size:13px; font-weight:600; color:#1D1D1F; margin-top:2px;">${esc(r.date)} &middot; ${esc(cleanDep)}</div>
+                </td>
+                <td style="padding:4px 0 8px 0; vertical-align:top; width:33%;">
+                  <div style="font-size:10.5px; font-weight:600; color:#6E6E73; text-transform:uppercase; letter-spacing:0.03em;">Armada &amp; Driver</div>
+                  <div style="font-size:13px; font-weight:600; color:#1D1D1F; margin-top:2px;">${esc(r.vehiclePlate)} &middot; ${esc(r.driver)}</div>
+                </td>
+              </tr>
+              <tr>
+                <td style="padding:6px 8px 2px 0; vertical-align:top;">
+                  <div style="font-size:10.5px; font-weight:600; color:#6E6E73; text-transform:uppercase; letter-spacing:0.03em;">Slot</div>
+                  <div style="font-size:12.5px; font-weight:600; color:#1D1D1F; background:rgba(118,118,128,0.10); border-radius:8px; padding:5px 9px; margin-top:3px; display:inline-block;">${esc(slotVal || '-')}</div>
+                </td>
+                <td style="padding:6px 8px 2px 0; vertical-align:top;">
+                  <div style="font-size:10.5px; font-weight:600; color:#6E6E73; text-transform:uppercase; letter-spacing:0.03em;">Seal</div>
+                  <div style="font-size:12.5px; font-weight:600; color:#1D1D1F; background:rgba(118,118,128,0.10); border-radius:8px; padding:5px 9px; margin-top:3px; display:inline-block;">${esc(sealVal || '-')}</div>
+                </td>
+                <td style="padding:6px 0 2px 0; vertical-align:top;">
+                  <div style="font-size:10.5px; font-weight:600; color:#6E6E73; text-transform:uppercase; letter-spacing:0.03em;">Total Muatan</div>
+                  <div style="margin-top:4px;">
+                    <span style="display:inline-block; padding:4px 9px; border-radius:8px; background:rgba(118,118,128,0.10); font-size:12px; font-weight:600; color:#1D1D1F; margin-right:4px;">${Number(r.qtyTo) || 0} TO</span>
+                    <span style="display:inline-block; padding:4px 9px; border-radius:8px; background:rgba(118,118,128,0.10); font-size:12px; font-weight:600; color:#1D1D1F;">${Number(r.qtyParcel) || 0} Parcel</span>
+                  </div>
+                </td>
+              </tr>
+            </table>
+          </div>
+
+          <!-- Hub Card -->
+          <div style="background:#FFFFFF; border:1px solid rgba(60,60,67,0.12); border-radius:16px; padding:16px 18px;">
+            <table style="width:100%; border-collapse:collapse; margin-bottom:12px;">
+              <tr>
+                <td style="font-size:15px; font-weight:600; letter-spacing:-0.01em; color:#1D1D1F;">${esc(r.hubName)}</td>
+                <td style="text-align:right;"><span style="display:inline-block; font-size:11px; font-weight:600; color:#6E6E73; background:rgba(118,118,128,0.10); padding:2px 9px; border-radius:999px;">1</span></td>
+              </tr>
+            </table>
+
+            <!-- KPI Grid -->
+            <table style="width:100%; border-collapse:collapse; margin-bottom:12px;">
+              <tr>
+                <td style="width:49%; background:rgba(118,118,128,0.10); border-radius:11px; padding:10px; text-align:center;">
+                  <div style="font-size:11px; color:#6E6E73; font-weight:500;">Qty TO</div>
+                  <div style="font-size:18px; font-weight:700; color:#1D1D1F; margin-top:2px;">${Number(r.qtyTo) || 0}</div>
+                </td>
+                <td style="width:2%;"></td>
+                <td style="width:49%; background:rgba(118,118,128,0.10); border-radius:11px; padding:10px; text-align:center;">
+                  <div style="font-size:11px; color:#6E6E73; font-weight:500;">Qty Parcel</div>
+                  <div style="font-size:18px; font-weight:700; color:#1D1D1F; margin-top:2px;">${Number(r.qtyParcel) || 0}</div>
+                </td>
+              </tr>
+            </table>
+
+            <!-- Detail TO Number -->
+            <div style="background:rgba(118,118,128,0.10); border-radius:10px; padding:8px 11px; font-size:12px; font-weight:600; color:#1D1D1F; margin-bottom:8px;">
+              Detail TO Number (${toList.length})
+            </div>
+            <div style="border:1px solid rgba(60,60,67,0.12); border-radius:10px; overflow:hidden;">
+              <table style="width:100%; border-collapse:collapse; font-size:11.5px;">
+                <thead>
+                  <tr style="background:#FAFAFC;">
+                    <th style="padding:7px 10px; text-align:left; color:#6E6E73; font-weight:600; border-bottom:1px solid rgba(60,60,67,0.12);">TO Number</th>
+                    <th style="padding:7px 10px; text-align:right; color:#6E6E73; font-weight:600; border-bottom:1px solid rgba(60,60,67,0.12);">Qty</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  ${toRows || '<tr><td colspan="2" style="padding:10px; text-align:center; color:#6E6E73;">Tidak ada detail TO</td></tr>'}
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          <!-- Catatan SLA & Signature Card -->
+          <div style="background:#FFFFFF; border:1px solid rgba(60,60,67,0.12); border-radius:16px; padding:16px 18px; margin-top:14px;">
+            <div style="background:#FEF2F2; border-left:3px solid #EF4444; border-radius:6px; padding:12px 14px; font-size:12.5px; line-height:1.5; color:#7F1D1D;">
+              <strong>Catatan SLA:</strong> Jika dalam waktu <strong>3 jam</strong> sejak barang tiba tidak terdapat konfirmasi, maka tanggung jawab atas paket sepenuhnya beralih ke pihak <strong>${esc(r.hubName || 'Hub Tujuan')}</strong>.
+            </div>
+            <div style="margin-top:16px; padding-top:14px; border-top:1px solid #ECECEF;">
+              <div style="font-size:12.5px; color:#6E6E73; margin-bottom:8px;">Best regards,</div>
+              <div style="font-size:14.5px; font-weight:700; color:#1D1D1F; letter-spacing:-0.01em;">Muhammad Imam Mustaqim</div>
+              <div style="font-size:12.5px; color:#6E6E73; margin-top:2px; margin-bottom:10px;">SOC Team Lead | Medan DC</div>
+              <table style="width:100%; border-collapse:collapse; font-size:12px; line-height:1.45;">
+                <tr>
+                  <td style="padding:2px 10px 2px 0; color:#6E6E73; width:58px; vertical-align:top;">Seatalk</td>
+                  <td style="padding:2px 0; vertical-align:top;"><a href="https://seatalkweb.com/" target="_blank" rel="noopener noreferrer" style="color:#007AFF; text-decoration:none;">imam.mustaqim@spxexpress.com</a></td>
+                </tr>
+                <tr>
+                  <td style="padding:2px 10px 2px 0; color:#6E6E73; width:58px; vertical-align:top;">Address</td>
+                  <td style="padding:2px 0; vertical-align:top;"><a href="https://www.google.com/maps/search/?api=1&amp;query=Jl.+Medan+-+Tanjung+Morawa+KM+13,5,+Desa+Bangun+Sari,+Kec.+Tanjung+Morawa,+Kab.+Deli+Serdang,+Sumatera+Utara" target="_blank" rel="noopener noreferrer" style="color:#007AFF; text-decoration:none;">Jl. Medan - Tanjung Morawa KM 13,5. Desa Bangun Sari, Kec. Tanjung Morawa, Kab. Deli Serdang, Sumatera Utara.</a></td>
+                </tr>
+              </table>
+            </div>
+          </div>
+
+          <div style="text-align:center; padding-top:16px; font-size:11.5px; color:#6E6E73;">
+            &copy; 2026 Outbound Team B. All rights reserved.
+          </div>
+        </div>
+      </div>`;
+  }
+
+
 
   // ===== PARSER CEK COT 1:1 DARI SPX FORMATTER =====
   document.getElementById('cotPasteInput').addEventListener('paste', function(e) {
@@ -9355,7 +9493,8 @@
   }
 
   function toggleMemberPinField() {
-    const role = document.getElementById('mRole').value;
+    const prevRole = editingMemberIdx !== null && members[editingMemberIdx] ? members[editingMemberIdx].role : 'OPERATOR';
+    const role = document.getElementById('mRole').value || prevRole || 'OPERATOR';
     if (role === 'TEAM LEAD') {
       const existingTl = members.findIndex((x, i) => x.role === 'TEAM LEAD' && i !== editingMemberIdx);
       if (existingTl !== -1) return showPillToast('Role Team Lead hanya boleh 1 orang (' + members[existingTl].nama + ')', 'warn');
@@ -9385,7 +9524,18 @@
     draftMemberPhoto = m.foto || '';
     document.getElementById('mNama').value = m.nama;
     document.getElementById('mOpsId').value = m.id;
-    document.getElementById('mRole').value = m.role;
+    const roleSel = document.getElementById('mRole');
+    const targetRole = String(m.role || 'OPERATOR').trim();
+    if (roleSel) {
+      const hasOpt = Array.from(roleSel.options).some(o => o.value === targetRole);
+      if (!hasOpt && targetRole) {
+        const opt = document.createElement('option');
+        opt.value = targetRole;
+        opt.textContent = targetRole;
+        roleSel.appendChild(opt);
+      }
+      roleSel.value = targetRole || 'OPERATOR';
+    }
     document.getElementById('mJoin').value = m.join;
     const mPinEl = document.getElementById('mPin');
     if (mPinEl) {
