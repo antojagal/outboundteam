@@ -7732,9 +7732,16 @@
     document.getElementById('inDestName').value = '';
     document.getElementById('inDestEmail').value = '';
     renderEmailManager();
+    if (typeof saveLocalState === 'function') saveLocalState();
+    if (typeof scheduleCloudSync === 'function') scheduleCloudSync();
     toast('success', `Email tujuan ${hub} ditambahkan.`);
   }
-  function removeDestEmail(i) { destEmailList.splice(i, 1); renderEmailManager(); }
+  function removeDestEmail(i) {
+    destEmailList.splice(i, 1);
+    renderEmailManager();
+    if (typeof saveLocalState === 'function') saveLocalState();
+    if (typeof scheduleCloudSync === 'function') scheduleCloudSync();
+  }
 
   function addCcEmail() {
     const nama = document.getElementById('inCcName').value.trim();
@@ -7744,6 +7751,8 @@
     document.getElementById('inCcName').value = '';
     document.getElementById('inCcEmail').value = '';
     renderEmailManager();
+    if (typeof saveLocalState === 'function') saveLocalState();
+    if (typeof scheduleCloudSync === 'function') scheduleCloudSync();
     toast('success', 'CC Email ditambahkan.');
   }
   function removeCcEmail(i) { ccEmailList.splice(i, 1); renderEmailManager(); if (typeof saveLocalState === 'function') saveLocalState(); if (typeof scheduleCloudSync === 'function') scheduleCloudSync(); }
@@ -8083,7 +8092,10 @@
     r.emails.split(',').map(x => x.trim()).filter(x => x.includes('@')).forEach(em => {
       destEmailList.push({ hub: r.hubName, nama: 'PIC ' + r.hubName, email: em });
     });
-    toast('success', `Email tujuan ${r.hubName} diperbarui di Daftar Email!`);
+    if (typeof renderEmailManager === 'function') renderEmailManager();
+    if (typeof saveLocalState === 'function') saveLocalState();
+    if (typeof scheduleCloudSync === 'function') scheduleCloudSync();
+    toast('success', `Email tujuan ${r.hubName} diperbarui & disinkronkan!`);
   }
 
   function buildReportPasteSummary(st, addedCount, isDetailEvent, detailLineCount) {
@@ -11994,7 +12006,8 @@ ${top3}`, action: null };
     } else {
       cloudSyncConnected = false;
       updateCloudConnBadge('Gagal Konek', false);
-      showPillToast(`Gagal sinkron ke Firebase (${cfgErrStatus || 'Rules/URL'}). Pastikan Rules Firebase sudah Publish.`, 'err');
+      const errReason = cfgErrStatus || window._lastCloudSyncErr || 'Rules/URL';
+      showPillToast(`Gagal sinkron ke Firebase (${errReason}). Pastikan Rules Firebase (.read & .write) sudah Publish.`, 'err');
     }
   }
 
@@ -12032,19 +12045,39 @@ ${top3}`, action: null };
     return await res.json();
   }
 
+  function encodeFbKey(k) {
+    return String(k || '').replace(/%/g, '%25').replace(/\./g, '%2E').replace(/\$/g, '%24').replace(/#/g, '%23').replace(/\[/g, '%5B').replace(/\]/g, '%5D').replace(/\//g, '%2F');
+  }
+  function decodeFbKey(k) {
+    try { return decodeURIComponent(String(k || '')); } catch (e) { return String(k || ''); }
+  }
+  function sanitizeForFirebase(val) {
+    if (Array.isArray(val)) return val.map(sanitizeForFirebase);
+    if (val && typeof val === 'object') {
+      const out = {};
+      Object.keys(val).forEach(k => {
+        const safeK = encodeFbKey(k) || '_empty';
+        if (val[k] !== undefined) out[safeK] = sanitizeForFirebase(val[k]);
+      });
+      return out;
+    }
+    return val;
+  }
+
   async function syncCloudState() {
     const ep = buildFirebaseEndpoint('outbound_team_b_state');
     if (!ep) return false;
     try {
+      window._lastCloudSyncErr = '';
       const payload = typeof buildFullBackupPayload === 'function' ? buildFullBackupPayload('Firebase Sync') : {};
       const syncTs = new Date().toISOString();
       lastCloudUpdatedAt = syncTs;
-      const fullPayload = {
+      const fullPayload = sanitizeForFirebase({
         ...payload,
         destEmailList: typeof destEmailList !== 'undefined' ? destEmailList : [],
         ccEmailList: typeof ccEmailList !== 'undefined' ? ccEmailList : [],
         updatedAt: syncTs
-      };
+      });
       const res = await fetch(ep, {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json' },
@@ -12055,10 +12088,17 @@ ${top3}`, action: null };
         updateCloudConnBadge('Firebase Live', true);
         return true;
       }
+      let errMsg = String(res.status || 'Error');
+      try {
+        const errJson = await res.json();
+        if (errJson && errJson.error) errMsg = `${res.status}: ${String(errJson.error).slice(0, 80)}`;
+      } catch (e) {}
+      window._lastCloudSyncErr = errMsg;
       cloudSyncConnected = false;
       updateCloudConnBadge('Gagal Konek', false);
       return false;
     } catch (e) {
+      window._lastCloudSyncErr = 'Jaringan';
       cloudSyncConnected = false;
       updateCloudConnBadge('Lokal (Offline)', false);
       return false;
@@ -12103,7 +12143,9 @@ ${top3}`, action: null };
                 if (Array.isArray(d.monState.aggregatedData)) monState.aggregatedData = d.monState.aggregatedData;
               }
               if (d.monActionStore && typeof d.monActionStore === 'object' && d.monActionStore.map) {
-                monActionStore = d.monActionStore;
+                const decodedMap = {};
+                Object.keys(d.monActionStore.map).forEach(k => { decodedMap[decodeFbKey(k)] = d.monActionStore.map[k]; });
+                monActionStore = { ...d.monActionStore, map: decodedMap };
                 try { localStorage.setItem('otb_preview_mon_actions_v1', JSON.stringify(monActionStore)); } catch (e) {}
               }
               if (d.absensiRecords && typeof d.absensiRecords === 'object') {
