@@ -587,7 +587,147 @@
     .podium-grid { grid-template-columns: minmax(0, 1fr); }
   }
 
-  </style>
+  
+  /* ===== LIQUID WATER ANIMATIONS (ENTRY PORTAL + THEME RIPPLE) ===== */
+  ::view-transition-old(root),
+  ::view-transition-new(root) {
+    animation: none;
+    mix-blend-mode: normal;
+  }
+  ::view-transition-old(root) { z-index: 1; }
+  ::view-transition-new(root) { z-index: 2; }
+  html.is-theme-switching .ambient-mesh::before,
+  html.is-theme-switching .ambient-mesh::after {
+    animation-play-state: paused !important;
+  }
+  .liquid-wave-ring {
+    position: fixed;
+    width: 30px;
+    height: 30px;
+    margin-left: -15px;
+    margin-top: -15px;
+    border-radius: 50%;
+    pointer-events: none;
+    z-index: 10000;
+    border: 2.5px solid rgba(125, 211, 252, 0.85);
+    box-shadow: 0 0 24px rgba(56, 189, 248, 0.45), inset 0 0 12px rgba(255, 255, 255, 0.45);
+    will-change: transform, opacity;
+  }
+  .water-entry-overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 9999;
+    display: none;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    background: radial-gradient(circle at 50% 45%, rgba(10, 22, 44, 0.94), rgba(3, 6, 14, 0.98));
+    backdrop-filter: blur(22px);
+    -webkit-backdrop-filter: blur(22px);
+    overflow: hidden;
+    pointer-events: all;
+  }
+  .water-entry-overlay.active { display: flex; }
+  .water-light-bloom {
+    position: absolute;
+    left: 50%;
+    top: 46%;
+    width: 140px;
+    height: 140px;
+    margin-left: -70px;
+    margin-top: -70px;
+    border-radius: 50%;
+    background: radial-gradient(circle, rgba(255, 255, 255, 0.92) 0%, rgba(186, 230, 253, 0.65) 35%, rgba(56, 189, 248, 0.22) 65%, transparent 100%);
+    opacity: 0;
+    transform: scale(0.2);
+    pointer-events: none;
+  }
+  .water-droplet-stage {
+    position: relative;
+    width: 180px;
+    height: 180px;
+    display: grid;
+    place-items: center;
+    filter: url(#otbLiquidGoo);
+  }
+  .water-mini-drop {
+    position: absolute;
+    border-radius: 50%;
+    background: radial-gradient(circle at 35% 30%, #E0F2FE, #0EA5E9);
+    box-shadow: 0 0 18px rgba(56, 189, 248, 0.6);
+    opacity: 0;
+  }
+  .water-mini-drop.d1 { width: 18px; height: 22px; top: 18px; left: 52px; }
+  .water-mini-drop.d2 { width: 13px; height: 16px; top: 28px; right: 54px; }
+  .water-droplet-avatar {
+    position: relative;
+    width: 112px;
+    height: 112px;
+    overflow: hidden;
+    display: grid;
+    place-items: center;
+    color: #fff;
+    font-weight: 800;
+    font-size: 32px;
+    background: linear-gradient(145deg, #38BDF8, #0284C7);
+    border-radius: 50%;
+    box-shadow: 0 20px 45px rgba(14, 165, 233, 0.45), inset 0 -12px 24px rgba(3, 105, 161, 0.55), inset 0 8px 18px rgba(255, 255, 255, 0.72);
+    will-change: transform, border-radius, filter, opacity;
+  }
+  .water-droplet-avatar img { width: 100%; height: 100%; object-fit: cover; transform: scale(1.06); }
+  .water-droplet-avatar::before {
+    content: "";
+    position: absolute;
+    top: 9%;
+    left: 16%;
+    width: 40%;
+    height: 20%;
+    border-radius: 50%;
+    background: radial-gradient(ellipse at center, rgba(255, 255, 255, 0.92), rgba(255, 255, 255, 0));
+    transform: rotate(-24deg);
+    z-index: 3;
+    pointer-events: none;
+  }
+  .water-droplet-avatar::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    border: 2px solid rgba(255, 255, 255, 0.6);
+    box-shadow: inset 0 0 22px rgba(186, 230, 253, 0.55);
+    z-index: 3;
+    pointer-events: none;
+  }
+  .water-ripple-layer {
+    position: absolute;
+    left: 50%;
+    top: 46%;
+    width: 120px;
+    height: 120px;
+    margin-left: -60px;
+    margin-top: -60px;
+    pointer-events: none;
+    filter: url(#otbWaterWaveFilter);
+  }
+  .water-ripple-wave {
+    position: absolute;
+    inset: 0;
+    border-radius: 50%;
+    border: 3px solid rgba(186, 230, 253, 0.85);
+    box-shadow: 0 0 32px rgba(56, 189, 248, 0.55), inset 0 0 20px rgba(255, 255, 255, 0.35);
+    opacity: 0;
+  }
+  .water-entry-caption {
+    position: relative;
+    z-index: 2;
+    margin-top: 18px;
+    text-align: center;
+    color: #F8FAFC;
+    opacity: 0;
+  }
+  .water-entry-caption strong { display: block; font-size: 16px; font-weight: 700; letter-spacing: -0.01em; }
+  .water-entry-caption span { display: block; font-size: 12px; color: rgba(226, 232, 240, 0.85); margin-top: 4px; }
+</style>
   <style>
   /* ===== MODULE STYLES (CLEAN & SCOPED) ===== */
 
@@ -2877,6 +3017,36 @@
   </style>
 </head>
 <body class="role-pic">
+  <svg width="0" height="0" style="position:absolute; pointer-events:none;" aria-hidden="true">
+    <defs>
+      <filter id="otbLiquidGoo">
+        <feGaussianBlur in="SourceGraphic" stdDeviation="2.5" result="blur" />
+        <feColorMatrix in="blur" mode="matrix" values="1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  0 0 0 18 -7" result="goo" />
+        <feComposite in="SourceGraphic" in2="goo" operator="atop" />
+      </filter>
+      <filter id="otbWaterWaveFilter" x="-30%" y="-30%" width="160%" height="160%">
+        <feTurbulence type="fractalNoise" baseFrequency="0.025 0.035" numOctaves="2" seed="3" result="noise" />
+        <feDisplacementMap in="SourceGraphic" in2="noise" scale="14" xChannelSelector="R" yChannelSelector="G" />
+      </filter>
+    </defs>
+  </svg>
+  <div id="waterEntryOverlay" class="water-entry-overlay" aria-hidden="true">
+    <div id="waterLightBloom" class="water-light-bloom"></div>
+    <div class="water-ripple-layer">
+      <div id="otbRw1" class="water-ripple-wave"></div>
+      <div id="otbRw2" class="water-ripple-wave"></div>
+      <div id="otbRw3" class="water-ripple-wave"></div>
+    </div>
+    <div class="water-droplet-stage">
+      <div id="otbMiniDrop1" class="water-mini-drop d1"></div>
+      <div id="otbMiniDrop2" class="water-mini-drop d2"></div>
+      <div id="waterDropletAvatar" class="water-droplet-avatar">OB</div>
+    </div>
+    <div id="waterEntryCaption" class="water-entry-caption">
+      <strong id="waterEntryName">Outbound Team B</strong>
+      <span id="waterEntryRole">Medan DC</span>
+    </div>
+  </div>
   <div class="bg-canvas"></div>
   <div class="pill-toast-wrap" id="pillToastWrap"><div class="pill-toast"><span class="toast-dot ok" id="toastDot"></span><span id="toastText">Siap</span></div></div>
 
@@ -2903,7 +3073,7 @@
           <h2 style="font-size:19px; font-weight:800; letter-spacing:-0.02em;">Masuk Dashboard</h2>
           <p style="font-size:12.5px; color:var(--ink-muted);">Outbound Team B • Medan DC</p>
         </div>
-        <button type="button" class="icon-btn theme-toggle-btn" onclick="toggleTheme()" title="Ganti Tema"></button>
+        <button type="button" class="icon-btn theme-toggle-btn" onclick="toggleTheme(event)" title="Ganti Tema"></button>
       </div>
       <div class="form-group">
         <label>Ops ID</label>
@@ -3023,7 +3193,7 @@
             <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
             <span class="dock-badge" id="topbarNotifBadge" style="top:1px; right:1px;"></span>
           </button>
-          <button type="button" class="icon-btn theme-toggle-btn" onclick="toggleTheme()" title="Ganti Tema"></button>
+          <button type="button" class="icon-btn theme-toggle-btn" onclick="toggleTheme(event)" title="Ganti Tema"></button>
         </div>
       </header>
       <div id="liveBroadcastBanner" style="display:none; margin-bottom:2px;"></div>
@@ -3774,7 +3944,7 @@
             </select>
           </div>
           <div style="display:flex; gap:8px;">
-            <button type="button" class="btn btn-ghost btn-sm" onclick="copyBreakPlanWa()">Salin Jadwal ke WA</button>
+            <button type="button" class="btn btn-ghost btn-sm" onclick="copyBreakPlanWa(this)">Salin Jadwal ke WA</button>
             <button type="button" class="btn btn-primary btn-sm" onclick="renderBreakPlanner(true)">Susun Ulang</button>
           </div>
         </div>
@@ -4216,11 +4386,65 @@
       btn.title = isDark ? 'Ganti ke Light Mode' : 'Ganti ke Dark Mode';
     });
   }
-  function toggleTheme() {
+  let _themeSwitching = false;
+  function spawnLiquidThemeWaves(x, y) {
+    const maxDist = Math.hypot(Math.max(x, window.innerWidth - x), Math.max(y, window.innerHeight - y));
+    const targetScale = Math.ceil((maxDist * 2.15) / 30);
+    [0, 85].forEach((delay, idx) => {
+      const ring = document.createElement('div');
+      ring.className = 'liquid-wave-ring';
+      ring.style.left = x + 'px';
+      ring.style.top = y + 'px';
+      document.body.appendChild(ring);
+      if (typeof ring.animate === 'function') {
+        const anim = ring.animate([
+          { transform: 'scale(0.4)', opacity: idx === 0 ? 0.9 : 0.6 },
+          { transform: `scale(${targetScale})`, opacity: 0 }
+        ], { duration: 1050, delay, easing: 'cubic-bezier(0.16, 1, 0.3, 1)', fill: 'forwards' });
+        anim.onfinish = () => ring.remove();
+      } else {
+        setTimeout(() => ring.remove(), 1100);
+      }
+    });
+  }
+  function toggleTheme(ev) {
+    if (_themeSwitching) return;
     const next = document.documentElement.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
-    document.documentElement.setAttribute('data-theme', next);
-    try { localStorage.setItem('otb_preview_theme', next); } catch (e) {}
-    syncThemeIcons(next);
+    const applyNext = () => {
+      document.documentElement.setAttribute('data-theme', next);
+      try { localStorage.setItem('otb_preview_theme', next); } catch (e) {}
+      syncThemeIcons(next);
+    };
+    const reduceMotion = typeof window !== 'undefined' && window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (reduceMotion) {
+      applyNext();
+      showPillToast(next === 'dark' ? 'Dark Mode Aktif' : 'Light Mode Aktif', 'ok');
+      return;
+    }
+    const rect = ev && ev.currentTarget && ev.currentTarget.getBoundingClientRect ? ev.currentTarget.getBoundingClientRect() : null;
+    const x = (ev && ev.clientX) ? ev.clientX : (rect ? rect.left + rect.width / 2 : window.innerWidth / 2);
+    const y = (ev && ev.clientY) ? ev.clientY : (rect ? rect.top + rect.height / 2 : window.innerHeight / 2);
+    const endRadius = Math.hypot(Math.max(x, window.innerWidth - x), Math.max(y, window.innerHeight - y));
+
+    if (typeof document.startViewTransition === 'function') {
+      _themeSwitching = true;
+      document.documentElement.classList.add('is-theme-switching');
+      const transition = document.startViewTransition(applyNext);
+      transition.ready.then(() => {
+        spawnLiquidThemeWaves(x, y);
+        document.documentElement.animate(
+          { clipPath: [`circle(0px at ${x}px ${y}px)`, `circle(${endRadius}px at ${x}px ${y}px)`] },
+          { duration: 1050, easing: 'cubic-bezier(0.16, 1, 0.3, 1)', pseudoElement: '::view-transition-new(root)' }
+        );
+      }).catch(() => {});
+      transition.finished.finally(() => {
+        _themeSwitching = false;
+        document.documentElement.classList.remove('is-theme-switching');
+      });
+    } else {
+      spawnLiquidThemeWaves(x, y);
+      applyNext();
+    }
     showPillToast(next === 'dark' ? 'Dark Mode Aktif' : 'Light Mode Aktif', 'ok');
   }
   syncThemeIcons(document.documentElement.getAttribute('data-theme') || 'light');
@@ -4327,7 +4551,7 @@
     window.scrollTo({ top: 0, behavior: 'smooth' });
   }
 
-  function openLoginGate() { document.body.classList.add('is-logged-out'); if (typeof renderRecentOpsChips === 'function') renderRecentOpsChips(); if (typeof checkLoginBiometricVisibility === 'function') checkLoginBiometricVisibility();
+  function openLoginGate() { window._pinSetupPending = false; currentUserId = ''; currentRole = 'TAMU'; document.body.classList.add('is-logged-out'); if (typeof renderRecentOpsChips === 'function') renderRecentOpsChips(); if (typeof checkLoginBiometricVisibility === 'function') checkLoginBiometricVisibility();
       if (typeof renderAdminTab === 'function' && typeof adminTab !== 'undefined' && adminTab === 'identitas') renderAdminTab(); const o=document.getElementById('loginOpsId'), p=document.getElementById('loginPin'), g=document.getElementById('loginPinGroup'); if(o) o.value=''; if(p) p.value=''; if(g) g.style.display='none'; if (typeof resetLoginAnimState === 'function') resetLoginAnimState(); document.getElementById('loginGate').classList.remove('hidden'); }
   let currentRole = 'TAMU';
   let currentUserId = '';
@@ -4457,8 +4681,10 @@
   function playLoginSuccessTransition(info, onComplete) {
     const gate = document.getElementById('loginGate');
     const card = document.getElementById('loginCard');
+    const ov = document.getElementById('waterEntryOverlay');
+    const drop = document.getElementById('waterDropletAvatar');
     const reduceMotion = typeof window !== 'undefined' && window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    if (!gate || !card || reduceMotion) {
+    if (!gate || !card || !ov || !drop || reduceMotion || typeof drop.animate !== 'function') {
       if (gate) gate.classList.add('hidden');
       document.body.classList.remove('is-logged-out');
       if (typeof onComplete === 'function') onComplete();
@@ -4466,22 +4692,95 @@
     }
     if (_loginAnimating) return;
     _loginAnimating = true;
-    const lsoAv = document.getElementById('lsoAvatar');
-    const lsoNm = document.getElementById('lsoName');
-    const lsoRl = document.getElementById('lsoRole');
-    if (lsoAv) lsoAv.innerHTML = info.foto ? `<img src="${info.foto}" alt="${esc(info.nama)}">` : esc(info.initials || getInitials(info.nama));
-    if (lsoNm) lsoNm.textContent = 'Selamat datang, ' + info.nama;
-    if (lsoRl) lsoRl.textContent = info.roleLabel || info.role || 'Outbound Team B';
-    card.classList.add('is-success');
-    setTimeout(() => {
-      gate.classList.add('is-exiting');
-      setTimeout(() => {
-        gate.classList.add('hidden');
-        document.body.classList.remove('is-logged-out');
-        resetLoginAnimState();
-        if (typeof onComplete === 'function') onComplete();
-      }, 240);
-    }, 560);
+
+    drop.innerHTML = info.foto ? `<img src="${info.foto}" alt="${esc(info.nama)}">` : esc(info.initials || getInitials(info.nama));
+    const nm = document.getElementById('waterEntryName');
+    const rl = document.getElementById('waterEntryRole');
+    if (nm) nm.textContent = 'Selamat datang, ' + info.nama;
+    if (rl) rl.textContent = info.roleLabel || info.role || 'Outbound Team B';
+
+    const d1 = document.getElementById('otbMiniDrop1');
+    const d2 = document.getElementById('otbMiniDrop2');
+    const bloom = document.getElementById('waterLightBloom');
+    const cap = document.getElementById('waterEntryCaption');
+    const rw1 = document.getElementById('otbRw1');
+    const rw2 = document.getElementById('otbRw2');
+    const rw3 = document.getElementById('otbRw3');
+    const appShell = document.querySelector('.app-shell');
+
+    ov.classList.add('active');
+    gate.classList.add('hidden');
+    document.body.classList.remove('is-logged-out');
+
+    drop.animate([
+      { offset: 0,    opacity: 0.22, filter: 'brightness(0.32)', transform: 'translateY(-150px) scaleX(0.66) scaleY(1.34)', borderRadius: '50% 50% 44% 56% / 68% 68% 32% 32%' },
+      { offset: 0.32, opacity: 0.96, filter: 'brightness(0.85)', transform: 'translateY(10px) scaleX(1.24) scaleY(0.78)',   borderRadius: '44% 56% 52% 48% / 42% 42% 58% 58%' },
+      { offset: 0.46, opacity: 1,    filter: 'brightness(1.12)', transform: 'translateY(-10px) scaleX(0.94) scaleY(1.08)', borderRadius: '52% 48% 49% 51% / 56% 56% 44% 44%' },
+      { offset: 0.60, opacity: 1,    filter: 'brightness(1.08)', transform: 'translateY(0) scale(1.03)',                    borderRadius: '48% 52% 50% 50% / 50% 48% 52% 50%' },
+      { offset: 0.80, opacity: 1,    filter: 'brightness(1.1)',  transform: 'translateY(0) scale(1)',                       borderRadius: '50%' },
+      { offset: 1,    opacity: 0,    filter: 'brightness(1.35)', transform: 'translateY(-12px) scale(1.55)',                borderRadius: '50%' }
+    ], { duration: 1750, easing: 'cubic-bezier(0.22, 1, 0.36, 1)', fill: 'forwards' });
+
+    if (d1) d1.animate([
+      { offset: 0, opacity: 0, transform: 'translate(-12px, -95px) scale(0.5)' },
+      { offset: 0.30, opacity: 0.9, transform: 'translate(14px, 16px) scale(1)' },
+      { offset: 0.48, opacity: 0, transform: 'translate(28px, 38px) scale(0.3)' }
+    ], { duration: 1050, easing: 'ease-in', fill: 'forwards' });
+
+    if (d2) d2.animate([
+      { offset: 0, opacity: 0, transform: 'translate(10px, -115px) scale(0.4)' },
+      { offset: 0.34, opacity: 0.85, transform: 'translate(-12px, 18px) scale(0.95)' },
+      { offset: 0.52, opacity: 0, transform: 'translate(-24px, 34px) scale(0.2)' }
+    ], { duration: 1100, easing: 'ease-in', fill: 'forwards' });
+
+    [rw1, rw2, rw3].forEach((rw, idx) => {
+      if (!rw) return;
+      rw.animate([
+        { opacity: 0, transform: 'scale(0.4)', borderWidth: '3.5px' },
+        { opacity: 0.9, offset: 0.14 },
+        { opacity: 0, transform: `scale(${5.2 + idx * 1.2})`, borderWidth: '1px' }
+      ], { duration: 1200, delay: 500 + idx * 140, easing: 'cubic-bezier(0.16, 1, 0.3, 1)', fill: 'forwards' });
+    });
+
+    if (bloom) bloom.animate([
+      { opacity: 0, transform: 'scale(0.2)' },
+      { opacity: 0.95, transform: 'scale(5)', offset: 0.42 },
+      { opacity: 0.35, transform: 'scale(20)', offset: 0.82 },
+      { opacity: 0, transform: 'scale(26)' }
+    ], { duration: 1250, delay: 520, easing: 'cubic-bezier(0.16, 1, 0.3, 1)', fill: 'forwards' });
+
+    if (cap) cap.animate([
+      { offset: 0, opacity: 0, transform: 'translateY(14px)' },
+      { offset: 0.28, opacity: 1, transform: 'translateY(0)' },
+      { offset: 0.72, opacity: 1, transform: 'translateY(0)' },
+      { offset: 1, opacity: 0, transform: 'translateY(-10px)' }
+    ], { duration: 1500, delay: 120, easing: 'ease-out', fill: 'forwards' });
+
+    if (appShell && typeof appShell.animate === 'function') {
+      const shellAnim = appShell.animate([
+        { offset: 0, opacity: 0.2, clipPath: 'circle(0% at 50% 46%)', transform: 'scale(0.96)' },
+        { offset: 0.5, opacity: 1, clipPath: 'circle(52% at 50% 46%)', transform: 'scale(1.01)' },
+        { offset: 1, opacity: 1, clipPath: 'circle(150% at 50% 46%)', transform: 'scale(1)' }
+      ], { duration: 900, delay: 980, easing: 'cubic-bezier(0.16, 1, 0.3, 1)', fill: 'forwards' });
+      shellAnim.onfinish = () => {
+        appShell.style.clipPath = '';
+        appShell.style.opacity = '';
+        appShell.style.transform = '';
+      };
+    }
+
+    const ovAnim = ov.animate([
+      { offset: 0, opacity: 1, background: 'radial-gradient(circle at 50% 45%, rgba(10, 22, 44, 0.94), rgba(3, 6, 14, 0.98))' },
+      { offset: 0.45, opacity: 1, background: 'radial-gradient(circle at 50% 45%, rgba(14, 48, 92, 0.82), rgba(6, 14, 30, 0.9))' },
+      { offset: 0.78, opacity: 0.35, background: 'radial-gradient(circle at 50% 45%, rgba(240, 248, 255, 0.25), rgba(240, 248, 255, 0.04))' },
+      { offset: 1, opacity: 0 }
+    ], { duration: 1850, easing: 'ease-in-out', fill: 'forwards' });
+
+    ovAnim.onfinish = () => {
+      ov.classList.remove('active');
+      resetLoginAnimState();
+      if (typeof onComplete === 'function') onComplete();
+    };
   }
 
   (function initLoginGateMotion() {
@@ -4672,6 +4971,11 @@
       switchView('monitoring', 'Monitoring Istirahat');
     }
     if (typeof renderLiveBroadcastBanner === 'function') renderLiveBroadcastBanner();
+              if (typeof renderAdminTab === 'function' && document.getElementById('view-admin')?.classList.contains('active')) {
+                const activeEl = document.activeElement;
+                const isTypingInAdmin = activeEl && document.getElementById('view-admin')?.contains(activeEl) && /^(INPUT|TEXTAREA|SELECT)$/i.test(activeEl.tagName);
+                if (!isTypingInAdmin) renderAdminTab();
+              }
     if (typeof renderTable === 'function') renderTable();
   }
   function renderLiveBroadcastBanner() {
@@ -4699,7 +5003,7 @@
       if (!pin) { shakeLoginCard(); setTimeout(() => { const p = document.getElementById('loginPin'); if (p) p.focus(); }, 60); return showPillToast('Akun ini mewajibkan PIN keamanan', 'warn'); }
       if (!verifyMemberPin(pin, found)) { shakeLoginCard(); return showPillToast('OPS ID atau PIN tidak sesuai', 'err'); }
     }
-    currentUserId = found.id;
+    window._pinSetupPending = false; currentUserId = found.id;
     const now = new Date();
     const sh = typeof calculateShift === 'function' ? calculateShift(now.getFullYear(), now.getMonth(), now.getDate()) : { short: 'Shift 1' };
     document.getElementById('sbUserName').textContent = found.nama;
@@ -4719,6 +5023,7 @@
     });
   }
   function doGuestLogin() {
+    window._pinSetupPending = false;
     currentUserId = 'TAMU';
     document.getElementById('sbUserName').textContent = 'Tamu (Read-Only)';
     document.getElementById('sbUserRole').textContent = 'TAMU • Hanya Lihat';
@@ -4745,14 +5050,17 @@
     return `<div class="avatar-dot ${extraClass}" style="width:${size}px; height:${size}px; font-size:${Math.max(10, Math.round(size * 0.34))}px;">${inner}</div>`;
   }
   function syncSidebarUserAvatar() {
-    const pic = members[0];
-    if (!pic) return;
+    if (!currentUserId || currentUserId === 'TAMU' || currentUserId === 'SETUP_AWAL') return;
+    const activeUser = members.find(m => String(m.id || '').toLowerCase() === String(currentUserId || '').toLowerCase());
+    if (!activeUser) return;
+    const now = new Date();
+    const sh = typeof calculateShift === 'function' ? calculateShift(now.getFullYear(), now.getMonth(), now.getDate()) : { short: 'Shift 1' };
     const el = document.getElementById('sbUserAvatar');
-    if (el) el.innerHTML = pic.foto ? `<img src="${pic.foto}" alt="${esc(pic.nama)}">` : esc(getInitials(pic.nama));
+    if (el) el.innerHTML = activeUser.foto ? `<img src="${activeUser.foto}" alt="${esc(activeUser.nama)}">` : esc(getInitials(activeUser.nama));
     const nm = document.getElementById('sbUserName');
     const rl = document.getElementById('sbUserRole');
-    if (nm) nm.textContent = pic.nama;
-    if (rl) rl.textContent = pic.role + ' • Aktif';
+    if (nm) nm.textContent = activeUser.nama;
+    if (rl) rl.textContent = activeUser.role + ' • ' + (sh.short === 'Off' ? 'Off Day' : sh.short);
     if (typeof syncTopbarAv === 'function') syncTopbarAv();
   }
 
@@ -5008,12 +5316,20 @@
 
   /* ===== MODAL INPUT MASSAL (ABSENSI + KETERANGAN + EVIDENCE & ISTIRAHAT) ===== */
   function openBulkModal(tab = 'absensi') { if (!canPerformBreakAction()) return showPillToast('Aksi ini khusus Team Lead & PIC (atau Operator berizin)', 'warn');
-    const today = new Date().toISOString().slice(0, 10);
+    const today = typeof getLocalIsoDate === 'function' ? getLocalIsoDate() : new Date().toISOString().slice(0, 10);
     document.getElementById('absStart').value = today;
     document.getElementById('absEnd').value = today;
+    const brkModeEl = document.getElementById('brkMode');
+    const brkWrapEl = document.getElementById('brkManualWrap');
+    const brkTimeEl = document.getElementById('brkManualTime');
+    if (brkModeEl) brkModeEl.value = 'now';
+    if (brkWrapEl) brkWrapEl.style.display = 'none';
+    if (brkTimeEl && !brkTimeEl.value) {
+      const n = new Date();
+      brkTimeEl.value = String(n.getHours()).padStart(2, '0') + ':' + String(n.getMinutes()).padStart(2, '0');
+    }
     updateDateInfo();
     switchBulkTab(tab);
-    renderBulkList();
     document.getElementById('bulkModal').classList.add('open');
   }
   function closeBulkModal() { document.getElementById('bulkModal').classList.remove('open'); }
@@ -5024,6 +5340,13 @@
     document.getElementById('panelBulkAbsensi').style.display = tab === 'absensi' ? 'flex' : 'none';
     document.getElementById('panelBulkIstirahat').style.display = tab === 'istirahat' ? 'flex' : 'none';
     document.getElementById('btnSaveBulk').textContent = tab === 'absensi' ? 'Simpan Absensi Massal' : 'Simpan Jam Istirahat Massal';
+    if (tab === 'istirahat') {
+      [...bulkSelected].forEach(id => {
+        const m = members.find(x => x.id === id);
+        if (m && String(m.att || 'Hadir').toLowerCase() !== 'hadir') bulkSelected.delete(id);
+      });
+    }
+    renderBulkList();
   }
   function updateDateInfo() {
     const s = document.getElementById('absStart').value;
@@ -5091,7 +5414,12 @@
     document.getElementById('evThumb').style.display = 'none';
     document.getElementById('btnEvClear').style.display = 'none';
   }
-  function submitBulk() { if (!canPerformAction()) return showPillToast('Aksi ini khusus Team Lead & PIC', 'warn');
+  function submitBulk() {
+    if (bulkTab === 'istirahat') {
+      if (!canPerformBreakAction()) return showPillToast('Aksi ini khusus Team Lead & PIC (atau Operator berizin)', 'warn');
+    } else {
+      if (!canPerformAction()) return showPillToast('Aksi ini khusus Team Lead & PIC', 'warn');
+    }
     if (!bulkSelected.size) return showPillToast('Pilih minimal 1 anggota dulu', 'info');
     if (bulkTab === 'absensi') {
       const st = document.getElementById('absStatus').value;
@@ -5099,12 +5427,16 @@
       members.forEach(m => {
         if (bulkSelected.has(m.id)) {
           const todayIso = getLocalIsoDate();
-          m.att = st; m.ket = ket; m.ev = evFileName; m._manualAttDate = todayIso; if (typeof evFileDataUrl !== 'undefined' && evFileDataUrl) m.evData = evFileDataUrl;
+          const isHadir = String(st).toLowerCase() === 'hadir';
+          const cleanKet = isHadir ? '' : ket;
+          const cleanEv = isHadir ? '' : evFileName;
+          const cleanEvData = isHadir ? '' : ((typeof evFileDataUrl !== 'undefined' && evFileDataUrl) ? evFileDataUrl : (m.evData || ''));
+          m.att = st; m.ket = cleanKet; m.ev = cleanEv; m.evData = cleanEvData; m._manualAttDate = todayIso;
           if (typeof importedAbsensiMap !== 'undefined') {
             const k = String(m.id || '').toLowerCase();
             if (k) {
               if (!importedAbsensiMap[k]) importedAbsensiMap[k] = {};
-              importedAbsensiMap[k][todayIso] = { status: st, ket, ev: evFileName, evData: m.evData || '', manual: true };
+              importedAbsensiMap[k][todayIso] = { status: st, ket: cleanKet, ev: cleanEv, evData: cleanEvData, manual: true };
             }
           }
           if (String(st).toLowerCase() !== 'hadir') {
@@ -5115,14 +5447,38 @@
       if (typeof renderRekap === 'function') renderRekap(); showPillToast(`${bulkSelected.size} anggota diset ${st}`, 'ok');
     } else {
       const tp = document.getElementById('brkType').value;
-      const now = Date.now();
+      const mode = document.getElementById('brkMode') ? document.getElementById('brkMode').value : 'now';
+      let baseMs = Date.now();
+      if (mode === 'manual') {
+        const manualVal = (document.getElementById('brkManualTime')?.value || '').trim();
+        const mTime = /^([01]\d|2[0-3]):([0-5]\d)$/.exec(manualVal);
+        if (!mTime) {
+          return showPillToast('Pilih atau isi Jam Manual (JJ:MM) terlebih dahulu', 'warn');
+        }
+        const dt = new Date();
+        dt.setHours(parseInt(mTime[1], 10), parseInt(mTime[2], 10), 0, 0);
+        baseMs = dt.getTime();
+      }
       members.forEach(m => {
-        if (bulkSelected.has(m.id) && m.att === 'Hadir') {
-          if (tp === 'keluar') { m.status = 'istirahat'; m.startMs = now; m.outStr = fmtClock(now); m.inStr = '-'; }
-          else { m.status = 'kembali'; m.endMs = now; m.inStr = fmtClock(now); }
+        if (bulkSelected.has(m.id) && String(m.att || 'Hadir').toLowerCase() === 'hadir') {
+          let targetMs = baseMs;
+          if (tp === 'keluar') {
+            m.status = 'istirahat';
+            m.startMs = targetMs;
+            m.endMs = null;
+            m.outStr = fmtClock(targetMs);
+            m.inStr = '-';
+          } else {
+            if (mode === 'manual' && m.startMs && targetMs < (m.startMs - 12 * 3600000)) {
+              targetMs += 24 * 3600000;
+            }
+            m.status = 'kembali';
+            m.endMs = targetMs;
+            m.inStr = fmtClock(targetMs);
+          }
         }
       });
-      showPillToast(`Jam ${tp} massal dicatat`, 'ok');
+      showPillToast(`Jam ${tp} massal (${mode === 'manual' ? fmtClock(baseMs) : 'Waktu Sekarang'}) dicatat`, 'ok');
     }
     bulkSelected.clear();
     document.getElementById('absKet').value = '';
@@ -5147,7 +5503,7 @@
         <div class="wave-member" style="padding:10px 12px; background:var(--surface); align-items:flex-start;">
           <div>
             <div style="font-weight:700; font-size:13px;">${m.nama} <span class="mono" style="font-weight:500; font-size:11.5px; color:var(--ink-muted);">(${m.id})</span></div>
-            <div style="font-size:11.5px; color:var(--ink-muted); margin-top:2px;">${m.role}${m.ket ? ' &bull; ' + m.ket : ''}</div>
+            <div style="font-size:11.5px; color:var(--ink-muted); margin-top:2px;">${m.role}${status !== 'Hadir' && m.ket ? ' &bull; ' + esc(m.ket) : ''}</div>
           </div>
           ${m.ev ? `<button type="button" class="badge" style="background:var(--accent-soft); color:var(--accent); font-size:11px; border:1px solid var(--pill-active-bg); cursor:pointer;" onclick="openEvidencePreview(\'${esc(m.id)}\')" title="Klik untuk melihat lampiran evidence">📎 ${esc(m.ev)}</button>` : `<span class="badge b-standby" style="font-size:11px;">${m.att}</span>`}
         </div>`).join('');
@@ -5252,7 +5608,66 @@
     }
     document.getElementById('bpGrid').innerHTML = out;
   }
-  function copyBreakPlanWa() { showPillToast('Jadwal Kloter Istirahat disalin untuk WA', 'ok'); }
+  async function copyBreakPlanWa(btn) {
+    if (btn && btn.classList) {
+      btn.classList.remove('is-action-pulse');
+      void btn.offsetWidth;
+      btn.classList.add('is-action-pulse');
+    }
+    const shiftEl = document.getElementById('bpShift');
+    const wavesEl = document.getElementById('bpWaves');
+    const shift = shiftEl ? shiftEl.value : 'S1';
+    const waveCount = parseInt(wavesEl ? wavesEl.value : '3', 10) || 3;
+    const windows = typeof getBreakSlotWindows === 'function' ? getBreakSlotWindows(shift, waveCount) : [];
+    const eligible = members.filter(m => m.att === 'Hadir' && (m.role === 'OPERATOR' || String(m.role || '').startsWith('REGULAR')));
+    if (!eligible.length) return showPillToast('Belum ada personil berstatus Hadir untuk kloter istirahat', 'warn');
+
+    const shiftLabel = shift === 'S1' ? 'Shift 1 (09:00 - 17:00)' : (shift === 'S2' ? 'Shift 2 (17:00 - 01:00)' : 'Shift 3 (01:00 - 09:00)');
+    const lines = [
+      `*JADWAL KLOTER ISTIRAHAT | MEDAN DC*`,
+      `Tanggal: ${todayIsoStr()}`,
+      `Shift: ${shiftLabel}`,
+      ''
+    ];
+    for (let w = 1; w <= waveCount; w++) {
+      const list = eligible.filter(m => (bpAssignments[m.id] || 1) === w);
+      const opCount = list.filter(m => m.role === 'OPERATOR').length;
+      const regCount = list.length - opCount;
+      const win = windows[w - 1] || '-';
+      lines.push(`*Kloter ${w}* (${win}) — ${list.length} Orang (OP: ${opCount}, REG: ${regCount})`);
+      if (!list.length) {
+        lines.push('• (Kosong)');
+      } else {
+        list.forEach((m, idx) => {
+          lines.push(`${idx + 1}. ${m.nama} (${m.id}) — ${String(m.role || '').split(' ')[0]}`);
+        });
+      }
+      lines.push('');
+    }
+    const msg = lines.join('\n').trim();
+    let copied = false;
+    try {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        await navigator.clipboard.writeText(msg);
+        copied = true;
+      }
+    } catch (e) {}
+    if (!copied) {
+      const ta = document.createElement('textarea');
+      ta.value = msg;
+      ta.style.cssText = 'position:fixed; left:-9999px; top:0; opacity:0;';
+      document.body.appendChild(ta);
+      ta.focus();
+      ta.select();
+      try { copied = document.execCommand('copy'); } catch (e) {}
+      ta.remove();
+    }
+    if (copied) {
+      showPillToast('Jadwal Kloter Istirahat disalin untuk WA!', 'ok');
+    } else {
+      showPillToast('Gagal menyalin ke clipboard — izinkan akses clipboard di browser', 'warn');
+    }
+  }
 
   
   function updatePersonalStripBadges() {
@@ -5267,7 +5682,7 @@
     if (pctEl) pctEl.style.display = '';
     const uid = (typeof currentUserId !== 'undefined' && currentUserId) ? String(currentUserId).toLowerCase() : '';
     const me = (typeof members !== 'undefined' && Array.isArray(members))
-      ? (members.find(m => String(m.id || '').toLowerCase() === uid) || members[0])
+      ? (uid ? members.find(m => String(m.id || '').toLowerCase() === uid) : null)
       : null;
     if (attEl && me) {
       let label = 'Standby', cls = 'badge b-done';
@@ -5441,25 +5856,36 @@
           if (rec.evData !== undefined) m.evData = rec.evData;
         } else {
           m.att = 'Off';
+          m.ket = ''; m.ev = ''; m.evData = '';
           m.status = 'belum'; m.startMs = null; m.endMs = null; m.outStr = '-'; m.inStr = '-';
         }
         return;
       }
       if (rec && rec.status) {
         m.att = normSt(rec.status);
-        if (rec.ket !== undefined) m.ket = rec.ket;
-        if (rec.ev !== undefined) m.ev = rec.ev;
-        if (rec.evData !== undefined) m.evData = rec.evData;
+        if (String(m.att).toLowerCase() === 'hadir') {
+          m.ket = ''; m.ev = ''; m.evData = '';
+        } else {
+          if (rec.ket !== undefined) m.ket = rec.ket;
+          if (rec.ev !== undefined) m.ev = rec.ev;
+          if (rec.evData !== undefined) m.evData = rec.evData;
+        }
         if (rec.manual) m._manualAttDate = todayIso;
         return;
       }
-      if (m._manualAttDate === todayIso) return;
+      if (m._manualAttDate === todayIso) {
+        if (String(m.att || '').toLowerCase() === 'hadir') { m.ket = ''; m.ev = ''; m.evData = ''; }
+        return;
+      }
       if (isOffDay) {
         m.att = 'Off';
+        m.ket = ''; m.ev = ''; m.evData = '';
         m.status = 'belum'; m.startMs = null; m.endMs = null; m.outStr = '-'; m.inStr = '-';
       } else if (isNewDay || m.att === 'Off' || !m.att) {
         m.att = 'Hadir';
-        if (isNewDay) { m.ket = ''; m.ev = ''; m.evData = ''; }
+        m.ket = ''; m.ev = ''; m.evData = '';
+      } else if (String(m.att).toLowerCase() === 'hadir') {
+        m.ket = ''; m.ev = ''; m.evData = '';
       }
     });
   }
@@ -8501,182 +8927,7 @@
     }
   }
 
-  function resetActiveReport() {
-    reportSlots[activeTab] = { detailText: '', toMap: {}, reports: [], slot: '1', seal: '-', expanded: {}, pasteNote: '' };
-    document.getElementById('repPasteInput').value = '';
-    updateDots();
-    renderReportView();
-    toast('info', 'Slot direset.');
-  }
 
-  function toUnicodeBold(str) {
-    return Array.from(String(str || '')).map(ch => {
-      const c = ch.charCodeAt(0);
-      if (c >= 65 && c <= 90) return String.fromCodePoint(0x1D5D4 + (c - 65));
-      if (c >= 97 && c <= 122) return String.fromCodePoint(0x1D5EE + (c - 97));
-      if (c >= 48 && c <= 57) return String.fromCodePoint(0x1D7EC + (c - 48));
-      return ch;
-    }).join('');
-  }
-
-  function copyActiveReport(btn) {
-    const st = reportSlots[activeTab];
-    if (!st.reports.length) return toast('warning', 'Belum ada data report.');
-    if (btn && btn.classList) {
-      btn.classList.remove('is-action-pulse');
-      void btn.offsetWidth;
-      btn.classList.add('is-action-pulse');
-    }
-    const p = st.reports[0], waktu = p.departed.replace(/^Departed:\s*/i, '').trim() || '-';
-    let msg = '';
-    if (st.reports.length === 1) {
-      msg = `𝗢𝗨𝗧𝗕𝗢𝗨𝗡𝗗 𝗥𝗘𝗣𝗢𝗥𝗧 | 𝗠𝗘𝗗𝗔𝗡 𝗗𝗖\nBerikut informasi keberangkatan LH menuju ${toUnicodeBold(p.hubName)}:\n\n𝗧𝗮𝗻𝗴𝗴𝗮𝗹: ${p.date}\n𝗪𝗮𝗸𝘁𝘂 𝗕𝗲𝗿𝗮𝗻𝗴𝗸𝗮𝘁: ${waktu}\n𝗦𝗹𝗼𝘁: ${st.slot}\n𝗟𝗛 𝗧𝗿𝗶𝗽 𝗡𝘂𝗺𝗯𝗲𝗿: ${p.ltNumber}\n𝗤𝘁𝘆 𝗧𝗢: ${p.qtyTo}\n𝗤𝘁𝘆 𝗣𝗮𝗿𝗰𝗲𝗹: ${p.qtyParcel}\n𝗩𝗲𝗵𝗶𝗰𝗹𝗲 𝗣𝗹𝗮𝘁𝗲: ${p.vehiclePlate}\n𝗗𝗿𝗶𝘃𝗲𝗿: ${p.driver}\n𝗦𝗲𝗮𝗹: ${st.seal}`;
-    } else {
-      let totTo = 0, totPcs = 0;
-      const lines = st.reports.map((h, i) => { totTo += h.qtyTo; totPcs += h.qtyParcel; return `${i + 1}. ${toUnicodeBold(h.hubName)} — ${h.qtyTo} TO | ${h.qtyParcel} Parcel`; });
-      msg = `𝗢𝗨𝗧𝗕𝗢𝗨𝗡𝗗 𝗥𝗘𝗣𝗢𝗥𝗧 | 𝗠𝗘𝗗𝗔𝗡 𝗗𝗖\nBerikut informasi keberangkatan LH menuju ${st.reports.length} Hub tujuan:\n\n𝗧𝗮𝗻𝗴𝗴𝗮𝗹: ${p.date}\n𝗪𝗮𝗸𝘁𝘂 𝗕𝗲𝗿𝗮𝗻𝗴𝗸𝗮𝘁: ${waktu}\n𝗦𝗹𝗼𝘁: ${st.slot}\n𝗟𝗛 𝗧𝗿𝗶𝗽 𝗡𝘂𝗺𝗯𝗲𝗿: ${p.ltNumber}\n𝗩𝗲𝗵𝗶𝗰𝗹𝗲 𝗣𝗹𝗮𝘁𝗲: ${p.vehiclePlate}\n𝗗𝗿𝗶𝘃𝗲𝗿: ${p.driver}\n𝗦𝗲𝗮𝗹: ${st.seal}\n\n𝗥𝗶𝗻𝗰𝗶𝗮𝗻 𝗠𝘂𝗮𝘁𝗮𝗻 𝗽𝗲𝗿 𝗛𝘂𝗯:\n${lines.join('\n')}\n\n𝗧𝗼𝘁𝗮𝗹 𝗠𝘂𝗮𝘁𝗮𝗻: ${totTo} TO | ${totPcs} Parcel`;
-    }
-    navigator.clipboard?.writeText(msg);
-    if (typeof showPillToast === 'function') showPillToast('Format Report disalin ke clipboard!', 'ok');
-  }
-
-  function buildReportEmailHtml(r, slotVal, sealVal) {
-    const cleanDep = String(r.departed || '-').replace(/^Departed:\s*/i, '').trim() || '-';
-    const toList = r.toDetails || [];
-    const toRows = toList.map((t, idx) => `
-      <tr>
-        <td style="padding:7px 10px; border-bottom:1px solid #ececef; font-family:'SF Mono',ui-monospace,Consolas,monospace; font-size:11.5px; color:#1d1d1f;">${esc(t.toNumber)}</td>
-        <td style="padding:7px 10px; border-bottom:1px solid #ececef; text-align:right; font-weight:600; font-size:11.5px; color:#1d1d1f;">${esc(t.qty)}</td>
-      </tr>`).join('');
-    return `
-      <div style="margin:0; padding:20px 14px; background:#F5F5F7; font-family:-apple-system,BlinkMacSystemFont,'SF Pro Text','Segoe UI',Roboto,sans-serif; color:#1D1D1F; font-size:13px; line-height:1.45;">
-        <div style="max-width:640px; margin:0 auto;">
-          <!-- Header Toolbar Card -->
-          <div style="background:#FFFFFF; border:1px solid rgba(60,60,67,0.12); border-radius:14px; padding:12px 18px; margin-bottom:14px;">
-            <table style="width:100%; border-collapse:collapse;">
-              <tr>
-                <td style="vertical-align:middle;">
-                  <span style="display:inline-block; width:10px; height:10px; border-radius:50%; background:#FF5F56; margin-right:5px;"></span>
-                  <span style="display:inline-block; width:10px; height:10px; border-radius:50%; background:#FFBD2E; margin-right:5px;"></span>
-                  <span style="display:inline-block; width:10px; height:10px; border-radius:50%; background:#27C93F; margin-right:10px;"></span>
-                  <span style="font-size:15px; font-weight:600; color:#1D1D1F; letter-spacing:-0.015em; vertical-align:middle;">Report Outbound</span>
-                  <span style="display:inline-block; margin-left:8px; font-size:11px; font-weight:600; padding:2px 9px; border-radius:999px; background:rgba(0,122,255,0.12); color:#007AFF; vertical-align:middle;">Medan DC</span>
-                </td>
-                <td style="text-align:right; vertical-align:middle;">
-                  <span style="display:inline-block; font-size:11px; font-weight:500; color:#6E6E73; padding:4px 10px; border-radius:999px; background:rgba(118,118,128,0.10);">Pre Alert Line Haul</span>
-                </td>
-              </tr>
-            </table>
-          </div>
-
-          <!-- Trip Inspector Card -->
-          <div style="background:#FFFFFF; border:1px solid rgba(60,60,67,0.12); border-radius:14px; padding:14px 18px; margin-bottom:14px;">
-            <table style="width:100%; border-collapse:collapse;">
-              <tr>
-                <td style="padding:4px 8px 8px 0; vertical-align:top; width:34%;">
-                  <div style="font-size:10.5px; font-weight:600; color:#6E6E73; text-transform:uppercase; letter-spacing:0.03em;">LH Trip Number</div>
-                  <div style="font-size:13px; font-weight:600; font-family:'SF Mono',ui-monospace,Menlo,Consolas,monospace; color:#007AFF; margin-top:2px;">${esc(r.ltNumber)}</div>
-                </td>
-                <td style="padding:4px 8px 8px 0; vertical-align:top; width:33%;">
-                  <div style="font-size:10.5px; font-weight:600; color:#6E6E73; text-transform:uppercase; letter-spacing:0.03em;">Waktu Berangkat</div>
-                  <div style="font-size:13px; font-weight:600; color:#1D1D1F; margin-top:2px;">${esc(r.date)} &middot; ${esc(cleanDep)}</div>
-                </td>
-                <td style="padding:4px 0 8px 0; vertical-align:top; width:33%;">
-                  <div style="font-size:10.5px; font-weight:600; color:#6E6E73; text-transform:uppercase; letter-spacing:0.03em;">Armada &amp; Driver</div>
-                  <div style="font-size:13px; font-weight:600; color:#1D1D1F; margin-top:2px;">${esc(r.vehiclePlate)} &middot; ${esc(r.driver)}</div>
-                </td>
-              </tr>
-              <tr>
-                <td style="padding:6px 8px 2px 0; vertical-align:top;">
-                  <div style="font-size:10.5px; font-weight:600; color:#6E6E73; text-transform:uppercase; letter-spacing:0.03em;">Slot</div>
-                  <div style="font-size:12.5px; font-weight:600; color:#1D1D1F; background:rgba(118,118,128,0.10); border-radius:8px; padding:5px 9px; margin-top:3px; display:inline-block;">${esc(slotVal || '-')}</div>
-                </td>
-                <td style="padding:6px 8px 2px 0; vertical-align:top;">
-                  <div style="font-size:10.5px; font-weight:600; color:#6E6E73; text-transform:uppercase; letter-spacing:0.03em;">Seal</div>
-                  <div style="font-size:12.5px; font-weight:600; color:#1D1D1F; background:rgba(118,118,128,0.10); border-radius:8px; padding:5px 9px; margin-top:3px; display:inline-block;">${esc(sealVal || '-')}</div>
-                </td>
-                <td style="padding:6px 0 2px 0; vertical-align:top;">
-                  <div style="font-size:10.5px; font-weight:600; color:#6E6E73; text-transform:uppercase; letter-spacing:0.03em;">Total Muatan</div>
-                  <div style="margin-top:4px;">
-                    <span style="display:inline-block; padding:4px 9px; border-radius:8px; background:rgba(118,118,128,0.10); font-size:12px; font-weight:600; color:#1D1D1F; margin-right:4px;">${Number(r.qtyTo) || 0} TO</span>
-                    <span style="display:inline-block; padding:4px 9px; border-radius:8px; background:rgba(118,118,128,0.10); font-size:12px; font-weight:600; color:#1D1D1F;">${Number(r.qtyParcel) || 0} Parcel</span>
-                  </div>
-                </td>
-              </tr>
-            </table>
-          </div>
-
-          <!-- Hub Card -->
-          <div style="background:#FFFFFF; border:1px solid rgba(60,60,67,0.12); border-radius:16px; padding:16px 18px;">
-            <table style="width:100%; border-collapse:collapse; margin-bottom:12px;">
-              <tr>
-                <td style="font-size:15px; font-weight:600; letter-spacing:-0.01em; color:#1D1D1F;">${esc(r.hubName)}</td>
-                <td style="text-align:right;"><span style="display:inline-block; font-size:11px; font-weight:600; color:#6E6E73; background:rgba(118,118,128,0.10); padding:2px 9px; border-radius:999px;">1</span></td>
-              </tr>
-            </table>
-
-            <!-- KPI Grid -->
-            <table style="width:100%; border-collapse:collapse; margin-bottom:12px;">
-              <tr>
-                <td style="width:49%; background:rgba(118,118,128,0.10); border-radius:11px; padding:10px; text-align:center;">
-                  <div style="font-size:11px; color:#6E6E73; font-weight:500;">Qty TO</div>
-                  <div style="font-size:18px; font-weight:700; color:#1D1D1F; margin-top:2px;">${Number(r.qtyTo) || 0}</div>
-                </td>
-                <td style="width:2%;"></td>
-                <td style="width:49%; background:rgba(118,118,128,0.10); border-radius:11px; padding:10px; text-align:center;">
-                  <div style="font-size:11px; color:#6E6E73; font-weight:500;">Qty Parcel</div>
-                  <div style="font-size:18px; font-weight:700; color:#1D1D1F; margin-top:2px;">${Number(r.qtyParcel) || 0}</div>
-                </td>
-              </tr>
-            </table>
-
-            <!-- Detail TO Number -->
-            <div style="background:rgba(118,118,128,0.10); border-radius:10px; padding:8px 11px; font-size:12px; font-weight:600; color:#1D1D1F; margin-bottom:8px;">
-              Detail TO Number (${toList.length})
-            </div>
-            <div style="border:1px solid rgba(60,60,67,0.12); border-radius:10px; overflow:hidden;">
-              <table style="width:100%; border-collapse:collapse; font-size:11.5px;">
-                <thead>
-                  <tr style="background:#FAFAFC;">
-                    <th style="padding:7px 10px; text-align:left; color:#6E6E73; font-weight:600; border-bottom:1px solid rgba(60,60,67,0.12);">TO Number</th>
-                    <th style="padding:7px 10px; text-align:right; color:#6E6E73; font-weight:600; border-bottom:1px solid rgba(60,60,67,0.12);">Qty</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  ${toRows || '<tr><td colspan="2" style="padding:10px; text-align:center; color:#6E6E73;">Tidak ada detail TO</td></tr>'}
-                </tbody>
-              </table>
-            </div>
-          </div>
-
-          <!-- Catatan SLA & Signature Card -->
-          <div style="background:#FFFFFF; border:1px solid rgba(60,60,67,0.12); border-radius:16px; padding:16px 18px; margin-top:14px;">
-            <div style="background:#FEF2F2; border-left:3px solid #EF4444; border-radius:6px; padding:12px 14px; font-size:12.5px; line-height:1.5; color:#7F1D1D;">
-              <strong>Catatan SLA:</strong> Jika dalam waktu <strong>3 jam</strong> sejak barang tiba tidak terdapat konfirmasi, maka tanggung jawab atas paket sepenuhnya beralih ke pihak <strong>${esc(r.hubName || 'Hub Tujuan')}</strong>.
-            </div>
-            <div style="margin-top:16px; padding-top:14px; border-top:1px solid #ECECEF;">
-              <div style="font-size:12.5px; color:#6E6E73; margin-bottom:8px;">Best regards,</div>
-              <div style="font-size:14.5px; font-weight:700; color:#1D1D1F; letter-spacing:-0.01em;">Muhammad Imam Mustaqim</div>
-              <div style="font-size:12.5px; color:#6E6E73; margin-top:2px; margin-bottom:10px;">SOC Team Lead | Medan DC</div>
-              <table style="width:100%; border-collapse:collapse; font-size:12px; line-height:1.45;">
-                <tr>
-                  <td style="padding:2px 10px 2px 0; color:#6E6E73; width:58px; vertical-align:top;">Seatalk</td>
-                  <td style="padding:2px 0; vertical-align:top;"><a href="https://seatalkweb.com/" target="_blank" rel="noopener noreferrer" style="color:#007AFF; text-decoration:none;">imam.mustaqim@spxexpress.com</a></td>
-                </tr>
-                <tr>
-                  <td style="padding:2px 10px 2px 0; color:#6E6E73; width:58px; vertical-align:top;">Address</td>
-                  <td style="padding:2px 0; vertical-align:top;"><a href="https://www.google.com/maps/search/?api=1&amp;query=Jl.+Medan+-+Tanjung+Morawa+KM+13,5,+Desa+Bangun+Sari,+Kec.+Tanjung+Morawa,+Kab.+Deli+Serdang,+Sumatera+Utara" target="_blank" rel="noopener noreferrer" style="color:#007AFF; text-decoration:none;">Jl. Medan - Tanjung Morawa KM 13,5. Desa Bangun Sari, Kec. Tanjung Morawa, Kab. Deli Serdang, Sumatera Utara.</a></td>
-                </tr>
-              </table>
-            </div>
-          </div>
-
-          <div style="text-align:center; padding-top:16px; font-size:11.5px; color:#6E6E73;">
-            &copy; 2026 Outbound Team B. All rights reserved.
-          </div>
-        </div>
-      </div>`;
-  }
 
 
 
@@ -9718,7 +9969,7 @@
   function renderAdminTab() {
     const c = document.getElementById('adminTabContent');
     if (adminTab === 'identitas') {
-      const me = (typeof members !== 'undefined') ? (members.find(m => m.id === currentUserId) || members[0]) : null;
+      const me = (typeof members !== 'undefined' && currentUserId && currentUserId !== 'TAMU' && currentUserId !== 'SETUP_AWAL') ? (members.find(m => String(m.id || '').toLowerCase() === String(currentUserId || '').toLowerCase()) || null) : null;
       const hasExistingPin = !!(me && (me.pinHash || (me.pin && String(me.pin).trim())));
       const myPinEnabled = !!(me && me.pinEnabled && hasExistingPin);
       const showPinForm = !!(myPinEnabled || window._pinSetupPending);
@@ -10048,7 +10299,7 @@
 
   function togglePinSecurity(checked) {
     if (!canPerformAction()) return showPillToast('Aksi ini khusus Team Lead & PIC', 'warn');
-    const me = members.find(m => m.id === currentUserId) || members[0];
+    const me = (currentUserId && currentUserId !== 'TAMU' && currentUserId !== 'SETUP_AWAL') ? (members.find(m => String(m.id || '').toLowerCase() === String(currentUserId || '').toLowerCase()) || null) : null;
     if (!me) return;
     if (checked) {
       if (me.pinHash || (me.pin && String(me.pin).trim())) {
@@ -10075,7 +10326,7 @@
 
   function prosesUbahPin() {
     if (!canPerformAction()) return showPillToast('Aksi ini khusus Team Lead & PIC', 'warn');
-    const me = members.find(m => m.id === currentUserId) || members[0];
+    const me = (currentUserId && currentUserId !== 'TAMU' && currentUserId !== 'SETUP_AWAL') ? (members.find(m => String(m.id || '').toLowerCase() === String(currentUserId || '').toLowerCase()) || null) : null;
     if (!me) return;
     const hasExistingPin = !!(me.pinHash || (me.pin && String(me.pin).trim()));
     const oldPinEl = document.getElementById('oldPinInput');
@@ -10106,8 +10357,11 @@
     adminConfig.critAdo = 6500;
     adminConfig.etdWarnMin = 30;
     adminConfig.syncMins = 5;
+    addAuditLog('Parameter', 'Reset parameter operasional ke nilai standar');
+    if (typeof saveLocalState === 'function') saveLocalState();
+    if (typeof scheduleCloudSync === 'function') scheduleCloudSync();
     renderAdminTab();
-    showPillToast('Parameter dikembalikan ke nilai standar', 'info');
+    showPillToast('Parameter dikembalikan ke nilai standar & disinkronkan', 'info');
   }
 
   function saveAdminOpsConfigForm() { if (!canPerformAction()) return showPillToast('Aksi ini khusus Team Lead & PIC', 'warn');
@@ -10415,7 +10669,7 @@
     const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
     const a = document.createElement('a');
     a.href = URL.createObjectURL(blob);
-    a.download = 'Backup_Outbound_Team_B_' + new Date().toISOString().slice(0, 10) + '.json';
+    a.download = 'Backup_Outbound_Team_B_' + todayIsoStr() + '.json';
     a.click();
     if (typeof addAuditLog === 'function') addAuditLog('Backup', `Mengunduh Backup JSON (${members.length} anggota)`);
     showPillToast('Backup JSON berhasil diunduh', 'download');
@@ -11858,7 +12112,7 @@ document.addEventListener('click', function(e) {
         showPillToast('Menyiapkan gambar tabel untuk WhatsApp...', 'loading', 5000);
         const blob = await renderAiBubbleToPngBlob(bubble);
         if (blob) {
-          const fileName = 'Tabel_AI_Outbound_' + new Date().toISOString().slice(0, 10) + '.png';
+          const fileName = 'Tabel_AI_Outbound_' + todayIsoStr() + '.png';
           const file = new File([blob], fileName, { type: 'image/png' });
           if (navigator.canShare && navigator.canShare({ files: [file] })) {
             await navigator.share({ files: [file], title: 'Laporan Outbound Team B' });
@@ -12315,6 +12569,7 @@ ${top3}`, action: null };
   }
 
   async function saveCloudCfgFromAdmin() {
+    if (!canPerformAction()) return showPillToast('Aksi ini khusus Team Lead & PIC', 'warn');
     const urlEl = document.getElementById('cfgFirebaseUrl');
         const gemEl = document.getElementById('cfgGeminiKey');
     const fbUrl = normalizeFirebaseUrl(urlEl?.value || '') || DEFAULT_FIREBASE_URL;
@@ -12553,10 +12808,6 @@ ${top3}`, action: null };
     updateLoginEmptyStateBanner();
     if (typeof renderRecentOpsChips === 'function') renderRecentOpsChips();
     if (typeof checkLoginBiometricVisibility === 'function') checkLoginBiometricVisibility();
-      if (typeof renderAdminTab === 'function' && typeof adminTab !== 'undefined' && adminTab === 'identitas') renderAdminTab();
-    if (typeof renderAdminTab === 'function' && document.getElementById('view-admin')?.classList.contains('active')) renderAdminTab();
-    if (typeof checkLoginBiometricVisibility === 'function') checkLoginBiometricVisibility();
-      if (typeof renderAdminTab === 'function' && typeof adminTab !== 'undefined' && adminTab === 'identitas') renderAdminTab();
   }
 
   async function sendAiPrompt() {
@@ -12785,7 +13036,7 @@ ${top3}`, action: null };
 
   function resetMyPin() {
     if (!canPerformAction()) return showPillToast('Aksi ini khusus Team Lead & PIC', 'warn');
-    const me = members.find(m => m.id === currentUserId) || members[0];
+    const me = (currentUserId && currentUserId !== 'TAMU' && currentUserId !== 'SETUP_AWAL') ? (members.find(m => String(m.id || '').toLowerCase() === String(currentUserId || '').toLowerCase()) || null) : null;
     if (!me) return;
     delete me.pin;
     me.pinHash = '';
@@ -13008,7 +13259,7 @@ ${top3}`, action: null };
       if (validRpId) pubKeyGet.rpId = validRpId;
       await navigator.credentials.get({ publicKey: pubKeyGet });
       // Verifikasi biometrik sukses -> login langsung tanpa bentrok dengan PIN
-      currentUserId = found.id;
+      window._pinSetupPending = false; currentUserId = found.id;
       const now = new Date();
       const sh = typeof calculateShift === 'function' ? calculateShift(now.getFullYear(), now.getMonth(), now.getDate()) : { short: 'Shift 1' };
       document.getElementById('sbUserName').textContent = found.nama;
