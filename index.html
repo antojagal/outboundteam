@@ -6056,6 +6056,8 @@
   function saveGatesState() {
     try { localStorage.setItem('otb_preview_gates_v1', JSON.stringify(gates)); } catch (e) {}
     renderSchedules();
+    if (typeof saveLocalState === 'function') saveLocalState();
+    if (typeof scheduleCloudSync === 'function') scheduleCloudSync();
   }
 
       
@@ -6376,9 +6378,9 @@
             id: gRaw,
             routes: [rVal],
             ownersByShift: {
-              'Shift 1 (Malam)': [...DEFAULT_LOADER_TEAMS[0]],
-              'Shift 2 (Pagi)': [...DEFAULT_LOADER_TEAMS[1]],
-              'Shift 3 (Sore)': [...DEFAULT_LOADER_TEAMS[2]]
+              'Shift 1 (Malam)': getLeastLoadedTeamForShift('Shift 1 (Malam)'),
+              'Shift 2 (Pagi)': getLeastLoadedTeamForShift('Shift 2 (Pagi)'),
+              'Shift 3 (Sore)': getLeastLoadedTeamForShift('Shift 3 (Sore)')
             }
           };
           gates.push(gObj);
@@ -6610,6 +6612,7 @@
   }
 
   function saveGateEdit(idx) {
+    if (!canPerformAction()) return showPillToast('Aksi ini khusus Team Lead & PIC', 'warn');
     const g = gates[idx];
     if (!g) return;
     const shift = document.getElementById('gateShiftSelect').value;
@@ -6641,9 +6644,9 @@
       id: nextNum,
       routes: ['Medan DC > Rute Baru'],
       ownersByShift: {
-        'Shift 1 (Malam)': [...DEFAULT_LOADER_TEAMS[0]],
-        'Shift 2 (Pagi)': [...DEFAULT_LOADER_TEAMS[1]],
-        'Shift 3 (Sore)': [...DEFAULT_LOADER_TEAMS[2]]
+        'Shift 1 (Malam)': getLeastLoadedTeamForShift('Shift 1 (Malam)'),
+        'Shift 2 (Pagi)': getLeastLoadedTeamForShift('Shift 2 (Pagi)'),
+        'Shift 3 (Sore)': getLeastLoadedTeamForShift('Shift 3 (Sore)')
       }
     });
     editingGateIdx = gates.length - 1;
@@ -6651,21 +6654,45 @@
     renderGatesGrid();
   }
 
-  function randomizeGateLoaders() { if (!canPerformAction()) return showPillToast('Aksi ini khusus Team Lead & PIC', 'warn');
-    const shift = document.getElementById('gateShiftSelect').value;
-    const pool = DEFAULT_LOADER_TEAMS.map(t => [...t]);
-    for (let i = pool.length - 1; i > 0; i--) {
-      const j = Math.floor(Math.random() * (i + 1));
-      [pool[i], pool[j]] = [pool[j], pool[i]];
+  function getLeastLoadedTeamForShift(shiftName) {
+    const counts = DEFAULT_LOADER_TEAMS.map(() => 0);
+    gates.forEach(g => {
+      const rts = (g.routes && g.routes.length) ? g.routes : [''];
+      rts.forEach((_, ri) => {
+        const ow = (g.routeOwnersByShift && g.routeOwnersByShift[shiftName] && g.routeOwnersByShift[shiftName][ri])
+          || (g.ownersByShift && g.ownersByShift[shiftName]) || [];
+        const key = ow.join(',');
+        const tIdx = DEFAULT_LOADER_TEAMS.findIndex(t => t.join(',') === key);
+        if (tIdx !== -1) counts[tIdx]++;
+      });
+    });
+    let minIdx = 0;
+    for (let i = 1; i < counts.length; i++) {
+      if (counts[i] < counts[minIdx]) minIdx = i;
     }
+    return [...DEFAULT_LOADER_TEAMS[minIdx]];
+  }
+
+  function distributeGatesBalanced(shift, pool) {
+    const nTeams = pool.length;
+    if (!nTeams) return;
     const totalRoutes = gates.reduce((acc, g) => acc + Math.max(1, (g.routes || []).length), 0);
-    const perTeamQuota = Math.ceil(totalRoutes / pool.length);
+    const baseQuota = Math.floor(totalRoutes / nTeams);
+    const remainder = totalRoutes % nTeams;
+    const boundaries = [];
+    let acc = 0;
+    for (let i = 0; i < nTeams; i++) {
+      acc += baseQuota + (i < remainder ? 1 : 0);
+      boundaries.push(acc);
+    }
+
     let routeCursor = 0;
     gates.forEach((g) => {
       if (!g.ownersByShift) g.ownersByShift = {};
       const rts = (g.routes && g.routes.length) ? g.routes : [''];
       const rOwners = rts.map(() => {
-        const ti = Math.min(pool.length - 1, Math.floor(routeCursor / perTeamQuota));
+        let ti = boundaries.findIndex(b => routeCursor < b);
+        if (ti === -1) ti = nTeams - 1;
         routeCursor++;
         return [...pool[ti]];
       });
@@ -6678,10 +6705,22 @@
         delete g.routeOwnersByShift[shift];
       }
     });
+  }
+
+  function randomizeGateLoaders() { if (!canPerformAction()) return showPillToast('Aksi ini khusus Team Lead & PIC', 'warn');
+    const shift = document.getElementById('gateShiftSelect').value;
+    const pool = DEFAULT_LOADER_TEAMS.map(t => [...t]);
+    for (let i = pool.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [pool[i], pool[j]] = [pool[j], pool[i]];
+    }
+    distributeGatesBalanced(shift, pool);
     editingGateIdx = null;
     saveGatesState();
     renderGatesGrid();
-    showPillToast(`Pemilik gate ${shift} diacak`, 'ok');
+    if (typeof saveLocalState === 'function') saveLocalState();
+    if (typeof scheduleCloudSync === 'function') scheduleCloudSync();
+    showPillToast(`Pemilik gate ${shift} dibagi merata & diacak`, 'ok');
   }
 
   function resetGatesDefault() { if (!canPerformAction()) return showPillToast('Aksi ini khusus Team Lead & PIC', 'warn');
@@ -8786,142 +8825,128 @@
 
   function buildReportEmailHtml(r, slotVal, sealVal) {
     const cleanDep = String(r.departed || '-').replace(/^Departed:\s*/i, '').trim() || '-';
+    const hubDest = esc(r.hubName || 'Hub Tujuan');
+    const qtyToNum = Number(r.qtyTo) || 0;
+    const qtyParcelStr = (Number(r.qtyParcel) || 0).toLocaleString('id-ID');
     const toList = r.toDetails || [];
-    const toRows = toList.map((t, idx) => `
-      <tr>
-        <td style="padding:7px 10px; border-bottom:1px solid #ececef; font-family:'SF Mono',ui-monospace,Consolas,monospace; font-size:11.5px; color:#1d1d1f;">${esc(t.toNumber)}</td>
-        <td style="padding:7px 10px; border-bottom:1px solid #ececef; text-align:right; font-weight:600; font-size:11.5px; color:#1d1d1f;">${esc(t.qty)}</td>
-      </tr>`).join('');
+    const toRows = toList.map((t, idx) => {
+      const isLast = idx === toList.length - 1;
+      const rowBg = idx % 2 === 1 ? ' style="background:#FAFAFC;"' : '';
+      const borderStyle = isLast ? '' : ' border-bottom:1px solid #EFEFF4;';
+      const qNum = Number(String(t.qty ?? '').replace(/[^0-9.-]/g, ''));
+      const qDisp = (String(t.qty ?? '').trim() !== '' && Number.isFinite(qNum)) ? qNum.toLocaleString('id-ID') : esc(t.qty || '-');
+      return `
+      <tr${rowBg}>
+        <td style="padding:9px 14px;${borderStyle} font-size:12px; color:#86868B; font-variant-numeric:tabular-nums;">${idx + 1}</td>
+        <td style="padding:9px 14px;${borderStyle} font-family:'SF Mono',ui-monospace,Menlo,Consolas,monospace; font-size:12px; color:#1D1D1F;">${esc(t.toNumber || '-')}</td>
+        <td style="padding:9px 14px;${borderStyle} text-align:right; font-weight:600; font-size:12.5px; color:#1D1D1F; font-variant-numeric:tabular-nums;">${qDisp}</td>
+      </tr>`;
+    }).join('');
     return `
-      <div style="margin:0; padding:20px 14px; background:#F5F5F7; font-family:-apple-system,BlinkMacSystemFont,'SF Pro Text','Segoe UI',Roboto,sans-serif; color:#1D1D1F; font-size:13px; line-height:1.45;">
-        <div style="max-width:640px; margin:0 auto;">
-          <!-- Header Toolbar Card -->
-          <div style="background:#FFFFFF; border:1px solid rgba(60,60,67,0.12); border-radius:14px; padding:12px 18px; margin-bottom:14px;">
+      <div style="margin:0; padding:24px 14px; background:#ECEEF2; font-family:-apple-system,BlinkMacSystemFont,'SF Pro Text','SF Pro Display','Helvetica Neue',Arial,sans-serif; color:#1D1D1F; font-size:13px; line-height:1.48; -webkit-font-smoothing:antialiased;">
+        <div style="max-width:640px; margin:0 auto; background:#FFFFFF; border:1px solid rgba(0,0,0,0.09); border-radius:16px; overflow:hidden; box-shadow:0 10px 30px rgba(0,0,0,0.06);">
+          <!-- macOS Window Titlebar: Pre Alert • Medan DC → Destinasi Tujuan + Tanggal -->
+          <div style="background:#F8F8FA; border-bottom:1px solid #E5E5EA; padding:11px 18px;">
             <table style="width:100%; border-collapse:collapse;">
               <tr>
-                <td style="vertical-align:middle;">
-                  <span style="display:inline-block; width:10px; height:10px; border-radius:50%; background:#FF5F56; margin-right:5px;"></span>
-                  <span style="display:inline-block; width:10px; height:10px; border-radius:50%; background:#FFBD2E; margin-right:5px;"></span>
-                  <span style="display:inline-block; width:10px; height:10px; border-radius:50%; background:#27C93F; margin-right:10px;"></span>
-                  <span style="font-size:15px; font-weight:600; color:#1D1D1F; letter-spacing:-0.015em; vertical-align:middle;">Report Outbound</span>
-                  <span style="display:inline-block; margin-left:8px; font-size:11px; font-weight:600; padding:2px 9px; border-radius:999px; background:rgba(0,122,255,0.12); color:#007AFF; vertical-align:middle;">Medan DC</span>
+                <td style="vertical-align:middle; width:54px; white-space:nowrap;">
+                  <span style="display:inline-block; width:10px; height:10px; border-radius:50%; background:#FF5F57; margin-right:5px;"></span><span style="display:inline-block; width:10px; height:10px; border-radius:50%; background:#FEBC2E; margin-right:5px;"></span><span style="display:inline-block; width:10px; height:10px; border-radius:50%; background:#28C840;"></span>
                 </td>
-                <td style="text-align:right; vertical-align:middle;">
-                  <span style="display:inline-block; font-size:11px; font-weight:500; color:#6E6E73; padding:4px 10px; border-radius:999px; background:rgba(118,118,128,0.10);">Pre Alert Line Haul</span>
+                <td style="vertical-align:middle; text-align:center; font-size:12.5px; font-weight:600; color:#1D1D1F; letter-spacing:-0.01em;">
+                  Pre Alert &bull; Medan DC &rarr; ${hubDest}
+                </td>
+                <td style="vertical-align:middle; text-align:right; width:88px; font-size:11.5px; font-weight:500; color:#86868B; font-variant-numeric:tabular-nums; white-space:nowrap;">
+                  ${esc(r.date || '-')}
                 </td>
               </tr>
             </table>
           </div>
 
-          <!-- Trip Inspector Card -->
-          <div style="background:#FFFFFF; border:1px solid rgba(60,60,67,0.12); border-radius:14px; padding:14px 18px; margin-bottom:14px;">
-            <table style="width:100%; border-collapse:collapse;">
-              <tr>
-                <td style="padding:4px 8px 8px 0; vertical-align:top; width:34%;">
-                  <div style="font-size:10.5px; font-weight:600; color:#6E6E73; text-transform:uppercase; letter-spacing:0.03em;">LH Trip Number</div>
-                  <div style="font-size:13px; font-weight:600; font-family:'SF Mono',ui-monospace,Menlo,Consolas,monospace; color:#007AFF; margin-top:2px;">${esc(r.ltNumber)}</div>
-                </td>
-                <td style="padding:4px 8px 8px 0; vertical-align:top; width:33%;">
-                  <div style="font-size:10.5px; font-weight:600; color:#6E6E73; text-transform:uppercase; letter-spacing:0.03em;">Waktu Berangkat</div>
-                  <div style="font-size:13px; font-weight:600; color:#1D1D1F; margin-top:2px;">${esc(r.date)} &middot; ${esc(cleanDep)}</div>
-                </td>
-                <td style="padding:4px 0 8px 0; vertical-align:top; width:33%;">
-                  <div style="font-size:10.5px; font-weight:600; color:#6E6E73; text-transform:uppercase; letter-spacing:0.03em;">Armada &amp; Driver</div>
-                  <div style="font-size:13px; font-weight:600; color:#1D1D1F; margin-top:2px;">${esc(r.vehiclePlate)} &middot; ${esc(r.driver)}</div>
-                </td>
-              </tr>
-              <tr>
-                <td style="padding:6px 8px 2px 0; vertical-align:top;">
-                  <div style="font-size:10.5px; font-weight:600; color:#6E6E73; text-transform:uppercase; letter-spacing:0.03em;">Slot</div>
-                  <div style="font-size:12.5px; font-weight:600; color:#1D1D1F; background:rgba(118,118,128,0.10); border-radius:8px; padding:5px 9px; margin-top:3px; display:inline-block;">${esc(slotVal || '-')}</div>
-                </td>
-                <td style="padding:6px 8px 2px 0; vertical-align:top;">
-                  <div style="font-size:10.5px; font-weight:600; color:#6E6E73; text-transform:uppercase; letter-spacing:0.03em;">Seal</div>
-                  <div style="font-size:12.5px; font-weight:600; color:#1D1D1F; background:rgba(118,118,128,0.10); border-radius:8px; padding:5px 9px; margin-top:3px; display:inline-block;">${esc(sealVal || '-')}</div>
-                </td>
-                <td style="padding:6px 0 2px 0; vertical-align:top;">
-                  <div style="font-size:10.5px; font-weight:600; color:#6E6E73; text-transform:uppercase; letter-spacing:0.03em;">Total Muatan</div>
-                  <div style="margin-top:4px;">
-                    <span style="display:inline-block; padding:4px 9px; border-radius:8px; background:rgba(118,118,128,0.10); font-size:12px; font-weight:600; color:#1D1D1F; margin-right:4px;">${Number(r.qtyTo) || 0} TO</span>
-                    <span style="display:inline-block; padding:4px 9px; border-radius:8px; background:rgba(118,118,128,0.10); font-size:12px; font-weight:600; color:#1D1D1F;">${Number(r.qtyParcel) || 0} Parcel</span>
-                  </div>
-                </td>
-              </tr>
-            </table>
-          </div>
+          <!-- Content Area -->
+          <div style="padding:20px 24px 22px 24px;">
+            <p style="margin:0 0 16px 0; font-size:13px; color:#3A3A3C;">
+              Halo Tim <strong style="color:#1D1D1F;">${hubDest}</strong>,<br />
+              Berikut rincian lengkap keberangkatan armada dan muatan dari <strong style="color:#1D1D1F;">Medan DC</strong>:
+            </p>
 
-          <!-- Hub Card -->
-          <div style="background:#FFFFFF; border:1px solid rgba(60,60,67,0.12); border-radius:16px; padding:16px 18px;">
-            <table style="width:100%; border-collapse:collapse; margin-bottom:12px;">
-              <tr>
-                <td style="font-size:15px; font-weight:600; letter-spacing:-0.01em; color:#1D1D1F;">${esc(r.hubName)}</td>
-                <td style="text-align:right;"><span style="display:inline-block; font-size:11px; font-weight:600; color:#6E6E73; background:rgba(118,118,128,0.10); padding:2px 9px; border-radius:999px;">1</span></td>
-              </tr>
-            </table>
-
-            <!-- KPI Grid -->
-            <table style="width:100%; border-collapse:collapse; margin-bottom:12px;">
-              <tr>
-                <td style="width:49%; background:rgba(118,118,128,0.10); border-radius:11px; padding:10px; text-align:center;">
-                  <div style="font-size:11px; color:#6E6E73; font-weight:500;">Qty TO</div>
-                  <div style="font-size:18px; font-weight:700; color:#1D1D1F; margin-top:2px;">${Number(r.qtyTo) || 0}</div>
-                </td>
-                <td style="width:2%;"></td>
-                <td style="width:49%; background:rgba(118,118,128,0.10); border-radius:11px; padding:10px; text-align:center;">
-                  <div style="font-size:11px; color:#6E6E73; font-weight:500;">Qty Parcel</div>
-                  <div style="font-size:18px; font-weight:700; color:#1D1D1F; margin-top:2px;">${Number(r.qtyParcel) || 0}</div>
-                </td>
-              </tr>
-            </table>
-
-            <!-- Detail TO Number -->
-            <div style="background:rgba(118,118,128,0.10); border-radius:10px; padding:8px 11px; font-size:12px; font-weight:600; color:#1D1D1F; margin-bottom:8px;">
-              Detail TO Number (${toList.length})
+            <!-- Detail Keberangkatan Lengkap (Prioritas Utama: LT, Total TO, Total Parcel di Baris 1) -->
+            <div style="background:#F5F5F7; border:1px solid #E5E5EA; border-radius:12px; margin-bottom:16px; overflow:hidden;">
+              <table style="width:100%; border-collapse:collapse;">
+                <!-- Baris 1: Prioritas Utama (LT, TO, Parcel) -->
+                <tr style="background:#FFFFFF;">
+                  <td style="width:42%; padding:11px 13px; border-right:1px solid #E5E5EA; border-bottom:1px solid #E5E5EA; vertical-align:top;">
+                    <div style="font-size:10.5px; color:#86868B; font-weight:600; text-transform:uppercase; letter-spacing:0.03em;">LH Trip Number (LT)</div>
+                    <div style="font-size:14px; font-weight:700; color:#007AFF; font-family:'SF Mono',ui-monospace,Menlo,Consolas,monospace; margin-top:3px;">${esc(r.ltNumber || '-')}</div>
+                  </td>
+                  <td style="width:29%; padding:11px 13px; border-right:1px solid #E5E5EA; border-bottom:1px solid #E5E5EA; vertical-align:top;">
+                    <div style="font-size:10.5px; color:#86868B; font-weight:600; text-transform:uppercase; letter-spacing:0.03em;">Total TO</div>
+                    <div style="font-size:16px; font-weight:700; color:#1D1D1F; font-variant-numeric:tabular-nums; margin-top:2px;">${qtyToNum} TO</div>
+                  </td>
+                  <td style="width:29%; padding:11px 13px; border-bottom:1px solid #E5E5EA; vertical-align:top;">
+                    <div style="font-size:10.5px; color:#86868B; font-weight:600; text-transform:uppercase; letter-spacing:0.03em;">Total Parcel</div>
+                    <div style="font-size:16px; font-weight:700; color:#1D1D1F; font-variant-numeric:tabular-nums; margin-top:2px;">${qtyParcelStr}</div>
+                  </td>
+                </tr>
+                <!-- Baris 2: Pendukung Keberangkatan -->
+                <tr>
+                  <td style="width:42%; padding:10px 13px; border-right:1px solid #E5E5EA; border-bottom:1px solid #E5E5EA; vertical-align:top;">
+                    <div style="font-size:10.5px; color:#86868B; font-weight:500;">Armada &amp; Driver</div>
+                    <div style="font-size:12.5px; font-weight:600; color:#1D1D1F; margin-top:2px;">${esc(r.vehiclePlate || '-')} &middot; ${esc(r.driver || '-')}</div>
+                  </td>
+                  <td style="width:29%; padding:10px 13px; border-right:1px solid #E5E5EA; border-bottom:1px solid #E5E5EA; vertical-align:top;">
+                    <div style="font-size:10.5px; color:#86868B; font-weight:500;">Waktu Berangkat</div>
+                    <div style="font-size:12.5px; font-weight:600; color:#1D1D1F; font-variant-numeric:tabular-nums; margin-top:2px;">${esc(cleanDep)}</div>
+                  </td>
+                  <td style="width:29%; padding:10px 13px; border-bottom:1px solid #E5E5EA; vertical-align:top;">
+                    <div style="font-size:10.5px; color:#86868B; font-weight:500;">Slot</div>
+                    <div style="font-size:12.5px; font-weight:600; color:#1D1D1F; margin-top:2px;">${esc(slotVal || '-')}</div>
+                  </td>
+                </tr>
+                <!-- Baris 3: No. Seal Full Width -->
+                <tr>
+                  <td colspan="3" style="padding:10px 13px; vertical-align:top;">
+                    <div style="font-size:10.5px; color:#86868B; font-weight:500;">No. Seal</div>
+                    <div style="font-size:12.5px; font-weight:600; color:#1D1D1F; font-family:'SF Mono',ui-monospace,Menlo,Consolas,monospace; margin-top:3px; line-height:1.5; word-break:break-word;">${esc(sealVal || '-')}</div>
+                  </td>
+                </tr>
+              </table>
             </div>
-            <div style="border:1px solid rgba(60,60,67,0.12); border-radius:10px; overflow:hidden;">
-              <table style="width:100%; border-collapse:collapse; font-size:11.5px;">
+
+            <!-- Tabel Rincian TO -->
+            <div style="border:1px solid #E5E5EA; border-radius:12px; overflow:hidden; margin-bottom:18px;">
+              <table style="width:100%; border-collapse:collapse;">
                 <thead>
-                  <tr style="background:#FAFAFC;">
-                    <th style="padding:7px 10px; text-align:left; color:#6E6E73; font-weight:600; border-bottom:1px solid rgba(60,60,67,0.12);">TO Number</th>
-                    <th style="padding:7px 10px; text-align:right; color:#6E6E73; font-weight:600; border-bottom:1px solid rgba(60,60,67,0.12);">Qty</th>
+                  <tr style="background:#F8F8FA; border-bottom:1px solid #E5E5EA;">
+                    <th style="padding:8px 14px; text-align:left; font-size:11px; font-weight:600; color:#86868B; width:34px;">No</th>
+                    <th style="padding:8px 14px; text-align:left; font-size:11px; font-weight:600; color:#86868B;">TO Number</th>
+                    <th style="padding:8px 14px; text-align:right; font-size:11px; font-weight:600; color:#86868B;">Parcel</th>
                   </tr>
                 </thead>
                 <tbody>
-                  ${toRows || '<tr><td colspan="2" style="padding:10px; text-align:center; color:#6E6E73;">Tidak ada detail TO</td></tr>'}
+                  ${toRows || '<tr><td colspan="3" style="padding:12px 14px; text-align:center; font-size:12px; color:#86868B;">Tidak ada detail TO</td></tr>'}
                 </tbody>
               </table>
             </div>
-          </div>
 
-          <!-- Catatan SLA & Signature Card -->
-          <div style="background:#FFFFFF; border:1px solid rgba(60,60,67,0.12); border-radius:16px; padding:16px 18px; margin-top:14px;">
-            <div style="background:#FEF2F2; border-left:3px solid #EF4444; border-radius:6px; padding:12px 14px; font-size:12.5px; line-height:1.5; color:#7F1D1D;">
-              <strong>Catatan SLA:</strong> Jika dalam waktu <strong>3 jam</strong> sejak barang tiba tidak terdapat konfirmasi, maka tanggung jawab atas paket sepenuhnya beralih ke pihak <strong>${esc(r.hubName || 'Hub Tujuan')}</strong>.
+            <!-- Catatan (Aksen Merah macOS) -->
+            <div style="background:#FFF5F5; border:1px solid #FAD2D2; border-left:3.5px solid #FF3B30; border-radius:10px; padding:11px 14px; font-size:12px; color:#2C2C2E; margin-bottom:20px;">
+              <strong style="color:#FF3B30; font-weight:700;">Catatan:</strong> Mohon konfirmasi kepada tim Medan DC apabila terdapat selisih atau kendala muatan paling lambat <strong style="color:#D70015;">3 jam</strong> setelah unit tiba di <strong style="color:#1D1D1F;">${hubDest}</strong>. Jika melewati batas tersebut tanpa laporan, muatan dianggap diterima lengkap.
             </div>
-            <div style="margin-top:16px; padding-top:14px; border-top:1px solid #ECECEF;">
-              <div style="font-size:12.5px; color:#6E6E73; margin-bottom:8px;">Best regards,</div>
-              <div style="font-size:14.5px; font-weight:700; color:#1D1D1F; letter-spacing:-0.01em;">Muhammad Imam Mustaqim</div>
-              <div style="font-size:12.5px; color:#6E6E73; margin-top:2px; margin-bottom:10px;">SOC Team Lead | Medan DC</div>
-              <table style="width:100%; border-collapse:collapse; font-size:12px; line-height:1.45;">
-                <tr>
-                  <td style="padding:2px 10px 2px 0; color:#6E6E73; width:58px; vertical-align:top;">Seatalk</td>
-                  <td style="padding:2px 0; vertical-align:top;"><a href="https://seatalkweb.com/" target="_blank" rel="noopener noreferrer" style="color:#007AFF; text-decoration:none;">imam.mustaqim@spxexpress.com</a></td>
-                </tr>
-                <tr>
-                  <td style="padding:2px 10px 2px 0; color:#6E6E73; width:58px; vertical-align:top;">Address</td>
-                  <td style="padding:2px 0; vertical-align:top;"><a href="https://www.google.com/maps/search/?api=1&amp;query=Jl.+Medan+-+Tanjung+Morawa+KM+13,5,+Desa+Bangun+Sari,+Kec.+Tanjung+Morawa,+Kab.+Deli+Serdang,+Sumatera+Utara" target="_blank" rel="noopener noreferrer" style="color:#007AFF; text-decoration:none;">Jl. Medan - Tanjung Morawa KM 13,5. Desa Bangun Sari, Kec. Tanjung Morawa, Kab. Deli Serdang, Sumatera Utara.</a></td>
-                </tr>
-              </table>
-            </div>
-          </div>
 
-          <div style="text-align:center; padding-top:16px; font-size:11.5px; color:#6E6E73;">
-            &copy; 2026 Outbound Team B. All rights reserved.
+            <!-- Signature -->
+            <div style="border-top:1px solid #EBEBF0; padding-top:14px; font-size:12px; color:#86868B;">
+              <div style="font-size:13px; font-weight:600; color:#1D1D1F;">Muhammad Imam Mustaqim</div>
+              <div style="margin-top:2px;">SOC Team Lead &bull; Medan DC</div>
+              <div style="margin-top:6px; line-height:1.55;">
+                <a href="https://seatalkweb.com/" target="_blank" rel="noopener" style="color:#007AFF; text-decoration:none; font-weight:500;">Seatalk</a>
+                <span style="margin:0 6px; color:#D1D1D6;">&bull;</span>
+                <a href="https://www.google.com/maps/search/?api=1&amp;query=Jl.+Medan+-+Tanjung+Morawa+KM+13%2C5.+Desa+Bangun+Sari%2C+Kec.+Tanjung+Morawa%2C+Kab.+Deli+Serdang%2C+Sumatera+Utara" target="_blank" rel="noopener" style="color:#007AFF; text-decoration:none; font-weight:500;">Jl. Medan - Tanjung Morawa KM 13,5, Desa Bangun Sari, Kec. Tanjung Morawa, Kab. Deli Serdang, Sumatera Utara</a>
+              </div>
+            </div>
           </div>
         </div>
       </div>`;
   }
-
   async function buatDraftEmailLangsung(btn) {
     const st = reportSlots[activeTab];
     if (!st.reports.length) return toast('warning', 'Belum ada data report.');
