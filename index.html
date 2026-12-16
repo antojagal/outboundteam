@@ -6344,14 +6344,32 @@
   function autoSyncGatesFromSchedule(parsedItems, rows, headers) {
     const idxGateCol = findHeaderIndex(headers, ['gate', 'no gate', 'gate outbound']);
     const idxRouteCol = findHeaderIndex(headers, ['route', 'rute', 'tujuan', 'destination']);
-    let addedCount = 0;
+    let changedCount = 0;
 
-    // 1. Jika sheet memiliki kolom GATE eksplisit, tambahkan hanya jika rute belum tercakup di gate tersebut
+    // 1. Jika sheet memiliki kolom GATE eksplisit: pindahkan rute dari gate lain bila berubah gate, dan perbarui rute in-place
     if (idxGateCol !== -1 && idxRouteCol !== -1) {
       for (let i = 1; i < rows.length; i++) {
         const gRaw = String(rows[i][idxGateCol] || '').replace(/gate/gi, '').trim();
         const rVal = String(rows[i][idxRouteCol] || '').trim();
         if (!gRaw || !rVal) continue;
+        const rKey = normalizeRouteKey(rVal);
+
+        const rTokensClean = extractDestTokens(rKey).map(normalizeHubToken).filter(Boolean);
+        // Hapus rute yang sama / beririsan hub dari gate lain agar perpindahan gate saat paste ulang langsung sinkron
+        gates.forEach(other => {
+          if (String(other.id).toLowerCase() === gRaw.toLowerCase()) return;
+          const beforeLen = (other.routes || []).length;
+          other.routes = (other.routes || []).filter(ex => {
+            const exKey = normalizeRouteKey(ex);
+            if (exKey === rKey) return false;
+            if (!rTokensClean.length) return true;
+            const exTokens = extractDestTokens(exKey).map(normalizeHubToken).filter(Boolean);
+            const allNewInEx = rTokensClean.every(nt => exTokens.some(et => et === nt || (et.length >= 4 && nt.length >= 4 && (et.includes(nt) || nt.includes(et)))));
+            return !allNewInEx;
+          });
+          if (other.routes.length !== beforeLen) changedCount++;
+        });
+
         let gObj = gates.find(g => String(g.id).toLowerCase() === gRaw.toLowerCase());
         if (!gObj) {
           gObj = {
@@ -6364,23 +6382,38 @@
             }
           };
           gates.push(gObj);
-          addedCount++;
-        } else if (!isRouteAlreadyInGate(gObj, rVal)) {
-          gObj.routes.push(rVal);
-          addedCount++;
+          changedCount++;
+        } else {
+          if (!Array.isArray(gObj.routes)) gObj.routes = [];
+          const exactIdx = gObj.routes.findIndex(ex => normalizeRouteKey(ex) === rKey);
+          if (exactIdx === -1) {
+            const newTokens = extractDestTokens(rKey).map(normalizeHubToken).filter(Boolean);
+            const replaceIdx = gObj.routes.findIndex(ex => {
+              const exTokens = extractDestTokens(normalizeRouteKey(ex)).map(normalizeHubToken).filter(Boolean);
+              return newTokens.length > 0 && exTokens.some(et => newTokens.some(nt => et === nt || (et.length >= 4 && nt.length >= 4 && (et.includes(nt) || nt.includes(et)))));
+            });
+            if (replaceIdx !== -1) {
+              gObj.routes[replaceIdx] = rVal;
+            } else {
+              gObj.routes.push(rVal);
+            }
+            changedCount++;
+          } else if (gObj.routes[exactIdx] !== rVal) {
+            gObj.routes[exactIdx] = rVal;
+            changedCount++;
+          }
         }
       }
     }
 
-    // 2. Sinkronkan rute Gate dengan Schedule Outbound terbaru (perbarui rute yang berubah & tambahkan rute baru tanpa duplikasi)
+    // 2. Sinkronkan rute Gate dengan Schedule Outbound terbaru (perbarui rute yang berubah tanpa duplikasi)
     const uniqueRoutes = [...new Set(parsedItems.map(p => p.route).filter(r => r && r !== '-'))];
     uniqueRoutes.forEach(rt => {
       const matched = findGateObjForRoute(rt);
       if (matched) {
-        const rtNorm = norm(rt);
-        const alreadyExact = matched.routes.some(existing => norm(existing) === rtNorm);
+        const rtKey = normalizeRouteKey(rt);
+        const alreadyExact = matched.routes.some(existing => normalizeRouteKey(existing) === rtKey);
         if (!alreadyExact) {
-          // Cek apakah ada rute lama di gate ini yang beririsan hub dengan rute baru -> perbarui in-place agar tidak perlu ganti script
           const rtHubs = new Set((rt.includes('>') ? rt.split('>').slice(1).join('>') : rt).split(/\s+-\s+/).map(x => norm(x).replace(/\s+(hub|dc)$/i, '')).filter(Boolean));
           const replaceIdx = matched.routes.findIndex(existing => {
             const exHubs = (existing.includes('>') ? existing.split('>').slice(1).join('>') : existing).split(/\s+-\s+/).map(x => norm(x).replace(/\s+(hub|dc)$/i, '')).filter(Boolean);
@@ -6388,15 +6421,18 @@
           });
           if (replaceIdx !== -1) matched.routes[replaceIdx] = rt;
           else matched.routes.push(rt);
-          addedCount++;
+          changedCount++;
         }
       }
     });
 
-    if (addedCount > 0) {
+    if (changedCount > 0) {
       try { localStorage.setItem('otb_preview_gates_v1', JSON.stringify(gates)); } catch (e) {}
+      if (typeof renderGatesGrid === 'function' && document.getElementById('gatesModal')?.classList.contains('open')) {
+        renderGatesGrid();
+      }
     }
-    return addedCount;
+    return changedCount;
   }
 
   function applyPastedSchedule() { if (!canPerformAction()) return showPillToast('Aksi ini khusus Team Lead & PIC', 'warn');
@@ -7314,13 +7350,14 @@
   function renderMonDashboard() {
     syncRoutesAndEtdFromSchedule();
     const t = monState.totals;
+    const gt = (t.packed || 0) + (t.inFacility || 0);
+    const packedPct = gt > 0 ? Math.round(((t.packed || 0) / gt) * 100) : 0;
     document.getElementById('monTotalPacked').textContent = (t.packed || 0).toLocaleString('id-ID');
-    document.getElementById('monTotalPackedBreakdown').textContent = t.packedBreakdown || '-';
+    document.getElementById('monTotalPackedBreakdown').textContent = gt > 0 ? `${packedPct}% dari Grand Total` : '-';
     document.getElementById('monTotalToPack').textContent = (t.toPack || 0).toLocaleString('id-ID');
     document.getElementById('monTotalToPackBreakdown').textContent = t.toPackBreakdown || '-';
     document.getElementById('monTotalInFacility').textContent = (t.inFacility || 0).toLocaleString('id-ID');
     document.getElementById('monTotalInFacilityBreakdown').textContent = t.inFacilityBreakdown || '-';
-    const gt = (t.packed || 0) + (t.inFacility || 0);
     document.getElementById('monTotalGrand').textContent = gt.toLocaleString('id-ID');
     document.getElementById('monTotalGrandBreakdown').textContent = `Packed: ${(t.packed || 0).toLocaleString('id-ID')} | In Fac: ${(t.inFacility || 0).toLocaleString('id-ID')}`;
 
@@ -7470,7 +7507,7 @@
         <tbody>${r.hubsDetail.map(h => `
           <tr>
             <td><strong>${esc(h.hub)}</strong></td>
-            <td class="col-center mono"><strong>${(h.packed || 0).toLocaleString('id-ID')}</strong>${h.packedDetail ? `<div style="font-size:10.5px; color:var(--ink-muted);">${esc(h.packedDetail)}</div>` : ''}</td>
+            <td class="col-center mono"><strong>${(h.packed || 0).toLocaleString('id-ID')}</strong></td>
             <td class="col-center mono"><strong>${(h.toPack || 0).toLocaleString('id-ID')}</strong>${h.toPackDetail ? `<div style="font-size:10.5px; color:var(--ink-muted);">${esc(h.toPackDetail)}</div>` : ''}</td>
             <td class="col-center mono"><strong>${(h.inFacility || 0).toLocaleString('id-ID')}</strong>${h.inFacilityDetail ? `<div style="font-size:10.5px; color:var(--ink-muted);">${esc(h.inFacilityDetail)}</div>` : ''}</td>
           </tr>`).join('')}
