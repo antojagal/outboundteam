@@ -115,6 +115,13 @@
     --toast-shadow: rgba(0, 0, 0, 0.14);
     --glass-highlight: rgba(255, 255, 255, 0.55);
     --shadow-color: rgba(0, 0, 0, 0.08);
+    --subtle: var(--surface);
+    --muted: var(--ink-muted);
+    --text: var(--ink);
+    --surface-2: var(--surface-hover);
+    --radius-lg: 16px;
+    --shadow-sm: 0 2px 8px var(--shadow-color);
+    --shadow-lg: 0 12px 32px var(--shadow-color);
   }
   [data-theme="dark"] {
     color-scheme: dark;
@@ -1087,6 +1094,7 @@
   .etd-yellow { background: var(--warn-soft); color: var(--warn); }
   .etd-red { background: var(--danger-soft); color: var(--danger); }
   .etd-neutral { background: var(--surface); color: var(--ink-muted); border-color: var(--border); }
+  .etd-off { background: var(--surface); color: var(--ink-muted); border-color: var(--border); text-decoration: line-through; opacity: 0.68; }
 
   .action-select {
     height: 32px; padding: 0 10px; border-radius: 9px; font-family: inherit; font-size: 12px; font-weight: 600;
@@ -1164,7 +1172,7 @@
   }
 #view-report .subtab-btn:hover { color: var(--text); background: var(--surface-hover); }
 #view-report .subtab-btn.active {
-    background: var(--report-ink); color: var(--on-accent); box-shadow: 0 4px 12px var(--shadow-color);
+    background: var(--accent); color: #ffffff; box-shadow: 0 4px 12px var(--shadow-color);
   }
 #view-report .subtab-btn.pill-email { border: 1px dashed var(--border-soft-dash); }
 #view-report .subtab-btn.pill-email.active { border-color: var(--report-ink); }
@@ -1199,13 +1207,13 @@
 #view-report .ins-val { font-size: 13px; font-weight: 700; word-break: break-word; }
 #view-report .field {
     width: 100%; padding: 7px 10px; border-radius: 9px; border: 1px solid var(--border);
-    background: var(--on-accent); color: var(--text); font-size: 12px; font-weight: 600; font-family: inherit;
+    background: var(--surface-input-report); color: var(--ink); font-size: 12px; font-weight: 600; font-family: inherit;
   }
 #view-report .field:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
 
 #view-report .hub-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 14px; }
 #view-report .hub-card {
-    background: var(--on-accent); border: 1px solid var(--border); border-radius: 16px; padding: 14px;
+    background: var(--card); color: var(--ink); border: 1px solid var(--border); border-radius: 16px; padding: 14px;
     display: flex; flex-direction: column; gap: 10px;
   }
 #view-report .hub-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
@@ -1217,10 +1225,10 @@
 
 #view-report .to-toggle {
     width: 100%; padding: 8px 10px; border-radius: 10px; border: 1px solid var(--border);
-    background: var(--subtle); font-size: 12px; font-weight: 700; cursor: pointer;
+    background: var(--surface); color: var(--ink); font-size: 12px; font-weight: 700; cursor: pointer;
     display: flex; justify-content: space-between; align-items: center;
   }
-#view-report .to-box { display: none; max-height: 170px; overflow-y: auto; border: 1px solid var(--border); border-radius: 10px; }
+#view-report .to-box { display: none; max-height: 170px; overflow-y: auto; border: 1px solid var(--border); border-radius: 10px; background: var(--surface); color: var(--ink); }
 #view-report .to-box.open { display: block; }
 #view-report .mini-tbl { width: 100%; border-collapse: collapse; font-size: 11.5px; }
 #view-report .mini-tbl th, #view-report .mini-tbl td { padding: 6px 9px; border-bottom: 1px solid var(--border-subtle-line); text-align: left; }
@@ -3874,7 +3882,7 @@
 
           <div>
             <label class="form-lbl">Evidence / Lampiran (Opsional &bull; Pilih File atau Ctrl+V)</label>
-            <div class="ev-drop" id="evDrop">
+            <div class="ev-drop" id="evDrop" tabindex="0" title="Klik Pilih File atau tekan Ctrl+V untuk menempel gambar/PDF evidence">
               <input type="file" id="evFile" accept="image/*,.pdf" style="display:none;" onchange="handleEvChange()">
               <img id="evThumb" class="ev-thumb" src="data:image/svg+xml;utf8,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20width%3D%2734%27%20height%3D%2734%27/%3E" alt="Preview">
               <span id="evName" style="font-size:12px; color:var(--ink-muted); flex:1; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">Belum ada lampiran</span>
@@ -3942,6 +3950,7 @@
               <option value="2">2 Kloter</option>
               <option value="3" selected>3 Kloter</option>
             </select>
+            <span id="bpHecticBadge" class="badge b-standby" style="font-size:11px;">Mode: Normal</span>
           </div>
           <div style="display:flex; gap:8px;">
             <button type="button" class="btn btn-ghost btn-sm" onclick="copyBreakPlanWa(this)">Salin Jadwal ke WA</button>
@@ -5385,26 +5394,87 @@
   }
   function bulkClear() { bulkSelected.clear(); renderBulkList(); }
 
-  function handleEvChange() {
-    const file = document.getElementById('evFile').files[0];
-    if (!file) return;
-    evFileName = file.name;
-    document.getElementById('evDrop').classList.add('has-file');
-    document.getElementById('evName').textContent = file.name;
-    document.getElementById('btnEvClear').style.display = 'inline-flex';
+  function applyEvidenceFile(file, sourceLabel) {
+    if (!file) return false;
+    const fType = String(file.type || '').toLowerCase();
+    const isImage = fType.startsWith('image/');
+    const isPdf = fType === 'application/pdf' || /\.pdf$/i.test(file.name || '');
+    if (!isImage && !isPdf) {
+      if (typeof showPillToast === 'function') showPillToast('Format evidence harus gambar atau PDF', 'warn');
+      return false;
+    }
+    let finalName = String(file.name || '').trim();
+    if (!finalName || /^image\.(png|jpe?g|webp|gif)$/i.test(finalName)) {
+      const ext = isPdf ? 'pdf' : (fType.split('/')[1] || 'png').replace('jpeg', 'jpg').replace(/[^a-z0-9]/gi, '');
+      const now = new Date();
+      const stamp = `${now.getFullYear()}${String(now.getMonth() + 1).padStart(2, '0')}${String(now.getDate()).padStart(2, '0')}-${String(now.getHours()).padStart(2, '0')}${String(now.getMinutes()).padStart(2, '0')}${String(now.getSeconds()).padStart(2, '0')}`;
+      finalName = `evidence-${sourceLabel === 'paste' ? 'paste-' : ''}${stamp}.${ext || 'png'}`;
+    }
+    evFileName = finalName;
+    const drop = document.getElementById('evDrop');
+    const nameEl = document.getElementById('evName');
+    const clearBtn = document.getElementById('btnEvClear');
     const thumb = document.getElementById('evThumb');
+    if (drop) drop.classList.add('has-file');
+    if (nameEl) nameEl.textContent = finalName;
+    if (clearBtn) clearBtn.style.display = 'inline-flex';
     const r = new FileReader();
     r.onload = () => {
       evFileDataUrl = r.result || '';
-      if (file.type.startsWith('image/')) {
-        thumb.src = evFileDataUrl;
-        thumb.style.display = 'block';
-      } else {
-        thumb.style.display = 'none';
+      if (thumb) {
+        if (isImage) {
+          thumb.src = evFileDataUrl;
+          thumb.style.display = 'block';
+        } else {
+          thumb.style.display = 'none';
+        }
+      }
+      if (sourceLabel === 'paste' && typeof showPillToast === 'function') {
+        showPillToast('Evidence berhasil ditempel (Ctrl+V)', 'ok');
       }
     };
+    r.onerror = () => {
+      if (typeof showPillToast === 'function') showPillToast('Gagal membaca file evidence', 'warn');
+    };
     r.readAsDataURL(file);
+    return true;
   }
+  function handleEvChange() {
+    const file = document.getElementById('evFile')?.files?.[0];
+    if (!file) return;
+    applyEvidenceFile(file, 'file');
+  }
+  document.addEventListener('paste', function(e) {
+    const modal = document.getElementById('bulkModal');
+    if (!modal || !modal.classList.contains('open')) return;
+    if (typeof bulkTab !== 'undefined' && bulkTab !== 'absensi') return;
+    const cd = e.clipboardData || window.clipboardData;
+    if (!cd) return;
+    let file = null;
+    if (cd.items && cd.items.length) {
+      for (let i = 0; i < cd.items.length; i++) {
+        const it = cd.items[i];
+        if (it.kind === 'file' && (String(it.type || '').startsWith('image/') || it.type === 'application/pdf')) {
+          file = it.getAsFile();
+          if (file) break;
+        }
+      }
+    }
+    if (!file && cd.files && cd.files.length) {
+      for (let i = 0; i < cd.files.length; i++) {
+        const f = cd.files[i];
+        if (String(f.type || '').startsWith('image/') || f.type === 'application/pdf') {
+          file = f;
+          break;
+        }
+      }
+    }
+    if (file) {
+      e.preventDefault();
+      e.stopPropagation();
+      applyEvidenceFile(file, 'paste');
+    }
+  });
   function clearEv() {
     evFileName = '';
     evFileDataUrl = '';
@@ -5544,17 +5614,84 @@
   function closeMemberDetail() { document.getElementById('memberDetailModal').classList.remove('open'); }
 
   let bpAssignments = {};
+  let bpAutoShiftSet = false;
+  function getBreakShiftMeta(shiftCode) {
+    const map = {
+      S1: { code: 'S1', label: 'Shift 1 (00:01 - 09:00)', startMins: 1, endMins: 540 },
+      S2: { code: 'S2', label: 'Shift 2 (08:00 - 17:00)', startMins: 480, endMins: 1020 },
+      S3: { code: 'S3', label: 'Shift 3 (15:00 - 23:59)', startMins: 900, endMins: 1439 }
+    };
+    return map[shiftCode] || map.S2;
+  }
+  function getCurrentWibShiftCode() {
+    const h = new Date().getHours();
+    if (h >= 0 && h < 9) return 'S1';
+    if (h >= 9 && h < 17) return 'S2';
+    return 'S3';
+  }
+  function analyzeShiftGateHectic(shiftCode, count) {
+    const meta = getBreakShiftMeta(shiftCode);
+    const dur = 75;
+    const baseCandidates = {
+      S1: count === 2 ? [[150, 240], [105, 195], [195, 285]] : [[120, 210, 300], [90, 180, 270], [150, 240, 330]],
+      S2: count === 2 ? [[660, 750], [600, 690], [720, 810]] : [[630, 720, 810], [585, 675, 765], [660, 750, 840]],
+      S3: count === 2 ? [[1080, 1170], [1020, 1110], [1140, 1230]] : [[1050, 1140, 1230], [1005, 1095, 1185], [1080, 1170, 1260]]
+    }[meta.code] || [[630, 720, 810]];
+
+    const schList = (typeof schMasterData !== 'undefined' && Array.isArray(schMasterData)) ? schMasterData : [];
+    const activeDeps = schList.filter(item => {
+      if (!item || item.isTodayActive === false) return false;
+      const m = Number(item.totalMenit);
+      return Number.isFinite(m) && m >= meta.startMins && m <= meta.endMins;
+    });
+
+    if (!activeDeps.length) {
+      return { starts: baseCandidates[0], isHectic: false, maxOverlap: 0, totalDeps: 0, adjusted: false };
+    }
+
+    const scoreCandidate = (starts) => {
+      let maxOv = 0;
+      let totalOv = 0;
+      starts.forEach(st => {
+        const ov = activeDeps.filter(d => d.totalMenit >= st - 15 && d.totalMenit <= st + dur + 15).length;
+        if (ov > maxOv) maxOv = ov;
+        totalOv += ov;
+      });
+      return { maxOv, totalOv };
+    };
+
+    const defaultScore = scoreCandidate(baseCandidates[0]);
+    let bestStarts = baseCandidates[0];
+    let bestScore = defaultScore;
+    for (let i = 1; i < baseCandidates.length; i++) {
+      const sc = scoreCandidate(baseCandidates[i]);
+      if (sc.totalOv < bestScore.totalOv || (sc.totalOv === bestScore.totalOv && sc.maxOv < bestScore.maxOv)) {
+        bestScore = sc;
+        bestStarts = baseCandidates[i];
+      }
+    }
+    const isHectic = defaultScore.maxOv >= 3 || defaultScore.totalOv >= Math.max(6, activeDeps.length * 0.6);
+    const adjusted = isHectic && bestStarts !== baseCandidates[0];
+    return {
+      starts: adjusted ? bestStarts : baseCandidates[0],
+      isHectic,
+      maxOverlap: adjusted ? bestScore.maxOv : defaultScore.maxOv,
+      totalDeps: activeDeps.length,
+      adjusted
+    };
+  }
   function getBreakSlotWindows(shiftCode, count) {
     const dur = 75;
     const fmt = m => String(Math.floor((m % 1440) / 60)).padStart(2, '0') + ':' + String(m % 60).padStart(2, '0');
-    const starts = {
-      S1: count === 2 ? [150, 240] : [120, 210, 300],
-      S2: count === 2 ? [660, 750] : [630, 720, 810],
-      S3: count === 2 ? [1080, 1170] : [1050, 1140, 1230]
-    }[shiftCode] || [630, 720, 810];
-    return starts.map(st => `${fmt(st)} – ${fmt(st + dur)}`);
+    const info = analyzeShiftGateHectic(shiftCode, count);
+    return info.starts.map(st => `${fmt(st)} – ${fmt(st + dur)}`);
   }
   function openBreakPlanner() { if (!canPerformAction()) return showPillToast('Aksi ini khusus Team Lead & PIC', 'warn');
+    if (!bpAutoShiftSet) {
+      const sel = document.getElementById('bpShift');
+      if (sel) sel.value = getCurrentWibShiftCode();
+      bpAutoShiftSet = true;
+    }
     renderBreakPlanner(true);
     document.getElementById('bpModal').classList.add('open');
   }
@@ -5566,7 +5703,21 @@
   function renderBreakPlanner(rebalance = false) {
     const shift = document.getElementById('bpShift').value;
     const waveCount = parseInt(document.getElementById('bpWaves').value, 10) || 3;
+    const hecticInfo = analyzeShiftGateHectic(shift, waveCount);
     const windows = getBreakSlotWindows(shift, waveCount);
+    const hBadge = document.getElementById('bpHecticBadge');
+    if (hBadge) {
+      if (hecticInfo.adjusted) {
+        hBadge.className = 'badge b-warn';
+        hBadge.textContent = `Gate Padat (${hecticInfo.totalDeps} rute) • Jam Disesuaikan`;
+      } else if (hecticInfo.isHectic) {
+        hBadge.className = 'badge b-warn';
+        hBadge.textContent = `Gate Padat (${hecticInfo.totalDeps} rute)`;
+      } else {
+        hBadge.className = 'badge b-standby';
+        hBadge.textContent = hecticInfo.totalDeps ? `Mode Normal (${hecticInfo.totalDeps} rute)` : 'Mode Normal';
+      }
+    }
     const eligible = members.filter(m => m.att === 'Hadir' && (m.role === 'OPERATOR' || m.role.startsWith('REGULAR')));
 
     if (rebalance || !Object.keys(bpAssignments).length) {
@@ -5574,6 +5725,11 @@
       const regs = eligible.filter(m => m.role !== 'OPERATOR');
       bpAssignments = {};
       [...ops, ...regs].forEach((m, idx) => { bpAssignments[m.id] = (idx % waveCount) + 1; });
+    } else {
+      Object.keys(bpAssignments).forEach(k => {
+        if (bpAssignments[k] > waveCount) bpAssignments[k] = waveCount;
+        if (bpAssignments[k] < 1) bpAssignments[k] = 1;
+      });
     }
 
     document.getElementById('bpGrid').style.gridTemplateColumns = `repeat(${waveCount}, 1fr)`;
@@ -5616,21 +5772,23 @@
     }
     const shiftEl = document.getElementById('bpShift');
     const wavesEl = document.getElementById('bpWaves');
-    const shift = shiftEl ? shiftEl.value : 'S1';
+    const shift = shiftEl ? shiftEl.value : 'S2';
     const waveCount = parseInt(wavesEl ? wavesEl.value : '3', 10) || 3;
-    const windows = typeof getBreakSlotWindows === 'function' ? getBreakSlotWindows(shift, waveCount) : [];
+    const shiftMeta = getBreakShiftMeta(shift);
+    const hecticInfo = analyzeShiftGateHectic(shift, waveCount);
+    const windows = getBreakSlotWindows(shift, waveCount);
     const eligible = members.filter(m => m.att === 'Hadir' && (m.role === 'OPERATOR' || String(m.role || '').startsWith('REGULAR')));
     if (!eligible.length) return showPillToast('Belum ada personil berstatus Hadir untuk kloter istirahat', 'warn');
 
-    const shiftLabel = shift === 'S1' ? 'Shift 1 (09:00 - 17:00)' : (shift === 'S2' ? 'Shift 2 (17:00 - 01:00)' : 'Shift 3 (01:00 - 09:00)');
     const lines = [
       `*JADWAL KLOTER ISTIRAHAT | MEDAN DC*`,
       `Tanggal: ${todayIsoStr()}`,
-      `Shift: ${shiftLabel}`,
+      `Shift: ${shiftMeta.label}`,
+      `Status Gate: ${hecticInfo.adjusted ? `Padat (${hecticInfo.totalDeps} rute) — jam istirahat disesuaikan` : (hecticInfo.isHectic ? `Padat (${hecticInfo.totalDeps} rute)` : 'Normal')}`,
       ''
     ];
     for (let w = 1; w <= waveCount; w++) {
-      const list = eligible.filter(m => (bpAssignments[m.id] || 1) === w);
+      const list = eligible.filter(m => Math.min(waveCount, Math.max(1, bpAssignments[m.id] || 1)) === w);
       const opCount = list.filter(m => m.role === 'OPERATOR').length;
       const regCount = list.length - opCount;
       const win = windows[w - 1] || '-';
@@ -7249,7 +7407,8 @@
     ]
   };
 
-  function monCalcEtdClass(etdStr, isOverdue) {
+  function monCalcEtdClass(etdStr, isOff) {
+    if (isOff) return 'etd-off';
     const m = String(etdStr || '').match(/(\d{1,2}):(\d{2})/);
     if (!m) return 'etd-neutral';
     const etdMins = parseInt(m[1], 10) * 60 + parseInt(m[2], 10);
@@ -7257,8 +7416,9 @@
     const nowMins = now.getHours() * 60 + now.getMinutes();
     let diff = etdMins - nowMins;
     if (diff < -720) diff += 1440;
-    if (diff <= 30 || (isOverdue && diff <= 60)) return 'etd-red';
-    if (diff <= 90) return 'etd-yellow';
+    if (diff > 720) diff -= 1440;
+    if (diff <= 30) return 'etd-red';
+    if (diff <= 120) return 'etd-yellow';
     return 'etd-green';
   }
 
@@ -7295,9 +7455,11 @@
       const etd = item.etdOrigin && item.etdOrigin !== '-' ? String(item.etdOrigin).trim() : '-';
       const routeLower = routeStr.toLowerCase();
 
+      const isOff = item.isTodayActive === false;
+      const activeDayLabel = String(item.activeDay || '').trim();
       if (routeLower.includes('medan amplas dc') || routeLower.includes('medan deli dc')) {
         if (!isNaN(slotNum) && slotNum >= 1) {
-          amplasScheduleSlots[slotNum] = { slot: slotNum, etd, route: routeStr };
+          amplasScheduleSlots[slotNum] = { slot: slotNum, etd, route: routeStr, isOff, activeDay: activeDayLabel };
         }
       }
       if (cleanRoute === 'Medan DC > Medan Amplas DC' || routeLower.includes('medan amplas dc')) return;
@@ -7310,14 +7472,26 @@
           route: routeStr,
           destHubs,
           slotsETD: [],
+          slotObjects: [],
           packed: 0,
           inFacility: 0,
           hubsDetail: [],
           autoPreload: false
         };
       }
-      if (!routesMap[routeStr].slotsETD.includes(slotText)) {
+      const existingSlot = routesMap[routeStr].slotObjects.find(so => so.label === slotText);
+      if (!existingSlot) {
         routesMap[routeStr].slotsETD.push(slotText);
+        routesMap[routeStr].slotObjects.push({
+          slotNum: isNaN(slotNum) ? 999 : slotNum,
+          slot,
+          etd,
+          label: slotText,
+          isOff,
+          activeDay: activeDayLabel
+        });
+      } else if (!isOff && existingSlot.isOff) {
+        existingSlot.isOff = false;
       }
     });
 
@@ -7353,7 +7527,7 @@
         const etd = slotInfo ? slotInfo.etd : '-';
         const routeText = slotInfo ? slotInfo.route : '';
         const hasMedanDeli = routeText.toLowerCase().includes('medan deli dc');
-        return { slotNum: s, etd, isRed: !hasMedanDeli };
+        return { slotNum: s, etd, isRed: !hasMedanDeli && !slotInfo?.isOff, isOff: !!slotInfo?.isOff, activeDay: slotInfo?.activeDay || '' };
       });
     const hasAnyAmplasSlot = Object.keys(amplasScheduleSlots).length > 0;
     if (hasAnyAmplasSlot || amplasPacked > 0 || amplasInFacility > 0) {
@@ -7371,6 +7545,10 @@
 
     for (const key in routesMap) {
       const rd = routesMap[key];
+      if (Array.isArray(rd.slotObjects)) {
+        rd.slotObjects.sort((a, b) => (a.slotNum - b.slotNum) || String(a.etd).localeCompare(String(b.etd)));
+        rd.slotsETD = rd.slotObjects.map(so => so.label);
+      }
       delete rd.destHubs;
       aggregatedList.push(rd);
     }
@@ -7429,9 +7607,23 @@
       const p = row.packed || 0, inf = row.inFacility || 0, totalADO = p + inf, isOverdue = totalADO > 3500;
       let jadwalHtml = '';
       if (row.isAmplasCustom && row.amplasSlots) {
-        jadwalHtml = row.amplasSlots.map(s => `<span class="etd-chip ${s.isRed ? 'etd-red' : monCalcEtdClass(s.etd, isOverdue)}">Slot ${s.slotNum} (${esc(s.etd || '-')})</span>`).join('');
+        jadwalHtml = row.amplasSlots.slice().sort((a, b) => a.slotNum - b.slotNum).map(s => {
+          const cls = s.isOff ? 'etd-off' : (s.isRed ? 'etd-red' : monCalcEtdClass(s.etd, false));
+          const tip = s.isOff ? ` title="Slot OFF hari ini${s.activeDay ? ' (' + esc(s.activeDay) + ')' : ''}"` : '';
+          return `<span class="etd-chip ${cls}"${tip}>Slot ${s.slotNum} (${esc(s.etd || '-')})</span>`;
+        }).join('');
+      } else if (Array.isArray(row.slotObjects) && row.slotObjects.length) {
+        jadwalHtml = row.slotObjects.slice().sort((a, b) => (a.slotNum - b.slotNum) || String(a.etd).localeCompare(String(b.etd))).map(so => {
+          const cls = monCalcEtdClass(so.etd, so.isOff);
+          const tip = so.isOff ? ` title="Slot OFF hari ini${so.activeDay ? ' (' + esc(so.activeDay) + ')' : ''}"` : '';
+          return `<span class="etd-chip ${cls}"${tip}>${esc(so.label)}</span>`;
+        }).join('');
       } else {
-        jadwalHtml = (row.slotsETD || []).map(j => `<span class="etd-chip ${monCalcEtdClass(j, isOverdue)}">${esc(j)}</span>`).join('');
+        jadwalHtml = (row.slotsETD || []).slice().sort((a, b) => {
+          const na = parseInt((String(a).match(/slot\s*(\d+)/i) || [])[1] || '999', 10);
+          const nb = parseInt((String(b).match(/slot\s*(\d+)/i) || [])[1] || '999', 10);
+          return na - nb;
+        }).map(j => `<span class="etd-chip ${monCalcEtdClass(j, false)}">${esc(j)}</span>`).join('');
       }
       const alertHtml = totalADO > 6500 ? `<div style="margin-top:4px;"><span class="badge b-danger" style="font-size:10.5px;">Req on call / addhoc</span></div>` : '';
       let action = monActionStore.map[(row.route || '').trim()] || 'waiting truck';
