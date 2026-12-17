@@ -5731,13 +5731,16 @@
       if (sel) sel.value = getCurrentWibShiftCode();
       bpAutoShiftSet = true;
     }
-    renderBreakPlanner(true);
+    renderBreakPlanner(!Object.keys(bpAssignments || {}).length);
     document.getElementById('bpModal').classList.add('open');
   }
   function closeBreakPlanner() { document.getElementById('bpModal').classList.remove('open'); }
   function moveBpMember(id, waveNum) {
+    if (!canPerformAction()) return showPillToast('Aksi ini khusus Team Lead & PIC', 'warn');
     bpAssignments[id] = parseInt(waveNum, 10) || 1;
     renderBreakPlanner(false);
+    if (typeof saveLocalState === 'function') saveLocalState();
+    if (typeof scheduleCloudSync === 'function') scheduleCloudSync(['bpAssignments']);
   }
   function renderBreakPlanner(rebalance = false) {
     const shift = document.getElementById('bpShift').value;
@@ -5764,6 +5767,10 @@
       const regs = eligible.filter(m => m.role !== 'OPERATOR');
       bpAssignments = {};
       [...ops, ...regs].forEach((m, idx) => { bpAssignments[m.id] = (idx % waveCount) + 1; });
+      if (rebalance) {
+        if (typeof saveLocalState === 'function') saveLocalState();
+        if (typeof scheduleCloudSync === 'function') scheduleCloudSync(['bpAssignments']);
+      }
     } else {
       Object.keys(bpAssignments).forEach(k => {
         if (bpAssignments[k] > waveCount) bpAssignments[k] = waveCount;
@@ -6122,6 +6129,7 @@
 
   function performShiftEndReset(notify = true, isNewDay = false, refDate = new Date()) {
     if (typeof runShiftEndAutoBackup === 'function') runShiftEndAutoBackup('Auto-Backup Akhir Shift');
+    bpAssignments = {};
     members.forEach(m => {
       m.status = 'belum'; m.startMs = null; m.endMs = null; m.outStr = '-'; m.inStr = '-';
     });
@@ -6139,7 +6147,7 @@
     if (typeof renderTable === 'function') renderTable();
     if (typeof renderRekap === 'function') renderRekap();
     if (typeof saveLocalState === 'function') saveLocalState();
-    if (typeof scheduleCloudSync === 'function') scheduleCloudSync();
+    if (typeof scheduleCloudSync === 'function') scheduleCloudSync(['members', 'absensiRecords', 'monActionStore', 'gates', 'bpAssignments']);
     if (notify) showPillToast('Akhir shift: data di-backup otomatis & jam istirahat direset', 'ok');
   }
 
@@ -7130,7 +7138,7 @@
     saveGatesState();
     renderGatesGrid();
     if (typeof saveLocalState === 'function') saveLocalState();
-    if (typeof scheduleCloudSync === 'function') scheduleCloudSync();
+    if (typeof scheduleCloudSync === 'function') scheduleCloudSync(['gates', 'auditLogs']);
     showPillToast(`Pemilik gate ${shift} dibagi merata & diacak`, 'ok');
   }
 
@@ -8804,14 +8812,14 @@
     document.getElementById('inDestEmail').value = '';
     renderEmailManager();
     if (typeof saveLocalState === 'function') saveLocalState();
-    if (typeof scheduleCloudSync === 'function') scheduleCloudSync();
+    if (typeof scheduleCloudSync === 'function') scheduleCloudSync(['destEmailList']);
     toast('success', `Email tujuan ${hub} ditambahkan.`);
   }
   function removeDestEmail(i) {
     destEmailList.splice(i, 1);
     renderEmailManager();
     if (typeof saveLocalState === 'function') saveLocalState();
-    if (typeof scheduleCloudSync === 'function') scheduleCloudSync();
+    if (typeof scheduleCloudSync === 'function') scheduleCloudSync(['destEmailList']);
   }
 
   function addCcEmail() {
@@ -8823,10 +8831,10 @@
     document.getElementById('inCcEmail').value = '';
     renderEmailManager();
     if (typeof saveLocalState === 'function') saveLocalState();
-    if (typeof scheduleCloudSync === 'function') scheduleCloudSync();
+    if (typeof scheduleCloudSync === 'function') scheduleCloudSync(['ccEmailList']);
     toast('success', 'CC Email ditambahkan.');
   }
-  function removeCcEmail(i) { ccEmailList.splice(i, 1); renderEmailManager(); if (typeof saveLocalState === 'function') saveLocalState(); if (typeof scheduleCloudSync === 'function') scheduleCloudSync(); }
+  function removeCcEmail(i) { ccEmailList.splice(i, 1); renderEmailManager(); if (typeof saveLocalState === 'function') saveLocalState(); if (typeof scheduleCloudSync === 'function') scheduleCloudSync(['ccEmailList']); }
 
   function toggleBulkEmailBox(boxId) {
     const el = document.getElementById(boxId);
@@ -8875,7 +8883,7 @@
       document.getElementById('inDestBulk').value = '';
       renderEmailManager();
       if (typeof saveLocalState === 'function') saveLocalState();
-      if (typeof scheduleCloudSync === 'function') scheduleCloudSync();
+      if (typeof scheduleCloudSync === 'function') scheduleCloudSync(['destEmailList']);
       toast('success', `${added} email tujuan berhasil diimport${skipped ? ` (${skipped} baris dilewati)` : ''}.`);
     } else {
       toast('warning', 'Tidak ada email tujuan baru yang valid. Pastikan format: Destinasi [TAB] Nama [TAB] Email.');
@@ -8918,7 +8926,7 @@
       document.getElementById('inCcBulk').value = '';
       renderEmailManager();
       if (typeof saveLocalState === 'function') saveLocalState();
-      if (typeof scheduleCloudSync === 'function') scheduleCloudSync();
+      if (typeof scheduleCloudSync === 'function') scheduleCloudSync(['ccEmailList']);
       toast('success', `${added} CC email berhasil diimport${skipped ? ` (${skipped} baris dilewati)` : ''}.`);
     } else {
       toast('warning', 'Tidak ada CC email baru yang valid.');
@@ -8930,7 +8938,7 @@
     destEmailList = [];
     renderEmailManager();
     if (typeof saveLocalState === 'function') saveLocalState();
-    if (typeof scheduleCloudSync === 'function') scheduleCloudSync();
+    if (typeof scheduleCloudSync === 'function') scheduleCloudSync(['destEmailList']);
     toast('info', 'Daftar Email Tujuan dikosongkan.');
   }
 
@@ -8939,7 +8947,7 @@
     ccEmailList = [];
     renderEmailManager();
     if (typeof saveLocalState === 'function') saveLocalState();
-    if (typeof scheduleCloudSync === 'function') scheduleCloudSync();
+    if (typeof scheduleCloudSync === 'function') scheduleCloudSync(['ccEmailList']);
     toast('info', 'Daftar CC Email dikosongkan.');
   }
 
@@ -9165,7 +9173,7 @@
     });
     if (typeof renderEmailManager === 'function') renderEmailManager();
     if (typeof saveLocalState === 'function') saveLocalState();
-    if (typeof scheduleCloudSync === 'function') scheduleCloudSync();
+    if (typeof scheduleCloudSync === 'function') scheduleCloudSync(['destEmailList']);
     toast('success', `Email tujuan ${r.hubName} diperbarui & disinkronkan!`);
   }
 
@@ -10412,7 +10420,7 @@
     renderRekap();
     renderLeaderboard();
     if (typeof saveLocalState === 'function') saveLocalState();
-    if (typeof scheduleCloudSync === 'function') scheduleCloudSync();
+    if (typeof scheduleCloudSync === 'function') scheduleCloudSync(['members', 'auditLogs']);
   }
 
   function deleteMember(idx) { if (!canPerformAction()) return showPillToast('Aksi ini khusus Team Lead & PIC', 'warn');
@@ -10423,7 +10431,7 @@
     renderRekap();
     renderLeaderboard();
     if (typeof saveLocalState === 'function') saveLocalState();
-    if (typeof scheduleCloudSync === 'function') scheduleCloudSync();
+    if (typeof scheduleCloudSync === 'function') scheduleCloudSync(['members', 'auditLogs']);
     showPillToast(`${removed ? removed.nama : 'Anggota'} dihapus`, 'info');
   }
 
@@ -10895,7 +10903,7 @@
       showPillToast(`Verifikasi PIN nonaktif untuk ${me.id}`, 'ok');
     }
     if (typeof saveLocalState === 'function') saveLocalState();
-    if (typeof scheduleCloudSync === 'function') scheduleCloudSync();
+    if (typeof scheduleCloudSync === 'function') scheduleCloudSync(['members', 'adminConfig']);
     renderAdminTab();
     checkLoginOpsPinVisibility();
   }
@@ -10921,7 +10929,7 @@
     document.getElementById('confirmPinInput').value = '';
     addAuditLog('Keamanan', hasExistingPin ? `Mengubah PIN akun ${me.id}` : `Mengaktifkan PIN akun ${me.id}`);
     if (typeof saveLocalState === 'function') saveLocalState();
-    if (typeof scheduleCloudSync === 'function') scheduleCloudSync();
+    if (typeof scheduleCloudSync === 'function') scheduleCloudSync(['members', 'auditLogs']);
     showPillToast(hasExistingPin ? `PIN akun ${me.id} diperbarui` : `PIN akun ${me.id} aktif & tersimpan`, 'ok');
     renderAdminTab();
     checkLoginOpsPinVisibility();
@@ -10935,7 +10943,7 @@
     adminConfig.syncMins = 5;
     addAuditLog('Parameter', 'Reset parameter operasional ke nilai standar');
     if (typeof saveLocalState === 'function') saveLocalState();
-    if (typeof scheduleCloudSync === 'function') scheduleCloudSync();
+    if (typeof scheduleCloudSync === 'function') scheduleCloudSync(['adminConfig']);
     renderAdminTab();
     showPillToast('Parameter dikembalikan ke nilai standar & disinkronkan', 'info');
   }
@@ -11133,6 +11141,7 @@
         }
         if (Array.isArray(parsed.destEmailList)) destEmailList = parsed.destEmailList;
         if (Array.isArray(parsed.ccEmailList)) ccEmailList = parsed.ccEmailList;
+        if (parsed.bpAssignments && typeof parsed.bpAssignments === 'object') bpAssignments = parsed.bpAssignments;
         // Sinkronisasi data absensi dari Code.gs (parsed.absensi 2D matrix)
         if (Array.isArray(parsed.absensi) && parsed.absensi.length > 1) {
           importedAbsensiMap = {};
@@ -11220,6 +11229,7 @@
       monActionStore: typeof monActionStore !== 'undefined' ? monActionStore : null,
       destEmailList: typeof destEmailList !== 'undefined' ? destEmailList : [],
       ccEmailList: typeof ccEmailList !== 'undefined' ? ccEmailList : [],
+      bpAssignments: typeof bpAssignments !== 'undefined' ? bpAssignments : {},
       auditLogs: typeof auditLogs !== 'undefined' ? auditLogs : []
     };
   }
@@ -12805,7 +12815,7 @@ document.addEventListener('click', function(e) {
       if (typeof renderTable === 'function') renderTable();
       if (typeof addAuditLog === 'function') addAuditLog('Absensi AI', `${cfg.member.nama} diubah menjadi ${cfg.attValue}`);
       if (typeof saveLocalState === 'function') saveLocalState();
-      if (typeof scheduleCloudSync === 'function') scheduleCloudSync();
+      if (typeof scheduleCloudSync === 'function') scheduleCloudSync(['members', 'absensiRecords', 'auditLogs']);
       resultMsg = `Absensi ${cfg.member.nama} diubah menjadi ${cfg.attValue}.`;
     }
     const card = document.getElementById('card_' + aid);
@@ -13014,7 +13024,8 @@ ${top3}`, action: null };
         importedAbsensiMap: typeof importedAbsensiMap !== 'undefined' ? importedAbsensiMap : {},
         auditLogs: typeof auditLogs !== 'undefined' ? auditLogs.slice(0, 80) : [],
         destEmailList: typeof destEmailList !== 'undefined' ? destEmailList : [],
-        ccEmailList: typeof ccEmailList !== 'undefined' ? ccEmailList : []
+        ccEmailList: typeof ccEmailList !== 'undefined' ? ccEmailList : [],
+        bpAssignments: typeof bpAssignments !== 'undefined' ? bpAssignments : {}
       };
       localStorage.setItem('otb_local_state_v1', JSON.stringify(snap));
     } catch (e) {}
@@ -13050,6 +13061,7 @@ ${top3}`, action: null };
       if (Array.isArray(d.auditLogs)) { auditLogs.splice(0, auditLogs.length, ...d.auditLogs); }
       if (Array.isArray(d.destEmailList)) destEmailList = d.destEmailList;
       if (Array.isArray(d.ccEmailList)) ccEmailList = d.ccEmailList;
+      if (d.bpAssignments && typeof d.bpAssignments === 'object') bpAssignments = d.bpAssignments;
       return true;
     } catch (e) { return false; }
   }
@@ -13396,6 +13408,7 @@ ${top3}`, action: null };
               if (Array.isArray(d.auditLogs)) auditLogs.splice(0, auditLogs.length, ...d.auditLogs);
               if (Array.isArray(d.destEmailList)) destEmailList = d.destEmailList;
               if (Array.isArray(d.ccEmailList)) ccEmailList = d.ccEmailList;
+              if (d.bpAssignments && typeof d.bpAssignments === 'object') bpAssignments = d.bpAssignments;
               if (typeof checkAutoResetShift === 'function') checkAutoResetShift();
               if (typeof syncTodayAttendanceFromShift === 'function') syncTodayAttendanceFromShift(false);
               if (typeof syncSidebarUserAvatar === 'function') syncSidebarUserAvatar();
@@ -13405,6 +13418,7 @@ ${top3}`, action: null };
               if (typeof renderMonDashboard === 'function') renderMonDashboard();
               if (typeof renderEmailManager === 'function') renderEmailManager();
               if (typeof renderGatesGrid === 'function' && document.getElementById('gatesModal')?.classList.contains('open')) renderGatesGrid();
+              if (typeof renderBreakPlanner === 'function' && document.getElementById('bpModal')?.classList.contains('open')) renderBreakPlanner(false);
               if (typeof applyRole === 'function' && currentRole) applyRole(currentRole);
               if (typeof renderAdminTab === 'function') {
                 const admView = document.getElementById('view-admin');
@@ -13687,7 +13701,7 @@ ${top3}`, action: null };
     window._pinSetupPending = false;
     addAuditLog('Keamanan', `Reset & menonaktifkan PIN untuk akun ${me.id}`);
     if (typeof saveLocalState === 'function') saveLocalState();
-    if (typeof scheduleCloudSync === 'function') scheduleCloudSync();
+    if (typeof scheduleCloudSync === 'function') scheduleCloudSync(['members', 'auditLogs']);
     renderAdminTab();
     checkLoginOpsPinVisibility();
     showPillToast(`PIN akun ${me.id} berhasil direset & dinonaktifkan`, 'ok');
@@ -13704,7 +13718,7 @@ ${top3}`, action: null };
     target.pinEnabled = false;
     addAuditLog('Keamanan', `Team Lead mereset PIN akun ${target.id}`);
     if (typeof saveLocalState === 'function') saveLocalState();
-    if (typeof scheduleCloudSync === 'function') scheduleCloudSync();
+    if (typeof scheduleCloudSync === 'function') scheduleCloudSync(['members', 'auditLogs']);
     renderAdminTab();
     showPillToast(`PIN akun ${target.id} berhasil direset`, 'ok');
   }
