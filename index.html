@@ -5493,6 +5493,15 @@
       applyEvidenceFile(file, 'paste');
       return;
     }
+    const hasUnsupportedFile = (cd.items && Array.from(cd.items).some(it => it.kind === 'file')) || (cd.files && cd.files.length > 0);
+    if (hasUnsupportedFile) {
+      e.preventDefault();
+      e.stopPropagation();
+      if (typeof showPillToast === 'function') {
+        showPillToast('Format file evidence tidak didukung. Gunakan gambar (PNG/JPG/WebP) atau PDF.', 'warn');
+      }
+      return;
+    }
     const pastedText = (cd.getData('text/plain') || '').trim();
     const activeTag = (document.activeElement && document.activeElement.tagName || '').toLowerCase();
     if (pastedText && activeTag !== 'input' && activeTag !== 'textarea' && typeof showPillToast === 'function') {
@@ -6435,8 +6444,10 @@
     return 'Lainnya';
   }
 
+  let schLastPasteValid = true;
   function schClearRawPasteData() {
     schRawPasteBuffer = '';
+    schLastPasteValid = true;
     const ta = document.getElementById('schRawPasteArea');
     ta.value = '';
     document.getElementById('schPasteDropzone').style.display = 'block';
@@ -6477,14 +6488,21 @@
       return { ok: false, level: 'err', title: 'Format Tidak Valid: Pemisah Tab Tidak Ditemukan', reason: 'Teks hanya memiliki 1 kolom atau memakai pemisah koma / garis (|).', guide: 'Salin langsung sel tabel dari Google Sheet / Excel (beserta baris Header) agar format Tab (TSV) terjaga.' };
     }
     const lines = t.split(/\r?\n/).filter(l => l.trim());
-    const headers = lines[0].split('\t').map(h => h.trim().toLowerCase());
-    const hasRoute = headers.some(h => /route|rute|tujuan|destination/.test(h));
-    const hasEtd = headers.some(h => /etd|jam berangkat/.test(h));
-    if (!hasRoute || !hasEtd) {
-      const miss = [!hasRoute ? 'Route/Rute' : '', !hasEtd ? 'ETD Origin' : ''].filter(Boolean).join(' & ');
-      return { ok: false, level: 'warn', title: `Header Wajib Belum Lengkap (${miss})`, reason: `Kolom ${miss} tidak ditemukan di baris pertama.`, guide: 'Pastikan baris header paling atas (Route, ETD Origin, Slot, Schedule Active Day) ikut disalin.' };
+    let headerIdx = -1;
+    for (let i = 0; i < Math.min(lines.length, 5); i++) {
+      const hdr = lines[i].split('\t').map(h => h.trim().toLowerCase());
+      const rOk = hdr.some(h => /route|rute|tujuan|destination/.test(h));
+      const eOk = hdr.some(h => /etd|jam berangkat/.test(h));
+      if (rOk && eOk) { headerIdx = i; break; }
     }
-    if (lines.length < 2) {
+    if (headerIdx === -1) {
+      const headers = lines[0].split('\t').map(h => h.trim().toLowerCase());
+      const hasRoute = headers.some(h => /route|rute|tujuan|destination/.test(h));
+      const hasEtd = headers.some(h => /etd|jam berangkat/.test(h));
+      const miss = [!hasRoute ? 'Route/Rute' : '', !hasEtd ? 'ETD Origin' : ''].filter(Boolean).join(' & ');
+      return { ok: false, level: 'warn', title: `Header Wajib Belum Lengkap (${miss})`, reason: `Kolom ${miss} tidak ditemukan di 5 baris pertama.`, guide: 'Pastikan baris header paling atas (Route, ETD Origin, Slot, Schedule Active Day) ikut disalin.' };
+    }
+    if (lines.length - headerIdx < 2) {
       return { ok: false, level: 'warn', title: 'Belum Ada Baris Data', reason: 'Hanya baris header yang terdeteksi.', guide: 'Pilih header beserta minimal 1 baris jadwal rute di bawahnya.' };
     }
     return { ok: true };
@@ -6505,18 +6523,24 @@
     if (!hasHub || numCount < 2) {
       return { ok: false, level: 'err', title: 'Data Tidak Dikenali sebagai Pending Line Haul', reason: !hasHub ? 'Tidak ditemukan nama Hub / DC.' : 'Angka muatan (Packed / TO Pack / In Facility) tidak terdeteksi.', guide: 'Salin langsung blok tabel Pending Line Haul dari SPX WMS (beserta nama Hub dan angkanya).' };
     }
+    const tsvLines = t.split(/\r?\n/).filter(l => l.trim());
+    const maxCols = Math.max(...tsvLines.map(l => l.split('\t').length));
+    if (maxCols < 8) {
+      return { ok: false, level: 'warn', title: `Kolom Pending LH Kurang (${maxCols} kolom, butuh min. 8)`, reason: 'Proses perhitungan membaca kolom F (Packed), G (TO Pack), dan H (In Facility).', guide: 'Salin seluruh baris tabel Pending Line Haul dari SPX WMS (termasuk header Subsequent Station Cluster) agar angka tidak terbaca 0.' };
+    }
     return { ok: true };
   }
 
   function schApplyPastedText(val) {
     const cleanVal = String(val || '').replace(/^[\r\n]+|[\r\n]+$/g, '');
     if (!cleanVal.trim()) return;
-    schRawPasteBuffer = schRawPasteBuffer ? (schRawPasteBuffer + '\n' + cleanVal) : cleanVal;
+    schRawPasteBuffer = (schRawPasteBuffer && schLastPasteValid) ? (schRawPasteBuffer + '\n' + cleanVal) : cleanVal;
     const ta = document.getElementById('schRawPasteArea');
     if (ta) ta.value = '';
     document.getElementById('schPasteDropzone').style.display = 'none';
     document.getElementById('schPasteReadyBar').style.display = 'flex';
     const check = validateSchedulePasteText(schRawPasteBuffer);
+    schLastPasteValid = !!check.ok;
     if (!check.ok && typeof showPillToast === 'function') {
       showPillToast(`${check.title} — ${check.guide}`, 'warn');
     }
@@ -6557,6 +6581,7 @@
     badge.textContent = `${rows.length} Baris (1 Header + ${Math.max(0, rows.length - 1)} Data) • ${maxCols} Kolom${duplicateHeadersRemoved ? ` • ${duplicateHeadersRemoved} header duplikat digabung` : ''}`;
 
     const schValCheck = validateSchedulePasteText(rawText);
+    schLastPasteValid = !!schValCheck.ok;
     let html = schValCheck.ok ? '' : buildPasteValBannerHtml(schValCheck.level, schValCheck.title, schValCheck.reason, schValCheck.guide);
     html += '<table><thead><tr><th>#</th>';
     for (let c = 0; c < maxCols; c++) html += `<th title="${esc(rows[0][c] || '')}">${esc(rows[0][c] || `Kolom ${c + 1}`)}</th>`;
@@ -6690,6 +6715,8 @@
 
   function applyPastedSchedule() { if (!canPerformAction()) return showPillToast('Aksi ini khusus Team Lead & PIC', 'warn');
     const rawText = schRawPasteBuffer;
+    const valCheck = validateSchedulePasteText(rawText);
+    if (!valCheck.ok) return showPillToast(`${valCheck.title} — ${valCheck.guide}`, 'warn');
     const parsedRes = schParseSpreadsheetTSV(rawText);
     const rows = schNormalizeParsedRows(parsedRes.rows);
     if (rows.length <= 1) return showPillToast('Tempel header + minimal 1 baris data schedule', 'info');
@@ -7988,6 +8015,8 @@
   function monClearRawPaste() {
     monRawPasteBuffer = '';
     monParsedRawArray = [];
+    monLastPasteWasSpxWeb = false;
+    monLastPasteValid = true;
     const ta = document.getElementById('monRawDataInput');
     ta.value = '';
     document.getElementById('monPasteDropzone').style.display = 'block';
@@ -8161,14 +8190,17 @@
     return out.length > 1 ? out : null;
   }
 
+  let monLastPasteWasSpxWeb = false;
+  let monLastPasteValid = true;
   function monApplyRawPaste(val) {
     const clean = String(val || '').replace(/^[\r\n]+|[\r\n]+$/g, '');
     if (!clean.trim()) return;
-    monRawPasteBuffer = monRawPasteBuffer ? (monRawPasteBuffer + '\n' + clean) : clean;
+    monRawPasteBuffer = (monRawPasteBuffer && monLastPasteValid) ? (monRawPasteBuffer + '\n' + clean) : clean;
     document.getElementById('monRawDataInput').value = '';
     document.getElementById('monPasteDropzone').style.display = 'none';
     document.getElementById('monPasteReadyBar').style.display = 'flex';
     const spxWebMatrix = parseSpxWebPendingLhToMatrix(monRawPasteBuffer);
+    monLastPasteWasSpxWeb = !!spxWebMatrix;
     monParsedRawArray = spxWebMatrix || parseTsvMatrix(monRawPasteBuffer);
     monRenderRawPreview();
     if (spxWebMatrix && typeof showPillToast === 'function') {
@@ -8201,8 +8233,9 @@
       badge.textContent = '0 Baris • 0 Kolom';
       return;
     }
-    const isSpxWeb = Array.isArray(monParsedRawArray[0]) && String(monParsedRawArray[0][0] || '').toLowerCase().includes('destination') && monParsedRawArray.length > 1;
+    const isSpxWeb = monLastPasteWasSpxWeb || (Array.isArray(monParsedRawArray[0]) && /subsequent\s+station\s+cluster|destination/i.test(String(monParsedRawArray[0][0] || '')) && monParsedRawArray.length > 1);
     const monCheck = validatePendingLhPasteText(monRawPasteBuffer, isSpxWeb);
+    monLastPasteValid = !!monCheck.ok;
     btn.disabled = !monCheck.ok;
     const maxCols = Math.max(...monParsedRawArray.map(r => r.length));
     badge.textContent = `${monParsedRawArray.length} Baris • ${maxCols} Kolom`;
@@ -8239,8 +8272,9 @@
 
   function monSubmitRawData() { if (!canPerformAction()) return showPillToast('Aksi ini khusus Team Lead & PIC', 'warn');
     if (!monParsedRawArray.length) return;
+    if (!monLastPasteValid) return showPillToast('Data Pending Line Haul belum valid. Silakan tempel ulang data yang sesuai.', 'warn');
     let startIdx = monParsedRawArray.length > 10 ? 10 : 0;
-    const clusterIdx = monParsedRawArray.findIndex(r => String(r[0] || '').trim() === 'Subsequent Station Cluster');
+    const clusterIdx = monParsedRawArray.findIndex(r => String(r[0] || '').trim().toLowerCase() === 'subsequent station cluster');
     if (clusterIdx !== -1) startIdx = clusterIdx + 1;
 
     let grandPacked = 0, grandToPack = 0, grandInFacility = 0;
@@ -9193,9 +9227,14 @@
     } else if (lines.length) {
       const joined = lines.join('\n');
       const isSchedulePaste = /schedule active day|etd origin/i.test(joined);
+      const isPendingLhPaste = /subsequent\s+station\s+cluster/i.test(joined);
       const looksLikeDetail = /\bLT[0-9A-Z]{6,}\b/i.test(joined) || /vehicle|driver|departed|plat|slot|seal/i.test(joined);
       if (isSchedulePaste) {
         toast('warning', 'Salah menu: ini terlihat seperti data Schedule Outbound. Tempel di menu Schedule Outbound.');
+        return;
+      }
+      if (isPendingLhPaste) {
+        toast('warning', 'Salah menu: ini terlihat seperti data Pending Line Haul. Tempel di menu Pending Line Haul.');
         return;
       }
       if (!looksLikeDetail) {
@@ -9437,18 +9476,35 @@
     const plain = (e.clipboardData || window.clipboardData).getData('text/plain').trim();
     if (!plain) return;
     const lines = plain.split('\n').map(l => l.trim());
-    const startIdx = lines.findIndex(v => v.startsWith('TO20') || v.startsWith('TO2'));
-    let added = 0;
+    const startIdx = lines.findIndex(v => /(?:^|\t)TO2/i.test(v));
+    let added = 0, updated = 0;
     const st = cotSlots[activeTab];
+    const existingIdxMap = {};
+    for (let k = 1; k < st.matrix.length; k++) {
+      const key = String(st.matrix[k][0] || '').trim().toUpperCase();
+      if (key) existingIdxMap[key] = k;
+    }
+    const pushOrUpdateRow = (rowArr) => {
+      const key = String(rowArr[0] || '').trim().toUpperCase();
+      if (!key) return;
+      if (existingIdxMap[key] !== undefined) {
+        st.matrix[existingIdxMap[key]] = rowArr;
+        updated++;
+      } else {
+        existingIdxMap[key] = st.matrix.length;
+        st.matrix.push(rowArr);
+        added++;
+      }
+    };
     if (startIdx !== -1) {
       let recs = [], cur = [];
       for (let i = startIdx; i < lines.length; i++) {
         const line = lines[i];
         if (line.includes('\t')) {
           const cols = line.split('\t').map(x => x.trim());
-          if (cols.length >= 11 && /^TO2/i.test(cols[0])) {
-            st.matrix.push(cols.slice(0, 11));
-            added++;
+          const ti = cols.findIndex(x => /^TO2/i.test(x));
+          if (ti !== -1 && cols.length - ti >= 11) {
+            pushOrUpdateRow(cols.slice(ti, ti + 11));
             continue;
           }
         }
@@ -9458,18 +9514,18 @@
       if (cur.length) recs.push(cur);
       recs.forEach(c => {
         if (c.length >= 23) {
-          st.matrix.push([c[0], c[2], c[3], c[7], c[9], c[10], c[18], c[19], c[20], c[21], c[22]]);
-          added++;
+          pushOrUpdateRow([c[0], c[2], c[3], c[7], c[9], c[10], c[18], c[19], c[20], c[21], c[22]]);
         }
       });
     }
-    if (added > 0) {
-      const hdr = st.matrix[0], body = st.matrix.slice(1).sort((a, b) => a[3].toUpperCase().localeCompare(b[3].toUpperCase()));
+    if (added > 0 || updated > 0) {
+      const hdr = st.matrix[0], body = st.matrix.slice(1).sort((a, b) => String(a[3] || '').toUpperCase().localeCompare(String(b[3] || '').toUpperCase()));
       st.matrix = [hdr, ...body];
       const counts = {};
       body.forEach(r => { counts[r[3]] = (counts[r[3]] || 0) + 1; });
       const sum = Object.keys(counts).map(k => `- ${k} : ${counts[k]} TO`).join('\n');
-      st.pasteNote = `Berhasil menambah ${added} baris. Total Akumulasi: ${body.length} baris.\n\nRINCIAN DESTINASI:\n${sum}\n\nSilakan Paste lagi untuk menambah data, atau klik 'Copy to WhatsApp'.`;
+      const dupInfo = updated > 0 ? ` (${updated} TO duplikat diperbarui)` : '';
+      st.pasteNote = `Berhasil menambah ${added} baris${dupInfo}. Total Akumulasi: ${body.length} baris.\n\nRINCIAN DESTINASI:\n${sum}\n\nSilakan Paste lagi untuk menambah data, atau klik 'Copy to WhatsApp'.`;
       this.value = st.pasteNote;
       updateDots();
       renderCotView();
@@ -9477,6 +9533,8 @@
       if (startIdx === -1) {
         if (/schedule active day|etd origin/i.test(plain)) {
           toast('warning', 'Salah menu: ini data Schedule Outbound. Untuk Cek COT, salin daftar TO (berawalan TO2...) dari SPX WMS.');
+        } else if (/subsequent\s+station\s+cluster/i.test(plain)) {
+          toast('warning', 'Salah menu: ini data Pending Line Haul. Tempel di menu Pending Line Haul.');
         } else {
           toast('warning', 'Kode TO (TO2...) tidak ditemukan. Buka TO Management di SPX WMS dan pastikan kolom TO Number ikut tersalin.');
         }
