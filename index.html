@@ -12974,7 +12974,11 @@ ${top3}`, action: null };
   let _cloudSyncTimer = null;
   let _cloudSyncInFlight = false;
   let _cloudLoadInFlight = false;
+  let _localStateVersion = 0;
+  let _hasPendingCloudSync = false;
   function scheduleCloudSync() {
+    _localStateVersion++;
+    _hasPendingCloudSync = true;
     if (_cloudSyncTimer) clearTimeout(_cloudSyncTimer);
     _cloudSyncTimer = setTimeout(() => {
       _cloudSyncTimer = null;
@@ -13249,12 +13253,13 @@ ${top3}`, action: null };
   async function syncCloudState() {
     const ep = buildFirebaseEndpoint('outbound_team_b_state');
     if (!ep) return false;
+    if (_cloudSyncInFlight) { _hasPendingCloudSync = true; return false; }
     _cloudSyncInFlight = true;
+    const syncStartVersion = _localStateVersion;
     try {
       window._lastCloudSyncErr = '';
       const payload = typeof buildFullBackupPayload === 'function' ? buildFullBackupPayload('Firebase Sync') : {};
       const syncTs = new Date().toISOString();
-      lastCloudUpdatedAt = syncTs;
       const fullPayload = sanitizeForFirebase({
         ...payload,
         destEmailList: typeof destEmailList !== 'undefined' ? destEmailList : [],
@@ -13267,10 +13272,18 @@ ${top3}`, action: null };
         body: JSON.stringify(fullPayload)
       });
       if (res.ok) {
+        lastCloudUpdatedAt = syncTs;
         cloudSyncConnected = true;
         updateCloudConnBadge('Firebase Live', true);
+        if (_localStateVersion !== syncStartVersion) {
+          _hasPendingCloudSync = true;
+          scheduleCloudSync();
+        } else {
+          _hasPendingCloudSync = false;
+        }
         return true;
       }
+      _hasPendingCloudSync = true;
       let errMsg = String(res.status || 'Error');
       try {
         const errJson = await res.json();
@@ -13281,6 +13294,7 @@ ${top3}`, action: null };
       updateCloudConnBadge('Gagal Konek', false);
       return false;
     } catch (e) {
+      _hasPendingCloudSync = true;
       window._lastCloudSyncErr = 'Jaringan';
       cloudSyncConnected = false;
       updateCloudConnBadge('Lokal (Offline)', false);
@@ -13291,8 +13305,9 @@ ${top3}`, action: null };
   }
 
   async function loadCloudState() {
-    if (_cloudLoadInFlight || _cloudSyncInFlight) return;
+    if (_cloudLoadInFlight || _cloudSyncInFlight || _cloudSyncTimer || _hasPendingCloudSync) return;
     _cloudLoadInFlight = true;
+    const loadStartVersion = _localStateVersion;
     try {
     try {
       const params = new URLSearchParams(window.location.search);
@@ -13310,8 +13325,10 @@ ${top3}`, action: null };
         if (res.ok) {
           cloudSyncConnected = true;
           const d = await res.json();
+          if (_cloudSyncTimer || _cloudSyncInFlight || _hasPendingCloudSync || _localStateVersion !== loadStartVersion) return;
           if (d && typeof d === 'object') {
             const remoteTs = String(d.updatedAt || '');
+            if (lastCloudUpdatedAt && remoteTs && remoteTs < lastCloudUpdatedAt) return;
             if (!remoteTs || remoteTs !== lastCloudUpdatedAt) {
               lastCloudUpdatedAt = remoteTs;
               if (Array.isArray(d.members) && d.members.length) {
@@ -13877,12 +13894,16 @@ ${top3}`, action: null };
   }
 
   renderRecentOpsChips();
-  setInterval(() => { if (typeof document !== 'undefined' && !document.hidden && !_cloudSyncTimer && !_cloudSyncInFlight && !_cloudLoadInFlight) loadCloudState(); }, 3000);
+  setInterval(() => {
+    if (typeof document === 'undefined' || document.hidden || _cloudSyncTimer || _cloudSyncInFlight || _cloudLoadInFlight) return;
+    if (_hasPendingCloudSync) syncCloudState();
+    else loadCloudState();
+  }, 3000);
   if (typeof window !== 'undefined' && window.addEventListener) {
-    window.addEventListener('online', () => { loadCloudState(); });
+    window.addEventListener('online', () => { if (_hasPendingCloudSync && !_cloudSyncInFlight) syncCloudState(); else loadCloudState(); });
   }
   if (typeof document !== 'undefined' && document.addEventListener) {
-    document.addEventListener('visibilitychange', () => { if (!document.hidden) loadCloudState(); });
+    document.addEventListener('visibilitychange', () => { if (!document.hidden) { if (_hasPendingCloudSync && !_cloudSyncInFlight) syncCloudState(); else loadCloudState(); } });
   }
 
   window.addEventListener('DOMContentLoaded', () => { loadCloudState(); renderRecentOpsChips(); checkLoginBiometricVisibility();
