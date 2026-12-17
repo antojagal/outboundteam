@@ -5338,7 +5338,7 @@
     checkAutoResetShift();
     renderTable();
     if (typeof saveLocalState === 'function') saveLocalState();
-    if (typeof scheduleCloudSync === 'function') scheduleCloudSync();
+    if (typeof scheduleCloudSync === 'function') scheduleCloudSync(['members']);
   }
 
   /* ===== MODAL INPUT MASSAL (ABSENSI + KETERANGAN + EVIDENCE & ISTIRAHAT) ===== */
@@ -5558,8 +5558,14 @@
         if (!mTime) {
           return showPillToast('Pilih atau isi Jam Manual (JJ:MM) terlebih dahulu', 'warn');
         }
+        const nowDt = new Date();
         const dt = new Date();
-        dt.setHours(parseInt(mTime[1], 10), parseInt(mTime[2], 10), 0, 0);
+        const mh = parseInt(mTime[1], 10);
+        const mm = parseInt(mTime[2], 10);
+        dt.setHours(mh, mm, 0, 0);
+        if (tp === 'keluar' && nowDt.getHours() < 6 && mh >= 18) {
+          dt.setDate(dt.getDate() - 1);
+        }
         baseMs = dt.getTime();
       }
       members.forEach(m => {
@@ -5590,7 +5596,7 @@
     checkAutoResetShift();
     renderTable();
     if (typeof saveLocalState === 'function') saveLocalState();
-    if (typeof scheduleCloudSync === 'function') scheduleCloudSync();
+    if (typeof scheduleCloudSync === 'function') scheduleCloudSync(bulkTab === 'istirahat' ? ['members'] : ['members', 'absensiRecords']);
   }
 
   /* ===== MODAL KLOTER ISTIRAHAT (SESUAI AWAL) ===== */
@@ -6265,7 +6271,7 @@
     try { localStorage.setItem('otb_preview_gates_v1', JSON.stringify(gates)); } catch (e) {}
     renderSchedules();
     if (typeof saveLocalState === 'function') saveLocalState();
-    if (typeof scheduleCloudSync === 'function') scheduleCloudSync();
+    if (typeof scheduleCloudSync === 'function') scheduleCloudSync(['gates']);
   }
 
       
@@ -6774,7 +6780,7 @@
     if (typeof renderMonDashboard === 'function') renderMonDashboard();
     if (typeof renderEmailManager === 'function') renderEmailManager();
     if (typeof saveLocalState === 'function') saveLocalState();
-    if (typeof scheduleCloudSync === 'function') scheduleCloudSync();
+    if (typeof scheduleCloudSync === 'function') scheduleCloudSync(['schMasterData', 'gates']);
     showPillToast(syncedGates > 0 ? `${parsed.length} rute diterapkan & ${syncedGates} rute gate disinkronkan` : `${parsed.length} rute Schedule Outbound diterapkan`, 'ok');
   }
 
@@ -7924,7 +7930,7 @@
     selEl.closest('tr').setAttribute('data-action', val.toLowerCase());
     monFilterTable();
     if (typeof saveLocalState === 'function') saveLocalState();
-    if (typeof scheduleCloudSync === 'function') scheduleCloudSync();
+    if (typeof scheduleCloudSync === 'function') scheduleCloudSync(['monActionStore']);
     showPillToast(`Action Plan "${val}" disimpan (${monActionStore.shiftKey})`, 'ok');
   }
 
@@ -8372,7 +8378,7 @@
     closeModal('monRawDataModal');
     renderMonDashboard();
     if (typeof saveLocalState === 'function') saveLocalState();
-    if (typeof scheduleCloudSync === 'function') scheduleCloudSync();
+    if (typeof scheduleCloudSync === 'function') scheduleCloudSync(['monState', 'monActionStore']);
     const _preCnt = (monState.aggregatedData || []).filter(r => r.autoPreload).length;
     const _waitCnt = (monState.aggregatedData || []).length - _preCnt;
     showPillToast(`Raw data diproses (${hubBreakdown.length} hub • ${_preCnt} Preload, ${_waitCnt} Waiting Truck)`, 'ok');
@@ -10531,7 +10537,7 @@
       action
     });
     if (typeof saveLocalState === 'function') saveLocalState();
-    if (typeof scheduleCloudSync === 'function') scheduleCloudSync();
+    if (typeof scheduleCloudSync === 'function') scheduleCloudSync(['auditLogs']);
     if (auditLogs.length > 80) auditLogs.length = 80;
     if (adminTab === 'audit') renderAdminTab();
   }
@@ -10987,7 +10993,7 @@
     addAuditLog('Hak Akses', targetId ? `Memperbarui hak akses perorangan untuk ${targetId}` : 'Memperbarui hak akses Mode Tamu');
     applyRole(currentRole);
     if (typeof saveLocalState === 'function') saveLocalState();
-    if (typeof scheduleCloudSync === 'function') scheduleCloudSync();
+    if (typeof scheduleCloudSync === 'function') scheduleCloudSync(['adminConfig']);
     showPillToast('Hak akses perorangan berhasil disimpan & disinkronkan', 'ok');
   }
 
@@ -11163,7 +11169,7 @@
         if (typeof renderAdminTab === 'function') renderAdminTab();
         if (typeof saveLocalState === 'function') saveLocalState();
         if (typeof updateLoginEmptyStateBanner === 'function') updateLoginEmptyStateBanner();
-        if (typeof syncCloudState === 'function') syncCloudState();
+        if (typeof syncCloudState === 'function') syncCloudState(true);
         if (typeof addAuditLog === 'function') addAuditLog('Restore', `Import Backup JSON ${formatLabel} (${importedCount} anggota)`);
         showPillToast(`Import ${formatLabel} berhasil & tersimpan (${importedCount} anggota)`, 'ok');
       } catch (err) {
@@ -12976,9 +12982,17 @@ ${top3}`, action: null };
   let _cloudLoadInFlight = false;
   let _localStateVersion = 0;
   let _hasPendingCloudSync = false;
-  function scheduleCloudSync() {
+  const _dirtyCloudSlices = new Set();
+  function scheduleCloudSync(slices) {
     _localStateVersion++;
     _hasPendingCloudSync = true;
+    if (Array.isArray(slices) && slices.length) {
+      slices.forEach(s => { if (s) _dirtyCloudSlices.add(s); });
+    } else if (typeof slices === 'string' && slices) {
+      _dirtyCloudSlices.add(slices);
+    } else {
+      _dirtyCloudSlices.add('all');
+    }
     if (_cloudSyncTimer) clearTimeout(_cloudSyncTimer);
     _cloudSyncTimer = setTimeout(() => {
       _cloudSyncTimer = null;
@@ -13250,36 +13264,55 @@ ${top3}`, action: null };
     return val;
   }
 
-  async function syncCloudState() {
+  async function syncCloudState(forceFull = false) {
     const ep = buildFirebaseEndpoint('outbound_team_b_state');
     if (!ep) return false;
     if (_cloudSyncInFlight) { _hasPendingCloudSync = true; return false; }
     _cloudSyncInFlight = true;
     const syncStartVersion = _localStateVersion;
+    const slicesToSend = new Set(_dirtyCloudSlices);
+    const useFullPut = forceFull || !lastCloudUpdatedAt || slicesToSend.size === 0 || slicesToSend.has('all');
     try {
       window._lastCloudSyncErr = '';
       const payload = typeof buildFullBackupPayload === 'function' ? buildFullBackupPayload('Firebase Sync') : {};
       const syncTs = new Date().toISOString();
-      const fullPayload = sanitizeForFirebase({
+      const allData = {
         ...payload,
         destEmailList: typeof destEmailList !== 'undefined' ? destEmailList : [],
         ccEmailList: typeof ccEmailList !== 'undefined' ? ccEmailList : [],
         updatedAt: syncTs
-      });
+      };
+      let bodyData;
+      if (useFullPut) {
+        bodyData = sanitizeForFirebase(allData);
+      } else {
+        const patchObj = { updatedAt: syncTs };
+        slicesToSend.forEach(s => {
+          if (s in allData) patchObj[s] = allData[s];
+          if (s === 'members') patchObj.memberCount = allData.memberCount;
+        });
+        bodyData = sanitizeForFirebase(patchObj);
+      }
       const res = await fetch(ep, {
-        method: 'PUT',
+        method: useFullPut ? 'PUT' : 'PATCH',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(fullPayload)
+        body: JSON.stringify(bodyData)
       });
       if (res.ok) {
         lastCloudUpdatedAt = syncTs;
         cloudSyncConnected = true;
         updateCloudConnBadge('Firebase Live', true);
-        if (_localStateVersion !== syncStartVersion) {
-          _hasPendingCloudSync = true;
-          scheduleCloudSync();
-        } else {
+        if (_localStateVersion === syncStartVersion) {
+          _dirtyCloudSlices.clear();
           _hasPendingCloudSync = false;
+        } else {
+          _hasPendingCloudSync = true;
+          if (!_cloudSyncTimer) {
+            _cloudSyncTimer = setTimeout(() => {
+              _cloudSyncTimer = null;
+              if (typeof syncCloudState === 'function') syncCloudState();
+            }, 400);
+          }
         }
         return true;
       }
