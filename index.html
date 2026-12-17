@@ -12772,9 +12772,14 @@ ${top3}`, action: null };
   }
 
   let _cloudSyncTimer = null;
+  let _cloudSyncInFlight = false;
+  let _cloudLoadInFlight = false;
   function scheduleCloudSync() {
     if (_cloudSyncTimer) clearTimeout(_cloudSyncTimer);
-    _cloudSyncTimer = setTimeout(() => { if (typeof syncCloudState === 'function') syncCloudState(); }, 700);
+    _cloudSyncTimer = setTimeout(() => {
+      _cloudSyncTimer = null;
+      if (typeof syncCloudState === 'function') syncCloudState();
+    }, 700);
   }
 
   function saveLocalState() {
@@ -13044,6 +13049,7 @@ ${top3}`, action: null };
   async function syncCloudState() {
     const ep = buildFirebaseEndpoint('outbound_team_b_state');
     if (!ep) return false;
+    _cloudSyncInFlight = true;
     try {
       window._lastCloudSyncErr = '';
       const payload = typeof buildFullBackupPayload === 'function' ? buildFullBackupPayload('Firebase Sync') : {};
@@ -13079,10 +13085,15 @@ ${top3}`, action: null };
       cloudSyncConnected = false;
       updateCloudConnBadge('Lokal (Offline)', false);
       return false;
+    } finally {
+      _cloudSyncInFlight = false;
     }
   }
 
   async function loadCloudState() {
+    if (_cloudLoadInFlight || _cloudSyncInFlight) return;
+    _cloudLoadInFlight = true;
+    try {
     try {
       const params = new URLSearchParams(window.location.search);
       const dbParam = params.get('db');
@@ -13113,7 +13124,10 @@ ${top3}`, action: null };
                 schMasterData = d.schMasterData;
                 try { localStorage.setItem('otb_preview_schedule_v1', JSON.stringify(schMasterData)); } catch (e) {}
               }
-              if (Array.isArray(d.gates) && d.gates.length) gates = d.gates;
+              if (Array.isArray(d.gates) && d.gates.length) {
+                gates = d.gates;
+                try { localStorage.setItem('otb_preview_gates_v1', JSON.stringify(gates)); } catch (e) {}
+              }
               if (d.monState && typeof d.monState === 'object') {
                 if (d.monState.totals) monState.totals = d.monState.totals;
                 if (Array.isArray(d.monState.hubBreakdown)) monState.hubBreakdown = d.monState.hubBreakdown;
@@ -13140,7 +13154,14 @@ ${top3}`, action: null };
               if (typeof renderSchedules === 'function') renderSchedules();
               if (typeof renderMonDashboard === 'function') renderMonDashboard();
               if (typeof renderEmailManager === 'function') renderEmailManager();
-              if (typeof renderGates === 'function') renderGates();
+              if (typeof renderGatesGrid === 'function' && document.getElementById('gatesModal')?.classList.contains('open')) renderGatesGrid();
+              if (typeof applyRole === 'function' && currentRole) applyRole(currentRole);
+              if (typeof renderAdminTab === 'function') {
+                const admView = document.getElementById('view-admin');
+                const ae = document.activeElement;
+                const typingInAdmin = !!(admView && ae && admView.contains(ae) && /^(input|textarea|select)$/i.test(ae.tagName || ''));
+                if (admView && admView.classList.contains('active') && !typingInAdmin) renderAdminTab();
+              }
               if (typeof renderRekap === 'function') renderRekap();
               if (typeof renderLeaderboard === 'function') renderLeaderboard();
               if (typeof renderBujas === 'function') renderBujas();
@@ -13177,6 +13198,9 @@ ${top3}`, action: null };
     updateLoginEmptyStateBanner();
     if (typeof renderRecentOpsChips === 'function') renderRecentOpsChips();
     if (typeof checkLoginBiometricVisibility === 'function') checkLoginBiometricVisibility();
+    } finally {
+      _cloudLoadInFlight = false;
+    }
   }
 
   async function sendAiPrompt() {
@@ -13653,7 +13677,7 @@ ${top3}`, action: null };
   }
 
   renderRecentOpsChips();
-  setInterval(() => { if (typeof document !== 'undefined' && !document.hidden && !_cloudSyncTimer) loadCloudState(); }, 3000);
+  setInterval(() => { if (typeof document !== 'undefined' && !document.hidden && !_cloudSyncTimer && !_cloudSyncInFlight && !_cloudLoadInFlight) loadCloudState(); }, 3000);
   if (typeof window !== 'undefined' && window.addEventListener) {
     window.addEventListener('online', () => { loadCloudState(); });
   }
