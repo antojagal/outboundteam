@@ -1095,6 +1095,16 @@
   .etd-red { background: var(--danger-soft); color: var(--danger); }
   .etd-neutral { background: var(--surface); color: var(--ink-muted); border-color: var(--border); }
   .etd-off { background: var(--surface); color: var(--ink-muted); border-color: var(--border); text-decoration: line-through; opacity: 0.68; }
+  .paste-val-banner {
+    margin-bottom: 10px; padding: 10px 12px; border-radius: 10px; font-size: 12px; line-height: 1.45;
+    border: 1px solid var(--border); background: var(--surface); color: var(--ink);
+  }
+  .paste-val-banner.is-err { background: var(--danger-soft); border-color: var(--danger-border); color: var(--ink); }
+  .paste-val-banner.is-warn { background: var(--warn-soft); border-color: var(--warn-border); color: var(--ink); }
+  .paste-val-banner strong { display: block; font-size: 12.5px; margin-bottom: 3px; }
+  .paste-val-banner.is-err strong { color: var(--danger); }
+  .paste-val-banner.is-warn strong { color: var(--warn); }
+  .paste-val-banner .pv-guide { margin-top: 4px; color: var(--ink-muted); font-size: 11.5px; }
 
   .action-select {
     height: 32px; padding: 0 10px; border-radius: 9px; font-family: inherit; font-size: 12px; font-weight: 600;
@@ -5480,6 +5490,12 @@
       e.preventDefault();
       e.stopPropagation();
       applyEvidenceFile(file, 'paste');
+      return;
+    }
+    const pastedText = (cd.getData('text/plain') || '').trim();
+    const activeTag = (document.activeElement && document.activeElement.tagName || '').toLowerCase();
+    if (pastedText && activeTag !== 'input' && activeTag !== 'textarea' && typeof showPillToast === 'function') {
+      showPillToast('Evidence Ctrl+V hanya menerima gambar/PDF. Ambil screenshot (Win+Shift+S) atau klik Pilih File.', 'warn');
     }
   });
   function clearEv() {
@@ -6428,6 +6444,52 @@
     return rows;
   }
 
+  function buildPasteValBannerHtml(level, title, reason, guide) {
+    const cls = level === 'err' ? 'is-err' : 'is-warn';
+    return `<div class="paste-val-banner ${cls}"><strong>${esc(title)}</strong><div>${esc(reason)}</div><div class="pv-guide">Petunjuk: ${esc(guide)}</div></div>`;
+  }
+
+  function validateSchedulePasteText(raw) {
+    const t = String(raw || '').trim();
+    if (!t) return { ok: false, level: 'err', title: 'Data Kosong', reason: 'Belum ada teks yang ditempel.', guide: 'Blok tabel Schedule Outbound beserta baris header lalu tekan Ctrl+C dan Ctrl+V.' };
+    if (/^TO2\d{5,}/im.test(t) || /\bLT[0-9A-Z]{8,}\b/.test(t)) {
+      return { ok: false, level: 'err', title: 'Salah Menu: Ini Data Report / Cek COT', reason: 'Terdeteksi kode TO Number (TO2...) atau LH Trip Number (LT...).', guide: 'Tutup modal ini, lalu buka menu Report & Cek COT untuk menempel data tersebut.' };
+    }
+    if (!t.includes('\t')) {
+      return { ok: false, level: 'err', title: 'Format Tidak Valid: Pemisah Tab Tidak Ditemukan', reason: 'Teks hanya memiliki 1 kolom atau memakai pemisah koma / garis (|).', guide: 'Salin langsung sel tabel dari Google Sheet / Excel (beserta baris Header) agar format Tab (TSV) terjaga.' };
+    }
+    const lines = t.split(/\r?\n/).filter(l => l.trim());
+    const headers = lines[0].split('\t').map(h => h.trim().toLowerCase());
+    const hasRoute = headers.some(h => /route|rute|tujuan|destination/.test(h));
+    const hasEtd = headers.some(h => /etd|jam berangkat/.test(h));
+    if (!hasRoute || !hasEtd) {
+      const miss = [!hasRoute ? 'Route/Rute' : '', !hasEtd ? 'ETD Origin' : ''].filter(Boolean).join(' & ');
+      return { ok: false, level: 'warn', title: `Header Wajib Belum Lengkap (${miss})`, reason: `Kolom ${miss} tidak ditemukan di baris pertama.`, guide: 'Pastikan baris header paling atas (Route, ETD Origin, Slot, Schedule Active Day) ikut disalin.' };
+    }
+    if (lines.length < 2) {
+      return { ok: false, level: 'warn', title: 'Belum Ada Baris Data', reason: 'Hanya baris header yang terdeteksi.', guide: 'Pilih header beserta minimal 1 baris jadwal rute di bawahnya.' };
+    }
+    return { ok: true };
+  }
+
+  function validatePendingLhPasteText(raw, isSpxWeb) {
+    const t = String(raw || '').trim();
+    if (!t) return { ok: false, level: 'err', title: 'Data Kosong', reason: 'Belum ada data Pending Line Haul yang ditempel.', guide: 'Salin tabel dari halaman Pending Line Haul di SPX WMS.' };
+    if (isSpxWeb) return { ok: true };
+    if (/schedule active day|etd origin/i.test(t)) {
+      return { ok: false, level: 'err', title: 'Salah Menu: Ini Data Schedule Outbound', reason: 'Terdeteksi kolom Schedule Active Day / ETD Origin.', guide: 'Buka menu Schedule Outbound → klik "Paste Schedule" untuk menempel data ini.' };
+    }
+    if (/^TO2\d{5,}/im.test(t)) {
+      return { ok: false, level: 'err', title: 'Salah Menu: Ini Daftar TO Number', reason: 'Terdeteksi kode TO (TO2...). Data ini untuk Report atau Cek COT.', guide: 'Buka menu Report & Cek COT lalu tempel di tab yang sesuai.' };
+    }
+    const hasHub = /\b(hub|dc|rdc)\b/i.test(t);
+    const numCount = (t.match(/\d+/g) || []).length;
+    if (!hasHub || numCount < 2) {
+      return { ok: false, level: 'err', title: 'Data Tidak Dikenali sebagai Pending Line Haul', reason: !hasHub ? 'Tidak ditemukan nama Hub / DC.' : 'Angka muatan (Packed / TO Pack / In Facility) tidak terdeteksi.', guide: 'Salin langsung blok tabel Pending Line Haul dari SPX WMS (beserta nama Hub dan angkanya).' };
+    }
+    return { ok: true };
+  }
+
   function schApplyPastedText(val) {
     const cleanVal = String(val || '').replace(/^[\r\n]+|[\r\n]+$/g, '');
     if (!cleanVal.trim()) return;
@@ -6436,6 +6498,10 @@
     if (ta) ta.value = '';
     document.getElementById('schPasteDropzone').style.display = 'none';
     document.getElementById('schPasteReadyBar').style.display = 'flex';
+    const check = validateSchedulePasteText(schRawPasteBuffer);
+    if (!check.ok && typeof showPillToast === 'function') {
+      showPillToast(`${check.title} — ${check.guide}`, 'warn');
+    }
     schUpdatePastePreview();
   }
 
@@ -6472,7 +6538,9 @@
     const maxCols = Math.max(...rows.map(r => r.length));
     badge.textContent = `${rows.length} Baris (1 Header + ${Math.max(0, rows.length - 1)} Data) • ${maxCols} Kolom${duplicateHeadersRemoved ? ` • ${duplicateHeadersRemoved} header duplikat digabung` : ''}`;
 
-    let html = '<table><thead><tr><th>#</th>';
+    const schValCheck = validateSchedulePasteText(rawText);
+    let html = schValCheck.ok ? '' : buildPasteValBannerHtml(schValCheck.level, schValCheck.title, schValCheck.reason, schValCheck.guide);
+    html += '<table><thead><tr><th>#</th>';
     for (let c = 0; c < maxCols; c++) html += `<th title="${esc(rows[0][c] || '')}">${esc(rows[0][c] || `Kolom ${c + 1}`)}</th>`;
     html += '</tr></thead><tbody>';
     const previewLimit = Math.min(rows.length, 31);
@@ -7988,11 +8056,17 @@
       badge.textContent = '0 Baris • 0 Kolom';
       return;
     }
-    btn.disabled = false;
+    const isSpxWeb = Array.isArray(monParsedRawArray[0]) && String(monParsedRawArray[0][0] || '').toLowerCase().includes('destination') && monParsedRawArray.length > 1;
+    const monCheck = validatePendingLhPasteText(monRawPasteBuffer, isSpxWeb);
+    btn.disabled = !monCheck.ok;
     const maxCols = Math.max(...monParsedRawArray.map(r => r.length));
     badge.textContent = `${monParsedRawArray.length} Baris • ${maxCols} Kolom`;
+    if (!monCheck.ok && typeof showPillToast === 'function') {
+      showPillToast(`${monCheck.title}`, 'warn');
+    }
 
-    let html = '<table><thead><tr><th>#</th>';
+    let html = monCheck.ok ? '' : buildPasteValBannerHtml(monCheck.level, monCheck.title, monCheck.reason, monCheck.guide);
+    html += '<table><thead><tr><th>#</th>';
     for (let i = 0; i < maxCols; i++) {
       let colName = String.fromCharCode(65 + (i % 26));
       if (i >= 26) colName = String.fromCharCode(64 + Math.floor(i / 26)) + colName;
@@ -8972,10 +9046,21 @@
       this.value = st.pasteNote;
       toast('success', `+${addedCount} TO ditambahkan (Total ${Object.keys(st.toMap).length} TO)`);
     } else if (lines.length) {
-      st.detailText = lines.join('\n');
+      const joined = lines.join('\n');
+      const isSchedulePaste = /schedule active day|etd origin/i.test(joined);
+      const looksLikeDetail = /\bLT[0-9A-Z]{6,}\b/i.test(joined) || /vehicle|driver|departed|plat|slot|seal/i.test(joined);
+      if (isSchedulePaste) {
+        toast('warning', 'Salah menu: ini terlihat seperti data Schedule Outbound. Tempel di menu Schedule Outbound.');
+        return;
+      }
+      if (!looksLikeDetail) {
+        toast('warning', 'Format belum dikenali. Tahap 1: paste Detail Trip (LT/Armada/Driver). Tahap 2: paste tabel TO Number (TO2...).');
+        return;
+      }
+      st.detailText = joined;
       st.pasteNote = buildReportPasteSummary(st, 0, true, lines.length);
       this.value = st.pasteNote;
-      toast('info', 'Detail sudah diinput, silakan input TO Number!');
+      toast('info', 'Detail Trip diterima, silakan lanjut paste TO Number!');
     }
     rebuildReportSlot(activeTab);
   });
@@ -9244,7 +9329,21 @@
       updateDots();
       renderCotView();
     } else {
-      toast('warning', 'Gagal mendeteksi format SPX pada teks yang di-paste.');
+      if (startIdx === -1) {
+        if (/schedule active day|etd origin/i.test(plain)) {
+          toast('warning', 'Salah menu: ini data Schedule Outbound. Untuk Cek COT, salin daftar TO (berawalan TO2...) dari SPX WMS.');
+        } else {
+          toast('warning', 'Kode TO (TO2...) tidak ditemukan. Buka TO Management di SPX WMS dan pastikan kolom TO Number ikut tersalin.');
+        }
+      } else {
+        const firstLine = lines[startIdx] || '';
+        if (firstLine.includes('\t')) {
+          const colCnt = firstLine.split('\t').length;
+          toast('warning', `Kolom kurang: hanya ${colCnt} kolom terdeteksi (minimal 11 kolom TSV). Geser seleksi ke kanan di tabel SPX sebelum Ctrl+C.`);
+        } else {
+          toast('warning', `Baris vertikal kurang: hanya ${lines.length - startIdx} baris terdeteksi (minimal 23 baris per TO). Blok seluruh detail TO sampai kolom akhir.`);
+        }
+      }
     }
   });
 
