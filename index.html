@@ -4011,6 +4011,7 @@
             <button type="button" class="btn btn-ghost btn-sm" onclick="resetGatesDefault()">Reset</button>
           </div>
         </div>
+        <div id="gateBackupBanner" style="display:none; margin-bottom:12px;"></div>
         <div class="gates-grid" id="gatesGrid"></div>
       </div>
       <div class="modal-foot" style="justify-content:space-between;">
@@ -6071,19 +6072,33 @@
     });
   }
 
-  function checkAutoResetShift(refDate = new Date()) {
+  function getShiftCycleKey(refDate = new Date()) {
     const today = getLocalIsoDate(refDate);
     const sw = getCurrentShiftWindow(refDate);
+    const curMins = refDate.getHours() * 60 + refDate.getMinutes();
+    const phase = (!sw.isOff && curMins >= sw.endMins) ? 'ended' : 'active';
+    return { today, sw, phase, cycleKey: `${today}_${sw.key}_${phase}` };
+  }
+
+  function checkAutoResetShift(refDate = new Date()) {
+    const { today, sw, phase, cycleKey } = getShiftCycleKey(refDate);
     const pill = document.getElementById('autoResetPill');
-    if (pill) pill.textContent = `Auto-Reset: ${sw.label}`;
-    const cycleKey = `${today}_${sw.key}`;
+    if (pill) {
+      pill.textContent = sw.isOff
+        ? 'Auto-Reset: Off Day'
+        : (phase === 'ended' ? `Auto-Reset: Selesai (${sw.label})` : `Auto-Reset: ${sw.label}`);
+    }
     try {
       const last = localStorage.getItem('otb_last_shift_reset');
       if (last && last !== cycleKey) {
         const lastDate = last.split('_')[0];
         const isNewDay = lastDate !== today;
+        // Cegah akun Tamu atau perangkat pasif menimpa data cloud saat baru dibuka
+        const canPushReset = (typeof canPerformAction === 'function') ? canPerformAction() : true;
         localStorage.setItem('otb_last_shift_reset', cycleKey);
-        performShiftEndReset(false, isNewDay, refDate);
+        if (canPushReset) {
+          performShiftEndReset(false, isNewDay, refDate);
+        }
         return;
       }
       localStorage.setItem('otb_last_shift_reset', cycleKey);
@@ -6097,11 +6112,14 @@
     });
     syncTodayAttendanceFromShift(isNewDay, refDate);
     try {
-      const today = getLocalIsoDate(refDate);
-      const sw = getCurrentShiftWindow(refDate);
-      localStorage.setItem('otb_last_shift_reset', `${today}_${sw.key}`);
+      const { sw, phase, cycleKey } = getShiftCycleKey(refDate);
+      localStorage.setItem('otb_last_shift_reset', cycleKey);
       const pill = document.getElementById('autoResetPill');
-      if (pill) pill.textContent = `Auto-Reset: ${sw.label}`;
+      if (pill) {
+        pill.textContent = sw.isOff
+          ? 'Auto-Reset: Off Day'
+          : (phase === 'ended' ? `Auto-Reset: Selesai (${sw.label})` : `Auto-Reset: ${sw.label}`);
+      }
     } catch (e) {}
     if (typeof renderTable === 'function') renderTable();
     if (typeof renderRekap === 'function') renderRekap();
@@ -6784,6 +6802,132 @@
   }
   function closeRouteDetail() { document.getElementById('routeDetailModal').classList.remove('open'); }
 
+  function matchMemberByLoaderToken(token) {
+    const tk = String(token || '').trim().toLowerCase();
+    if (!tk || typeof members === 'undefined' || !Array.isArray(members)) return null;
+    return members.find(m => {
+      const nm = String(m.nama || '').trim().toLowerCase();
+      if (!nm) return false;
+      return nm === tk || nm.split(/\s+/).some(part => part === tk) || (tk.length >= 4 && nm.includes(tk));
+    }) || null;
+  }
+
+  function getBackupLoaderRecommendations(shift) {
+    if (typeof members === 'undefined' || !Array.isArray(members) || typeof gates === 'undefined' || !Array.isArray(gates)) return { absent: [], availableRunners: [] };
+    const routeCounts = {};
+    const loaderGates = {};
+    gates.forEach((g, gi) => {
+      const baseOwners = (g.ownersByShift && g.ownersByShift[shift]) || [];
+      const rts = (g.routes && g.routes.length) ? g.routes : [''];
+      rts.forEach((_, ri) => {
+        const owners = (g.routeOwnersByShift && g.routeOwnersByShift[shift] && g.routeOwnersByShift[shift][ri]) || baseOwners;
+        owners.forEach(o => {
+          const key = String(o || '').trim().toUpperCase();
+          if (!key) return;
+          routeCounts[key] = (routeCounts[key] || 0) + 1;
+          if (!loaderGates[key]) loaderGates[key] = new Set();
+          loaderGates[key].add(String(g.id || gi + 1));
+        });
+      });
+    });
+
+    const availableRunners = members
+      .filter(m => String(m.att || '').toLowerCase() === 'hadir' && String(m.role || '').toUpperCase().includes('RUNNER'))
+      .map(m => {
+        const firstToken = String(m.nama || '').trim().split(/\s+/)[0].toUpperCase();
+        const assignedRoutes = routeCounts[firstToken] || 0;
+        const onBreak = m.status === 'istirahat' ? 1 : 0;
+        return { member: m, token: firstToken, assignedRoutes, onBreak };
+      })
+      .sort((a, b) => (a.assignedRoutes - b.assignedRoutes) || (a.onBreak - b.onBreak) || String(a.member.nama || '').localeCompare(String(b.member.nama || '')));
+
+    const usedRunnerIds = new Set();
+    const absent = [];
+    Object.keys(loaderGates).forEach(loaderToken => {
+      const matched = matchMemberByLoaderToken(loaderToken);
+      if (!matched) return;
+      const att = String(matched.att || 'Hadir').trim();
+      if (att.toLowerCase() === 'hadir') return;
+      let pick = availableRunners.find(r => !usedRunnerIds.has(r.member.id));
+      if (!pick && availableRunners.length) pick = availableRunners[0];
+      if (pick) usedRunnerIds.add(pick.member.id);
+      absent.push({
+        loaderToken,
+        member: matched,
+        att,
+        gateIds: [...loaderGates[loaderToken]],
+        suggestedRunner: pick ? pick.member : null,
+        suggestedToken: pick ? pick.token : '',
+        suggestedRoutes: pick ? pick.assignedRoutes : 0
+      });
+    });
+    return { absent, availableRunners };
+  }
+
+  function applyBackupLoader(loaderToken, runnerToken, shift) {
+    if (!canPerformAction()) return showPillToast('Aksi ini khusus Team Lead & PIC', 'warn');
+    const oldUp = String(loaderToken || '').trim().toUpperCase();
+    const newUp = String(runnerToken || '').trim().toUpperCase();
+    if (!oldUp || !newUp) return;
+    let changed = 0;
+    const replaceArr = (arr) => {
+      if (!Array.isArray(arr)) return;
+      for (let i = 0; i < arr.length; i++) {
+        if (String(arr[i] || '').trim().toUpperCase() === oldUp) {
+          arr[i] = newUp;
+          changed++;
+        }
+      }
+    };
+    gates.forEach(g => {
+      if (g.ownersByShift && g.ownersByShift[shift]) replaceArr(g.ownersByShift[shift]);
+      if (g.routeOwnersByShift && g.routeOwnersByShift[shift]) {
+        g.routeOwnersByShift[shift].forEach(arr => replaceArr(arr));
+      }
+    });
+    if (changed > 0) {
+      if (typeof addAuditLog === 'function') addAuditLog('Backup Loader', `${oldUp} diganti ${newUp} (Regular / Runner) pada ${shift}`);
+      saveGatesState();
+      renderGatesGrid();
+      showPillToast(`Backup diterapkan: ${oldUp} → ${newUp}`, 'ok');
+    } else {
+      showPillToast('Loader tidak ditemukan pada shift ini', 'info');
+    }
+  }
+
+  function renderGateBackupBanner(shift) {
+    const box = document.getElementById('gateBackupBanner');
+    if (!box) return;
+    const { absent, availableRunners } = getBackupLoaderRecommendations(shift);
+    if (!absent.length) {
+      box.style.display = 'none';
+      box.innerHTML = '';
+      return;
+    }
+    const canApply = (typeof canPerformAction === 'function') ? canPerformAction() : false;
+    box.style.display = 'block';
+    box.innerHTML = `
+      <div style="background:var(--warn-soft); border:1px solid var(--warn-border); border-radius:12px; padding:10px 12px; font-size:12px; display:flex; flex-direction:column; gap:7px;">
+        <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap;">
+          <strong style="color:var(--warn); font-size:12.5px;">Rekomendasi Backup Loader (${absent.length} tidak hadir)</strong>
+          <span style="font-size:11px; color:var(--ink-muted);">Sumber: Regular / Runner (${availableRunners.length} hadir)</span>
+        </div>
+        ${absent.map(a => `
+          <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap; background:var(--card); border:1px solid var(--border); border-radius:9px; padding:7px 10px;">
+            <div style="min-width:0;">
+              <strong style="color:var(--ink);">${esc(a.loaderToken)}</strong>
+              <span class="badge b-danger" style="font-size:10px; margin-left:4px;">${esc(a.att)}</span>
+              <span style="color:var(--ink-muted); font-size:11px; margin-left:4px;">Gate ${esc(a.gateIds.join(', '))}</span>
+              ${a.suggestedRunner
+                ? `<div style="font-size:11.5px; color:var(--ok); margin-top:2px;">Saran pengganti: <strong>${esc(a.suggestedRunner.nama)}</strong> (Regular / Runner • ${a.suggestedRoutes} rute)</div>`
+                : `<div style="font-size:11.5px; color:var(--danger); margin-top:2px;">Belum ada Regular / Runner berstatus Hadir tersedia.</div>`}
+            </div>
+            ${(canApply && a.suggestedToken) ? `<button type="button" class="btn btn-primary btn-sm" style="min-height:28px; padding:0 10px; font-size:11px;" onclick="applyBackupLoader('${esc(a.loaderToken)}', '${esc(a.suggestedToken)}', '${esc(shift)}')">Terapkan Pengganti</button>` : ''}
+          </div>
+        `).join('')}
+      </div>`;
+  }
+
   function renderGatesGrid() {
     const shift = document.getElementById('gateShiftSelect').value;
     const q = (document.getElementById('gateSearchInput').value || '').trim().toLowerCase();
@@ -6803,6 +6947,7 @@
     });
     const distSummary = Object.entries(teamRouteCounts).map(([k, v]) => `${k.split(',')[0]}: ${v} rute`).join(' • ');
     document.getElementById('gatesSummaryText').textContent = `${gates.length} Gate (${Object.values(teamRouteCounts).reduce((a,b)=>a+b,0)} Rute) • ${shift} • ${distSummary}`;
+    if (typeof renderGateBackupBanner === 'function') renderGateBackupBanner(shift);
 
     document.getElementById('gatesGrid').innerHTML = list.length ? list.map(({ g, idx }) => {
       const owners = (g.ownersByShift && g.ownersByShift[shift]) || [];
