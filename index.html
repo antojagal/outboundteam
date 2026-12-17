@@ -4565,9 +4565,9 @@
     document.querySelectorAll('.nav-pill[data-view], .dock-btn[data-view]').forEach(b => {
       b.classList.toggle('active', b.getAttribute('data-view') === view);
     });
-    if (view === 'monitoring' && typeof renderAll === 'function') renderAll();
-    if (view === 'monitoring-lh' && typeof monRenderAll === 'function') monRenderAll();
-    if (view === 'schedule' && typeof schRenderAll === 'function') schRenderAll();
+    if (view === 'monitoring' && typeof renderTable === 'function') renderTable();
+    if (view === 'monitoring-lh' && typeof renderMonDashboard === 'function') renderMonDashboard();
+    if (view === 'schedule' && typeof renderSchedules === 'function') renderSchedules();
     if (view === 'bujas' && typeof renderBujas === 'function') renderBujas();
     if (view === 'kalender' && typeof renderCalendar === 'function') renderCalendar();
     if (view === 'rekap' && typeof renderRekap === 'function') renderRekap();
@@ -9853,7 +9853,7 @@
       const { jsPDF } = window.jspdf;
       const pdf = new jsPDF({ orientation: 'landscape', unit: 'mm', format: 'a4' });
       const pageW = pdf.internal.pageSize.getWidth(), pageH = pdf.internal.pageSize.getHeight(), margin = 7;
-      const monthLabel = document.getElementById('rekapMonthLabel')?.textContent || '';
+      const monthLabel = document.getElementById('rekapMonthInput')?.value || '';
       pdf.setFontSize(11.5); pdf.setTextColor(20);
       pdf.text(`Rekap Kehadiran Bulanan ${monthLabel} — Dasboard OB`, margin, 9.5);
       pdf.setFontSize(8); pdf.setTextColor(110);
@@ -9950,7 +9950,6 @@
     if (typeof qrcode !== 'function') return showPillToast('Generator QR belum siap, pastikan koneksi internet aktif', 'err');
 
     const btn = document.getElementById('btnPrintQrCards');
-    if (typeof setBtnLoading === 'function') setBtnLoading(btn, true, 'Menyiapkan Kartu...');
     showPillToast(`Menyusun ${members.length} kartu anggota ke format A4...`, 'download');
 
     setTimeout(async () => {
@@ -10088,7 +10087,6 @@
       } catch (err) {
         showPillToast('Gagal membuat PDF kartu QR: ' + (err && err.message ? err.message : 'Error'), 'err');
       } finally {
-        if (typeof setBtnLoading === 'function') setBtnLoading(btn, false);
       }
     }, 60);
   }
@@ -10954,12 +10952,11 @@
         if (typeof syncSidebarUserAvatar === 'function') syncSidebarUserAvatar();
         if (typeof renderAnggota === 'function') renderAnggota();
         if (typeof renderTable === 'function') renderTable();
-        if (typeof renderAll === 'function') renderAll();
         if (typeof renderRekap === 'function') renderRekap();
         if (typeof renderLeaderboard === 'function') renderLeaderboard();
         if (typeof renderBujas === 'function') renderBujas();
-        if (typeof schRenderAll === 'function') schRenderAll();
-        if (typeof monRenderAll === 'function') monRenderAll();
+        if (typeof renderSchedules === 'function') renderSchedules();
+        if (typeof renderMonDashboard === 'function') renderMonDashboard();
         if (typeof renderAdminTab === 'function') renderAdminTab();
         if (typeof saveLocalState === 'function') saveLocalState();
         if (typeof updateLoginEmptyStateBanner === 'function') updateLoginEmptyStateBanner();
@@ -12571,7 +12568,6 @@ document.addEventListener('click', function(e) {
         if (tgt) tgt.value = 'all';
         if (typ) typ.value = 'warn';
         if (msgEl) msgEl.value = cfg.message;
-        if (typeof updateBcPreview === 'function') updateBcPreview();
         if (typeof renderLiveBroadcastBanner === 'function') renderLiveBroadcastBanner();
         if (typeof addAuditLog === 'function') addAuditLog('Broadcast AI', `Menyiarkan: ${cfg.message}`);
       }
@@ -12598,8 +12594,9 @@ document.addEventListener('click', function(e) {
         }
       }
       if (typeof renderTable === 'function') renderTable();
-      if (typeof renderStats === 'function') renderStats();
       if (typeof addAuditLog === 'function') addAuditLog('Absensi AI', `${cfg.member.nama} diubah menjadi ${cfg.attValue}`);
+      if (typeof saveLocalState === 'function') saveLocalState();
+      if (typeof scheduleCloudSync === 'function') scheduleCloudSync();
       resultMsg = `Absensi ${cfg.member.nama} diubah menjadi ${cfg.attValue}.`;
     }
     const card = document.getElementById('card_' + aid);
