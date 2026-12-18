@@ -6411,7 +6411,7 @@
 
     const schList = (typeof schMasterData !== 'undefined' && Array.isArray(schMasterData)) ? schMasterData : [];
     const activeDeps = schList.filter(item => {
-      if (!item || item.isTodayActive === false) return false;
+      if (!item || !isSchItemActiveToday(item)) return false;
       const m = Number(item.totalMenit);
       return Number.isFinite(m) && m >= meta.startMins && m <= meta.endMins;
     });
@@ -6753,13 +6753,50 @@
     return { type: 'cs-hol', short: 'Libur', isOT: false, fullTitle: 'Off Day & Libur Nasional', hours: 'Libur', holiday: holidayName };
   }
 
+  const OTB_TIMEZONE = 'Asia/Jakarta';
+  function getWibParts(d = new Date()) {
+    const src = (d instanceof Date && !isNaN(d.getTime())) ? d : new Date();
+    try {
+      const fmt = new Intl.DateTimeFormat('en-US', {
+        timeZone: OTB_TIMEZONE,
+        year: 'numeric', month: '2-digit', day: '2-digit',
+        hour: '2-digit', minute: '2-digit', second: '2-digit',
+        weekday: 'short', hour12: false
+      });
+      const parts = {};
+      fmt.formatToParts(src).forEach(p => { if (p.type !== 'literal') parts[p.type] = p.value; });
+      const dayMap = { Sun: 0, Mon: 1, Tue: 2, Wed: 3, Thu: 4, Fri: 5, Sat: 6 };
+      const hour = parseInt(parts.hour, 10) % 24;
+      return {
+        year: parseInt(parts.year, 10),
+        month: parseInt(parts.month, 10),
+        monthIdx: parseInt(parts.month, 10) - 1,
+        day: parseInt(parts.day, 10),
+        hour,
+        minute: parseInt(parts.minute, 10),
+        second: parseInt(parts.second, 10),
+        dayNum: dayMap[parts.weekday] !== undefined ? dayMap[parts.weekday] : src.getDay(),
+        iso: `${parts.year}-${parts.month}-${parts.day}`
+      };
+    } catch (e) {
+      const w = new Date(src.getTime() + (src.getTimezoneOffset() * 60000) + (7 * 3600000));
+      return {
+        year: w.getFullYear(), month: w.getMonth() + 1, monthIdx: w.getMonth(),
+        day: w.getDate(), hour: w.getHours(), minute: w.getMinutes(),
+        second: w.getSeconds(), dayNum: w.getDay(),
+        iso: `${w.getFullYear()}-${String(w.getMonth() + 1).padStart(2, '0')}-${String(w.getDate()).padStart(2, '0')}`
+      };
+    }
+  }
+
   function getLocalIsoDate(d = new Date()) {
-    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    return getWibParts(d).iso;
   }
 
   function getCurrentShiftWindow(d = new Date()) {
+    const w = getWibParts(d);
     if (typeof calculateShift === 'function') {
-      const sh = calculateShift(d.getFullYear(), d.getMonth(), d.getDate());
+      const sh = calculateShift(w.year, w.monthIdx, w.day);
       const t = sh.type;
       const ft = String(sh.fullTitle || '');
       if (t === 'cs-off' || t === 'cs-hol') return { key: 'OFF', label: 'Off Day', shiftName: sh.fullTitle || 'Off Day', startMins: 0, endMins: 1439, isOff: true };
@@ -6767,7 +6804,7 @@
       if (t === 'cs-2' || ft.includes('Shift 2')) return { key: 'S2', label: '17:00', shiftName: 'Shift 2 (Pagi)', startMins: 480, endMins: 1020, isOff: false };
       if (t === 'cs-3' || ft.includes('Shift 3')) return { key: 'S3', label: '23:59', shiftName: 'Shift 3 (Sore)', startMins: 900, endMins: 1439, isOff: false };
     }
-    const h = d.getHours();
+    const h = w.hour;
     if (h >= 0 && h < 9) return { key: 'S1', label: '09:00', shiftName: 'Shift 1 (Malam)', startMins: 1, endMins: 540, isOff: false };
     if (h >= 9 && h < 17) return { key: 'S2', label: '17:00', shiftName: 'Shift 2 (Pagi)', startMins: 480, endMins: 1020, isOff: false };
     return { key: 'S3', label: '23:59', shiftName: 'Shift 3 (Sore)', startMins: 900, endMins: 1439, isOff: false };
@@ -6775,8 +6812,9 @@
 
   function syncTodayAttendanceFromShift(isNewDay = false, refDate = new Date()) {
     if (typeof members === 'undefined' || typeof calculateShift !== 'function') return;
-    const todayIso = getLocalIsoDate(refDate);
-    const sh = calculateShift(refDate.getFullYear(), refDate.getMonth(), refDate.getDate());
+    const wRef = getWibParts(refDate);
+    const todayIso = wRef.iso;
+    const sh = calculateShift(wRef.year, wRef.monthIdx, wRef.day);
     const isOffDay = (sh.type === 'cs-off' || sh.type === 'cs-hol');
     const absMap = (typeof importedAbsensiMap !== 'undefined') ? importedAbsensiMap : {};
     const normSt = typeof normalizeAttStatus === 'function' ? normalizeAttStatus : (v => String(v || '').trim() || 'Hadir');
@@ -6827,9 +6865,10 @@
   }
 
   function getShiftCycleKey(refDate = new Date()) {
-    const today = getLocalIsoDate(refDate);
+    const w = getWibParts(refDate);
+    const today = w.iso;
     const sw = getCurrentShiftWindow(refDate);
-    const curMins = refDate.getHours() * 60 + refDate.getMinutes();
+    const curMins = w.hour * 60 + w.minute;
     const phase = (!sw.isOff && curMins >= sw.endMins) ? 'ended' : 'active';
     return { today, sw, phase, cycleKey: `${today}_${sw.key}_${phase}` };
   }
@@ -6850,9 +6889,18 @@
         // Cegah akun Tamu atau perangkat pasif menimpa data cloud saat baru dibuka
         const canPushReset = (typeof canPerformAction === 'function') ? canPerformAction() : true;
         localStorage.setItem('otb_last_shift_reset', cycleKey);
+        if (isNewDay && typeof schNotifiedSchedules !== 'undefined' && schNotifiedSchedules && schNotifiedSchedules.clear) {
+          schNotifiedSchedules.clear();
+        }
         if (canPushReset) {
           performShiftEndReset(false, isNewDay, refDate);
+        } else if (isNewDay) {
+          if (typeof syncTodayAttendanceFromShift === 'function') syncTodayAttendanceFromShift(true, refDate);
+          if (typeof renderTable === 'function') renderTable();
+          if (typeof renderRekapDailyStrip === 'function') renderRekapDailyStrip();
+          if (typeof renderRekap === 'function') renderRekap();
         }
+        if (isNewDay && typeof renderSchedules === 'function') renderSchedules();
         return;
       }
       localStorage.setItem('otb_last_shift_reset', cycleKey);
@@ -6877,6 +6925,8 @@
       }
     } catch (e) {}
     if (typeof renderTable === 'function') renderTable();
+    if (typeof renderSchedules === 'function') renderSchedules();
+    if (typeof renderRekapDailyStrip === 'function') renderRekapDailyStrip();
     if (typeof renderRekap === 'function') renderRekap();
     if (typeof saveLocalState === 'function') saveLocalState();
     if (typeof scheduleCloudSync === 'function') scheduleCloudSync(['members', 'absensiRecords', 'monActionStore', 'gates', 'bpAssignments']);
@@ -7143,27 +7193,40 @@
     return dayTokens.findIndex(tokens => tokens.includes(token));
   }
 
-  function cekHariAktif(activeDayStr) {
+  function cekHariAktif(activeDayStr, refDate = new Date()) {
     if (!activeDayStr) return false;
-    const str = activeDayStr.toLowerCase().trim();
+    const str = String(activeDayStr).toLowerCase().trim();
+    if (!str || str === '-') return false;
     if (str.includes('daily') || str.includes('everyday') || str.includes('setiap hari')) return true;
-    const dayNum = new Date().getDay();
+    const dayNum = getWibParts(refDate).dayNum;
     const activeTokens = [
       ['sun', 'sunday', 'minggu', 'min'], ['mon', 'monday', 'senin', 'sen'],
       ['tue', 'tues', 'tuesday', 'selasa', 'sel'], ['wed', 'wednesday', 'rabu', 'rab'],
       ['thu', 'thur', 'thurs', 'thursday', 'kamis', 'kam'], ['fri', 'friday', 'jumat', 'jum'],
       ['sat', 'saturday', 'sabtu', 'sab']
     ][dayNum];
-    const rangeMatch = str.match(/([a-z]+)\s*[\-\~to]+\s*([a-z]+)/);
-    if (rangeMatch) {
-      const s = getDayNumFromToken(rangeMatch[1]), e = getDayNumFromToken(rangeMatch[2]);
-      if (s !== -1 && e !== -1) {
-        if (s <= e) return dayNum >= s && dayNum <= e;
-        return dayNum >= s || dayNum <= e;
+    const segments = str.split(/[,/|]+/).map(s => s.trim()).filter(Boolean);
+    for (let i = 0; i < segments.length; i++) {
+      const seg = segments[i];
+      const rangeMatch = seg.match(/^([a-z]+)\s*(?:-|–|—|~|\bto\b)\s*([a-z]+)$/);
+      if (rangeMatch) {
+        const s = getDayNumFromToken(rangeMatch[1]), e = getDayNumFromToken(rangeMatch[2]);
+        if (s !== -1 && e !== -1) {
+          if (s <= e ? (dayNum >= s && dayNum <= e) : (dayNum >= s || dayNum <= e)) return true;
+          continue;
+        }
       }
+      const tokens = seg.split(/\s+/).map(t => t.trim()).filter(Boolean);
+      if (tokens.some(t => activeTokens.includes(t))) return true;
     }
-    const items = str.split(/[,/|\s]+/).map(item => item.trim()).filter(Boolean);
-    return items.some(item => activeTokens.includes(item));
+    return false;
+  }
+
+  function isSchItemActiveToday(item, refDate = new Date()) {
+    if (!item) return false;
+    const dayStr = String(item.activeDay || '').trim();
+    if (dayStr && dayStr !== '-') return cekHariAktif(dayStr, refDate);
+    return item.isTodayActive !== false;
   }
 
   function hitungTotalMenit(etd) {
@@ -8119,12 +8182,12 @@
   }
 
   function updateCountdown() {
-    const now = new Date();
-    const nowSecs = now.getHours() * 3600 + now.getMinutes() * 60 + now.getSeconds();
+    const wNow = getWibParts();
+    const nowSecs = wNow.hour * 3600 + wNow.minute * 60 + wNow.second;
     const nowMins = Math.floor(nowSecs / 60);
 
     const upcoming = schMasterData
-      .filter(i => i.isTodayActive && i.totalMenit >= nowMins && i.totalMenit !== 9999)
+      .filter(i => isSchItemActiveToday(i) && i.totalMenit >= nowMins && i.totalMenit !== 9999)
       .sort((a, b) => a.totalMenit - b.totalMenit);
 
     // 1. Notifikasi Browser otomatis 15 menit sebelum ETD (1:1 Index.html)
@@ -8191,21 +8254,23 @@
     const cot = document.getElementById('fCot').value;
     const st = document.getElementById('fStatus').value;
     const q = document.getElementById('fSearch').value.trim().toLowerCase();
-    const currentMenit = new Date().getHours() * 60 + new Date().getMinutes();
+    const wNowSch = getWibParts();
+    const currentMenit = wNowSch.hour * 60 + wNowSch.minute;
 
     const filtered = schMasterData.filter(i => {
+      const activeNow = isSchItemActiveToday(i);
       if (sh !== 'ALL' && i.shift !== sh) return false;
       if (cot === 'WITH_COT' && !i.hasCot) return false;
       if (cot === 'NO_COT' && i.hasCot) return false;
-      if (st === 'ON' && !i.isTodayActive) return false;
-      if (st === 'OFF' && i.isTodayActive) return false;
+      if (st === 'ON' && !activeNow) return false;
+      if (st === 'OFF' && activeNow) return false;
       if (q && !(i.route + ' ' + i.cot + ' ' + i.etdOrigin + ' ' + i.slot + ' ' + i.activeDay).toLowerCase().includes(q)) return false;
       return true;
     });
 
     schFilteredData = filtered;
     document.getElementById('schStatTotal').textContent = filtered.length;
-    document.getElementById('schStatOn').textContent = filtered.filter(i => i.isTodayActive).length;
+    document.getElementById('schStatOn').textContent = filtered.filter(i => isSchItemActiveToday(i)).length;
     document.getElementById('schStatCot').textContent = filtered.filter(i => i.hasCot).length;
 
     const wrap = document.getElementById('schTablesWrap');
@@ -8248,9 +8313,10 @@
                 ${rows.map(r => {
                   const idx = schFilteredData.indexOf(r);
                   const isDeparted = r.totalMenit < currentMenit && r.totalMenit !== 9999;
-                  const rowCls = 'clickable-row ' + (!r.isTodayActive ? 'row-off' : (isDeparted ? 'row-departed' : ''));
+                  const rActive = isSchItemActiveToday(r);
+                  const rowCls = 'clickable-row ' + (!rActive ? 'row-off' : (isDeparted ? 'row-departed' : ''));
                   const cotHtml = r.cot ? (r.hasCot ? `<span class="badge b-cot">${esc(r.cot)}</span>` : `<span class="badge b-off">${esc(r.cot)}</span>`) : '—';
-                  const stHtml = !r.isTodayActive ? '<span class="badge b-off">OFF</span>' : (isDeparted ? '<span class="badge b-dep">Berangkat</span>' : '<span class="badge b-on">ON</span>');
+                  const stHtml = !rActive ? '<span class="badge b-off">OFF</span>' : (isDeparted ? '<span class="badge b-dep">Berangkat</span>' : '<span class="badge b-on">ON</span>');
                   return `<tr class="${rowCls}" onclick="openRouteDetail(${idx})" title="Klik untuk detail rute & ETA">
                     <td class="mono" style="font-weight:700;">${esc(r.etdOrigin)}</td>
                     <td class="mono" style="color:var(--ink-muted);">${esc(r.arrivalTime)}</td>
@@ -8457,7 +8523,7 @@
       const etd = item.etdOrigin && item.etdOrigin !== '-' ? String(item.etdOrigin).trim() : '-';
       const routeLower = routeStr.toLowerCase();
 
-      const isOff = item.isTodayActive === false;
+      const isOff = !isSchItemActiveToday(item);
       const activeDayLabel = String(item.activeDay || '').trim();
       if (routeLower.includes('medan amplas dc') || routeLower.includes('medan deli dc')) {
         if (!isNaN(slotNum) && slotNum >= 1) {
@@ -10512,15 +10578,17 @@
     else if (calMonth > 11) { calMonth = 0; calYear++; }
     renderCalendar();
   }
-  function jumpCalToday() { calYear = 2026; calMonth = 11; renderCalendar(); }
+  function jumpCalToday() { const w = getWibParts(); calYear = w.year; calMonth = w.monthIdx; renderCalendar(); }
 
   /* ===== 2. REKAP KEHADIRAN (1:1 INDEX.HTML) ===== */
   let rekapMode = 'summary';
   function getRekapMonthMeta() {
-    const val = (document.getElementById('rekapMonthInput') && document.getElementById('rekapMonthInput').value) || '2026-12';
+    const wNow = getWibParts();
+    const defaultYm = wNow.iso.slice(0, 7);
+    const val = (document.getElementById('rekapMonthInput') && document.getElementById('rekapMonthInput').value) || defaultYm;
     const [yStr, mStr] = val.split('-');
-    const year = Number(yStr) || 2026;
-    const monthIdx = Math.max(0, Math.min(11, (Number(mStr) || 12) - 1));
+    const year = Number(yStr) || wNow.year;
+    const monthIdx = Math.max(0, Math.min(11, (Number(mStr) || wNow.month) - 1));
     const daysInMonth = new Date(year, monthIdx + 1, 0).getDate();
     return { year, monthIdx, daysInMonth };
   }
@@ -10557,8 +10625,7 @@
 
   function buildRekapDataset() {
     const { year, monthIdx, daysInMonth } = getRekapMonthMeta();
-    const now = new Date();
-    const todayIso = `${now.getFullYear()}-${String(now.getMonth()+1).padStart(2,'0')}-${String(now.getDate()).padStart(2,'0')}`;
+    const todayIso = getLocalIsoDate();
 
     return members.map((m, mi) => {
       const dHadir = [], dSakit = [], dIzin = [], dCuti = [], dOff = [], dAlpa = [], notes = [];
@@ -10664,7 +10731,7 @@
   }
 
   function renderRekapDailyStrip() {
-    const _rekapDateEl = document.getElementById('rekapDateInput'); if (_rekapDateEl && (!_rekapDateEl.value || _rekapDateEl.value === '2026-12-12')) _rekapDateEl.value = getLocalIsoDate(); const dt = (_rekapDateEl && _rekapDateEl.value) || getLocalIsoDate();
+    const _todayWib = getLocalIsoDate(); const _rekapDateEl = document.getElementById('rekapDateInput'); if (_rekapDateEl && (!_rekapDateEl.value || _rekapDateEl.value === '2026-12-12' || (window._lastRekapAutoDate && window._lastRekapAutoDate !== _todayWib && _rekapDateEl.value === window._lastRekapAutoDate))) { _rekapDateEl.value = _todayWib; } window._lastRekapAutoDate = _todayWib; const dt = (_rekapDateEl && _rekapDateEl.value) || _todayWib;
     const d = Number(dt.split('-')[2]);
     const dataset = buildRekapDataset();
     const c = { Hadir: 0, Sakit: 0, Izin: 0, Cuti: 0, Off: 0, Alpa: 0 };
@@ -12281,7 +12348,28 @@
   function openEvidencePreview(memberId) {
     var m = (typeof members !== 'undefined') ? members.find(function(x){ return x.id === memberId; }) : null;
     if (!m) return;
-    renderEvidenceModalContent(m.ev || 'Lampiran Evidence', m.nama + ' (' + m.id + ') • ' + m.att + (m.ket ? ' — ' + m.ket : ''), m.ev, m.evData, m.nama, m.att, m.ket);
+    var sub = m.nama + ' (' + m.id + ') • ' + m.att + (m.ket ? ' — ' + m.ket : '');
+    var rawEv = String(m.ev || '').trim();
+    var isDirectLink = rawEv.indexOf('http') === 0 || rawEv.indexOf('data:') === 0;
+    if (!m.evData && rawEv && !isDirectLink && typeof fetchCloudEvidence_ === 'function') {
+      var evTitle = document.getElementById('evModalTitle');
+      var evSub = document.getElementById('evModalSub');
+      var evBox = document.getElementById('evPreviewBox');
+      var evModal = document.getElementById('evidenceModal');
+      if (evTitle) evTitle.textContent = rawEv;
+      if (evSub) evSub.textContent = sub;
+      if (evBox) evBox.innerHTML = '<div style="padding:36px 16px; text-align:center; color:var(--text-muted); font-size:13px;">Memuat lampiran evidence dari cloud...</div>';
+      if (evModal) evModal.classList.add('open');
+      var iso = typeof getLocalIsoDate_ === 'function' ? getLocalIsoDate_() : new Date().toISOString().slice(0, 10);
+      fetchCloudEvidence_(m.id, iso).then(function(data) {
+        if (data) m.evData = data;
+        renderEvidenceModalContent(rawEv || 'Lampiran Evidence', sub, m.ev, m.evData, m.nama, m.att, m.ket);
+      }).catch(function() {
+        renderEvidenceModalContent(rawEv || 'Lampiran Evidence', sub, m.ev, m.evData, m.nama, m.att, m.ket);
+      });
+      return;
+    }
+    renderEvidenceModalContent(m.ev || 'Lampiran Evidence', sub, m.ev, m.evData, m.nama, m.att, m.ket);
   }
   function parseGoogleDriveFileId(url) {
     var s = String(url || '').trim();
@@ -12360,6 +12448,18 @@
     var evName = n.evName || (m && m.ev) || ('evidence_tgl_' + n.tgl + '.png');
     var evData = n.evData || (m && m.evData && m.ev === n.evName ? m.evData : '');
     var sub = item.nama + ' (' + item.id + ') • Tgl ' + n.tgl + ' (' + n.status + ')' + (n.ket && n.ket !== '-' ? ' — ' + n.ket : '');
+    var isDirect = String(evName || '').indexOf('http') === 0 || String(evName || '').indexOf('data:') === 0;
+    if (!evData && !isDirect && n.tgl && typeof fetchCloudEvidence_ === 'function') {
+      var nowD = new Date();
+      var isoD = nowD.getFullYear() + '-' + String(nowD.getMonth() + 1).padStart(2, '0') + '-' + String(n.tgl).padStart(2, '0');
+      fetchCloudEvidence_(item.id, isoD).then(function(data) {
+        if (data) n.evData = data;
+        renderEvidenceModalContent(evName, sub, evName, n.evData || evData, item.nama, n.status + ' (Tgl ' + n.tgl + ')', n.ket);
+      }).catch(function() {
+        renderEvidenceModalContent(evName, sub, evName, evData, item.nama, n.status + ' (Tgl ' + n.tgl + ')', n.ket);
+      });
+      return;
+    }
     renderEvidenceModalContent(evName, sub, evName, evData, item.nama, n.status + ' (Tgl ' + n.tgl + ')', n.ket);
   }
   function closeEvidenceModal() {
@@ -12916,10 +13016,10 @@
         }
 
         if (typeof schMasterData !== 'undefined' && Array.isArray(schMasterData) && schMasterData.length) {
-          const nowD = new Date();
-          const nowMins = nowD.getHours() * 60 + nowD.getMinutes();
+          const wDep = getWibParts();
+          const nowMins = wDep.hour * 60 + wDep.minute;
           const etdWarn = Number(cfg.etdWarnMin) || 20;
-          const soonDeps = schMasterData.filter(s => s && s.isTodayActive && s.totalMenit !== 9999 && s.totalMenit >= nowMins && (s.totalMenit - nowMins) <= etdWarn);
+          const soonDeps = schMasterData.filter(s => s && isSchItemActiveToday(s) && s.totalMenit !== 9999 && s.totalMenit >= nowMins && (s.totalMenit - nowMins) <= etdWarn);
           if (soonDeps.length > 0) {
             const first = soonDeps[0];
             const diffM = first.totalMenit - nowMins;
@@ -14008,9 +14108,428 @@ ${top3}`, action: null };
     return val;
   }
 
+  // Pemisahan media berat (foto profil & evidence base64) dari outbound_team_b_state
+  const _mediaFotoCache = Object.create(null);
+  const _mediaEvCache = Object.create(null);
+  const _uploadedMediaHashes = Object.create(null);
+  let _fotosLoadedFromCloud = false;
+  let _fotosFetchInFlight = false;
+
+  function isBase64DataUrl_(v) {
+    return typeof v === 'string' && v.indexOf('data:') === 0 && v.length > 256;
+  }
+  function mediaSignature_(s) {
+    return s ? (s.length + ':' + s.slice(0, 24) + ':' + s.slice(-24)) : '';
+  }
+  function getLocalIsoDate_() {
+    return typeof getLocalIsoDate === 'function' ? getLocalIsoDate() : getWibParts().iso;
+  }
+
+  function extractAndStripMedia_(dataObj) {
+    const todayIso = getLocalIsoDate_();
+    const fotosPatch = {};
+    const evidencePatch = {};
+    let hasFotoPatch = false;
+    let hasEvPatch = false;
+    const out = { ...dataObj };
+
+    if (Array.isArray(dataObj.members)) {
+      out.members = dataObj.members.map(m => {
+        if (!m || typeof m !== 'object') return m;
+        const copy = { ...m };
+        const opsKey = encodeFbKey(String(m.id || '').toLowerCase());
+        if (opsKey && isBase64DataUrl_(m.foto)) {
+          _mediaFotoCache[opsKey] = m.foto;
+          const sig = mediaSignature_(m.foto);
+          if (_uploadedMediaHashes['f:' + opsKey] !== sig) {
+            fotosPatch[opsKey] = m.foto;
+            hasFotoPatch = true;
+          }
+          copy.foto = '';
+          copy.hasFoto = true;
+        } else if (opsKey && (m.hasFoto || _mediaFotoCache[opsKey]) && !m.foto) {
+          copy.hasFoto = true;
+        }
+        if (opsKey && isBase64DataUrl_(m.evData)) {
+          const evKey = encodeFbKey(opsKey + '_' + todayIso);
+          _mediaEvCache[evKey] = m.evData;
+          const sig = mediaSignature_(m.evData);
+          if (_uploadedMediaHashes['e:' + evKey] !== sig) {
+            evidencePatch[evKey] = m.evData;
+            hasEvPatch = true;
+          }
+          copy.evData = '';
+          copy.hasEv = true;
+        } else if (opsKey && (m.hasEv || (m.ev && String(m.ev).indexOf('http') !== 0 && _mediaEvCache[encodeFbKey(opsKey + '_' + todayIso)]))) {
+          copy.hasEv = true;
+        }
+        return copy;
+      });
+    }
+
+    if (dataObj.absensiRecords && typeof dataObj.absensiRecords === 'object') {
+      const strippedAbs = {};
+      Object.keys(dataObj.absensiRecords).forEach(rawOps => {
+        const recs = dataObj.absensiRecords[rawOps];
+        if (!recs || typeof recs !== 'object') return;
+        const opsKey = encodeFbKey(String(rawOps || '').toLowerCase());
+        strippedAbs[rawOps] = {};
+        Object.keys(recs).forEach(iso => {
+          const r = recs[iso];
+          if (!r || typeof r !== 'object') { strippedAbs[rawOps][iso] = r; return; }
+          const rc = { ...r };
+          if (opsKey && isBase64DataUrl_(r.evData)) {
+            const evKey = encodeFbKey(opsKey + '_' + iso);
+            _mediaEvCache[evKey] = r.evData;
+            const sig = mediaSignature_(r.evData);
+            if (_uploadedMediaHashes['e:' + evKey] !== sig) {
+              evidencePatch[evKey] = r.evData;
+              hasEvPatch = true;
+            }
+            rc.evData = '';
+            rc.hasEv = true;
+          } else if (opsKey && (r.hasEv || (r.ev && String(r.ev).indexOf('http') !== 0 && _mediaEvCache[encodeFbKey(opsKey + '_' + iso)]))) {
+            rc.hasEv = true;
+          }
+          strippedAbs[rawOps][iso] = rc;
+        });
+      });
+      out.absensiRecords = strippedAbs;
+    }
+
+    return { stripped: out, fotosPatch, evidencePatch, hasFotoPatch, hasEvPatch };
+  }
+
+  async function uploadMediaPatch_(fotosPatch, evidencePatch, hasFotoPatch, hasEvPatch) {
+    if (hasFotoPatch) {
+      const fEp = buildFirebaseEndpoint('outbound_team_b_media/fotos');
+      if (!fEp) return false;
+      const res = await fetch(fEp, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(fotosPatch)
+      });
+      if (!res.ok) return false;
+      Object.keys(fotosPatch).forEach(k => { _uploadedMediaHashes['f:' + k] = mediaSignature_(fotosPatch[k]); });
+    }
+    if (hasEvPatch) {
+      const eEp = buildFirebaseEndpoint('outbound_team_b_media/evidence');
+      if (!eEp) return false;
+      const res = await fetch(eEp, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(evidencePatch)
+      });
+      if (!res.ok) return false;
+      Object.keys(evidencePatch).forEach(k => { _uploadedMediaHashes['e:' + k] = mediaSignature_(evidencePatch[k]); });
+    }
+    return true;
+  }
+
+  // ===== SUPABASE REAL-TIME FAILOVER & MIRROR (Cadangan Otomatis Firebase) =====
+  const SUPABASE_FAILOVER_CFG = {
+    url: 'https://lfyhbedesozmbxdkpwwt.supabase.co',
+    publishableKey: 'sb_publishable_65meRyWyeAV4eZU1lMFSFg_rdSSiPx-'
+  };
+  let _activeCloudProvider = 'firebase';
+
+  function getSupabaseBaseUrl_() {
+    return String(SUPABASE_FAILOVER_CFG.url || '').trim().replace(/\/rest\/v1\/?.*$/i, '').replace(/\/+$/, '');
+  }
+  function isSupabaseConfigured_() {
+    return !!(getSupabaseBaseUrl_() && String(SUPABASE_FAILOVER_CFG.publishableKey || '').trim());
+  }
+  function supabaseHeaders_(extra) {
+    return Object.assign({
+      'apikey': String(SUPABASE_FAILOVER_CFG.publishableKey || '').trim(),
+      'Content-Type': 'application/json'
+    }, extra || {});
+  }
+  async function upsertSupabaseState_(cleanData, syncTs) {
+    if (!isSupabaseConfigured_()) return false;
+    try {
+      const ep = getSupabaseBaseUrl_() + '/rest/v1/otb_state?on_conflict=id';
+      const res = await fetch(ep, {
+        method: 'POST',
+        headers: supabaseHeaders_({ 'Prefer': 'resolution=merge-duplicates,return=minimal' }),
+        body: JSON.stringify([{ id: 'main', data: cleanData, updated_at: syncTs }])
+      });
+      return res.ok;
+    } catch (e) {
+      return false;
+    }
+  }
+  async function upsertSupabaseMedia_(fotosPatch, evidencePatch, hasFotoPatch, hasEvPatch, syncTs) {
+    if (!isSupabaseConfigured_()) return false;
+    const rows = [];
+    if (hasFotoPatch && fotosPatch) {
+      Object.keys(fotosPatch).forEach(k => rows.push({ key: 'foto:' + k, kind: 'foto', data: fotosPatch[k], updated_at: syncTs }));
+    }
+    if (hasEvPatch && evidencePatch) {
+      Object.keys(evidencePatch).forEach(k => rows.push({ key: 'ev:' + k, kind: 'evidence', data: evidencePatch[k], updated_at: syncTs }));
+    }
+    if (!rows.length) return true;
+    try {
+      const ep = getSupabaseBaseUrl_() + '/rest/v1/otb_media?on_conflict=key';
+      const res = await fetch(ep, {
+        method: 'POST',
+        headers: supabaseHeaders_({ 'Prefer': 'resolution=merge-duplicates,return=minimal' }),
+        body: JSON.stringify(rows)
+      });
+      return res.ok;
+    } catch (e) {
+      return false;
+    }
+  }
+  async function fetchSupabaseUpdatedAt_() {
+    if (!isSupabaseConfigured_()) return null;
+    try {
+      const ep = getSupabaseBaseUrl_() + '/rest/v1/otb_state?id=eq.main&select=updated_at&limit=1';
+      const res = await fetch(ep, { headers: supabaseHeaders_() });
+      if (!res.ok) return null;
+      const rows = await res.json();
+      if (Array.isArray(rows) && rows[0]) return String(rows[0].updated_at || '');
+      return '';
+    } catch (e) {
+      return null;
+    }
+  }
+  async function fetchSupabaseState_() {
+    if (!isSupabaseConfigured_()) return null;
+    try {
+      const ep = getSupabaseBaseUrl_() + '/rest/v1/otb_state?id=eq.main&select=data,updated_at&limit=1';
+      const res = await fetch(ep, { headers: supabaseHeaders_() });
+      if (!res.ok) return null;
+      const rows = await res.json();
+      if (Array.isArray(rows) && rows[0] && rows[0].data && typeof rows[0].data === 'object') {
+        const d = rows[0].data;
+        if (!d.updatedAt && rows[0].updated_at) d.updatedAt = rows[0].updated_at;
+        return d;
+      }
+      return null;
+    } catch (e) {
+      return null;
+    }
+  }
+  async function fetchSupabaseFotos_() {
+    if (!isSupabaseConfigured_()) return null;
+    try {
+      const ep = getSupabaseBaseUrl_() + '/rest/v1/otb_media?kind=eq.foto&select=key,data';
+      const res = await fetch(ep, { headers: supabaseHeaders_() });
+      if (!res.ok) return null;
+      const rows = await res.json();
+      if (!Array.isArray(rows)) return null;
+      const map = {};
+      rows.forEach(r => {
+        if (r && r.key && r.data) map[String(r.key).replace(/^foto:/, '')] = r.data;
+      });
+      return map;
+    } catch (e) {
+      return null;
+    }
+  }
+  async function fetchSupabaseEvidence_(evKey) {
+    if (!isSupabaseConfigured_()) return '';
+    try {
+      const ep = getSupabaseBaseUrl_() + '/rest/v1/otb_media?key=eq.' + encodeURIComponent('ev:' + evKey) + '&select=data&limit=1';
+      const res = await fetch(ep, { headers: supabaseHeaders_() });
+      if (!res.ok) return '';
+      const rows = await res.json();
+      if (Array.isArray(rows) && rows[0] && typeof rows[0].data === 'string' && rows[0].data.indexOf('data:') === 0) {
+        return rows[0].data;
+      }
+      return '';
+    } catch (e) {
+      return '';
+    }
+  }
+
+  async function fetchCloudFotosOnce_(force = false) {
+    if (_fotosFetchInFlight || (_fotosLoadedFromCloud && !force)) return;
+    _fotosFetchInFlight = true;
+    try {
+      let fMap = null;
+      const fEp = buildFirebaseEndpoint('outbound_team_b_media/fotos');
+      if (fEp && _activeCloudProvider === 'firebase') {
+        try {
+          const res = await fetch(fEp);
+          if (res.ok) fMap = await res.json();
+        } catch (e) {}
+      }
+      if (!fMap) {
+        fMap = await fetchSupabaseFotos_();
+      }
+      if (fMap && typeof fMap === 'object') {
+        _fotosLoadedFromCloud = true;
+        let changed = false;
+        Object.keys(fMap).forEach(k => {
+          if (isBase64DataUrl_(fMap[k])) {
+            _mediaFotoCache[k] = fMap[k];
+            _uploadedMediaHashes['f:' + k] = mediaSignature_(fMap[k]);
+          }
+        });
+        if (Array.isArray(members)) {
+          members.forEach(m => {
+            const opsKey = encodeFbKey(String(m.id || '').toLowerCase());
+            if (!m.foto && _mediaFotoCache[opsKey]) {
+              m.foto = _mediaFotoCache[opsKey];
+              changed = true;
+            }
+          });
+        }
+        if (changed) {
+          if (typeof syncSidebarUserAvatar === 'function') syncSidebarUserAvatar();
+          if (typeof renderAnggota === 'function') renderAnggota();
+          if (typeof renderTable === 'function') renderTable();
+          if (typeof renderLeaderboard === 'function') renderLeaderboard();
+          saveLocalState();
+        }
+      }
+    } catch (e) {} finally {
+      _fotosFetchInFlight = false;
+    }
+  }
+
+  async function fetchCloudEvidence_(opsId, isoDate) {
+    const opsKey = encodeFbKey(String(opsId || '').toLowerCase());
+    const evKey = encodeFbKey(opsKey + '_' + String(isoDate || getLocalIsoDate_()));
+    if (_mediaEvCache[evKey]) return _mediaEvCache[evKey];
+    const eEp = buildFirebaseEndpoint('outbound_team_b_media/evidence/' + evKey);
+    if (eEp && _activeCloudProvider === 'firebase') {
+      try {
+        const res = await fetch(eEp);
+        if (res.ok) {
+          const val = await res.json();
+          if (typeof val === 'string' && val.indexOf('data:') === 0) {
+            _mediaEvCache[evKey] = val;
+            _uploadedMediaHashes['e:' + evKey] = mediaSignature_(val);
+            return val;
+          }
+        }
+      } catch (e) {}
+    }
+    const sbVal = await fetchSupabaseEvidence_(evKey);
+    if (sbVal) {
+      _mediaEvCache[evKey] = sbVal;
+      _uploadedMediaHashes['e:' + evKey] = mediaSignature_(sbVal);
+      return sbVal;
+    }
+    return '';
+  }
+
+  function applyRemoteCloudState_(d, sourceLabel) {
+    if (!d || typeof d !== 'object') return false;
+    const remoteTs = String(d.updatedAt || '');
+    if (lastCloudUpdatedAt && remoteTs && remoteTs < lastCloudUpdatedAt) return false;
+    if (remoteTs && remoteTs === lastCloudUpdatedAt) return false;
+    lastCloudUpdatedAt = remoteTs;
+    let _foundLegacyInlineMedia = false;
+    let _needsFotoFetch = false;
+    const _todayIsoLoad = getLocalIsoDate_();
+    if (Array.isArray(d.members) && d.members.length) {
+      members.forEach(prev => {
+        const pk = encodeFbKey(String(prev && prev.id || '').toLowerCase());
+        if (pk && isBase64DataUrl_(prev.foto)) _mediaFotoCache[pk] = prev.foto;
+        if (pk && isBase64DataUrl_(prev.evData)) _mediaEvCache[encodeFbKey(pk + '_' + _todayIsoLoad)] = prev.evData;
+      });
+      d.members.forEach(nm => {
+        const nk = encodeFbKey(String(nm && nm.id || '').toLowerCase());
+        if (!nk) return;
+        if (isBase64DataUrl_(nm.foto)) {
+          _mediaFotoCache[nk] = nm.foto;
+          _foundLegacyInlineMedia = true;
+        } else if (nm.hasFoto || _mediaFotoCache[nk]) {
+          if (_mediaFotoCache[nk]) nm.foto = _mediaFotoCache[nk];
+          else if (nm.hasFoto) _needsFotoFetch = true;
+        }
+        const ek = encodeFbKey(nk + '_' + _todayIsoLoad);
+        if (isBase64DataUrl_(nm.evData)) {
+          _mediaEvCache[ek] = nm.evData;
+          _foundLegacyInlineMedia = true;
+        } else if (!nm.evData && _mediaEvCache[ek]) {
+          nm.evData = _mediaEvCache[ek];
+        }
+      });
+      migrateAllMemberPins(d.members);
+      members.splice(0, members.length, ...d.members);
+    }
+    if (d.adminConfig && typeof d.adminConfig === 'object') Object.assign(adminConfig, d.adminConfig);
+    if (Array.isArray(d.bujasItems) && d.bujasItems.length) bujasItems = d.bujasItems;
+    if (Array.isArray(d.schMasterData)) {
+      schMasterData = d.schMasterData;
+      try { localStorage.setItem('otb_preview_schedule_v1', JSON.stringify(schMasterData)); } catch (e) {}
+    }
+    if (Array.isArray(d.gates) && d.gates.length) {
+      gates = d.gates;
+      try { localStorage.setItem('otb_preview_gates_v1', JSON.stringify(gates)); } catch (e) {}
+    }
+    if (d.monState && typeof d.monState === 'object') {
+      if (d.monState.totals) monState.totals = d.monState.totals;
+      if (Array.isArray(d.monState.hubBreakdown)) monState.hubBreakdown = d.monState.hubBreakdown;
+      if (Array.isArray(d.monState.aggregatedData)) monState.aggregatedData = d.monState.aggregatedData;
+    }
+    if (d.monActionStore && typeof d.monActionStore === 'object' && d.monActionStore.map) {
+      const decodedMap = {};
+      Object.keys(d.monActionStore.map).forEach(k => { decodedMap[decodeFbKey(k)] = d.monActionStore.map[k]; });
+      monActionStore = { ...d.monActionStore, map: decodedMap };
+      try { localStorage.setItem('otb_preview_mon_actions_v1', JSON.stringify(monActionStore)); } catch (e) {}
+    }
+    if (d.absensiRecords && typeof d.absensiRecords === 'object') {
+      Object.keys(d.absensiRecords).forEach(rawOps => {
+        const recs = d.absensiRecords[rawOps];
+        if (!recs || typeof recs !== 'object') return;
+        const ok = encodeFbKey(String(rawOps || '').toLowerCase());
+        Object.keys(recs).forEach(iso => {
+          const r = recs[iso];
+          if (!r || typeof r !== 'object') return;
+          const ek = encodeFbKey(ok + '_' + iso);
+          if (isBase64DataUrl_(r.evData)) {
+            _mediaEvCache[ek] = r.evData;
+            _foundLegacyInlineMedia = true;
+          } else if (!r.evData && _mediaEvCache[ek]) {
+            r.evData = _mediaEvCache[ek];
+          }
+        });
+      });
+      importedAbsensiMap = d.absensiRecords;
+      hasImportedAbsensi = Object.keys(importedAbsensiMap).length > 0;
+    }
+    if (Array.isArray(d.auditLogs)) auditLogs.splice(0, auditLogs.length, ...d.auditLogs);
+    if (Array.isArray(d.destEmailList)) destEmailList = d.destEmailList;
+    if (Array.isArray(d.ccEmailList)) ccEmailList = d.ccEmailList;
+    if (d.bpAssignments && typeof d.bpAssignments === 'object') bpAssignments = d.bpAssignments;
+    if (typeof checkAutoResetShift === 'function') checkAutoResetShift();
+    if (typeof syncTodayAttendanceFromShift === 'function') syncTodayAttendanceFromShift(false);
+    if (typeof syncSidebarUserAvatar === 'function') syncSidebarUserAvatar();
+    if (typeof renderAnggota === 'function') renderAnggota();
+    if (typeof renderTable === 'function') renderTable();
+    if (typeof renderSchedules === 'function') renderSchedules();
+    if (typeof renderMonDashboard === 'function') renderMonDashboard();
+    if (typeof renderEmailManager === 'function') renderEmailManager();
+    if (typeof renderGatesGrid === 'function' && document.getElementById('gatesModal')?.classList.contains('open')) renderGatesGrid();
+    if (typeof renderBreakPlanner === 'function' && document.getElementById('bpModal')?.classList.contains('open')) renderBreakPlanner(false);
+    if (typeof applyRole === 'function' && currentRole) applyRole(currentRole);
+    if (typeof renderAdminTab === 'function') {
+      const admView = document.getElementById('view-admin');
+      const ae = document.activeElement;
+      const typingInAdmin = !!(admView && ae && admView.contains(ae) && /^(input|textarea|select)$/i.test(ae.tagName || ''));
+      if (admView && admView.classList.contains('active') && !typingInAdmin) renderAdminTab();
+    }
+    if (typeof renderRekap === 'function') renderRekap();
+    if (typeof renderLeaderboard === 'function') renderLeaderboard();
+    if (typeof renderBujas === 'function') renderBujas();
+    if (typeof renderLiveBroadcastBanner === 'function') renderLiveBroadcastBanner();
+    saveLocalState();
+    if (_needsFotoFetch && !_fotosLoadedFromCloud) fetchCloudFotosOnce_(false);
+    if (sourceLabel === 'firebase' && _foundLegacyInlineMedia && typeof currentRole !== 'undefined' && currentRole && currentRole !== 'Guest') {
+      scheduleCloudSync(['members', 'absensiRecords']);
+    }
+    return true;
+  }
+
   async function syncCloudState(forceFull = false) {
     const ep = buildFirebaseEndpoint('outbound_team_b_state');
-    if (!ep) return false;
+    if (!ep && !isSupabaseConfigured_()) return false;
     if (_cloudSyncInFlight) { _hasPendingCloudSync = true; return false; }
     _cloudSyncInFlight = true;
     const syncStartVersion = _localStateVersion;
@@ -14026,26 +14545,63 @@ ${top3}`, action: null };
         ccEmailList: typeof ccEmailList !== 'undefined' ? ccEmailList : [],
         updatedAt: syncTs
       };
-      let bodyData;
-      if (useFullPut) {
-        bodyData = sanitizeForFirebase(allData);
-      } else {
-        const patchObj = { updatedAt: syncTs };
-        slicesToSend.forEach(s => {
-          if (s in allData) patchObj[s] = allData[s];
-          if (s === 'members') patchObj.memberCount = allData.memberCount;
-        });
-        bodyData = sanitizeForFirebase(patchObj);
+      const mediaRes = extractAndStripMedia_(allData);
+      const cleanData = mediaRes.stripped;
+
+      let fbOk = false;
+      let fbErr = '';
+      if (ep) {
+        try {
+          let fbMediaOk = true;
+          if (mediaRes.hasFotoPatch || mediaRes.hasEvPatch) {
+            fbMediaOk = await uploadMediaPatch_(mediaRes.fotosPatch, mediaRes.evidencePatch, mediaRes.hasFotoPatch, mediaRes.hasEvPatch);
+          }
+          if (fbMediaOk) {
+            let bodyData;
+            if (useFullPut) {
+              bodyData = sanitizeForFirebase(cleanData);
+            } else {
+              const patchObj = { updatedAt: syncTs };
+              slicesToSend.forEach(s => {
+                if (s in cleanData) patchObj[s] = cleanData[s];
+                if (s === 'members') patchObj.memberCount = cleanData.memberCount;
+              });
+              bodyData = sanitizeForFirebase(patchObj);
+            }
+            const res = await fetch(ep, {
+              method: useFullPut ? 'PUT' : 'PATCH',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify(bodyData)
+            });
+            if (res.ok) {
+              fbOk = true;
+            } else {
+              fbErr = String(res.status || 'Error');
+              try {
+                const errJson = await res.json();
+                if (errJson && errJson.error) fbErr = `${res.status}: ${String(errJson.error).slice(0, 80)}`;
+              } catch (e) {}
+            }
+          } else {
+            fbErr = 'Gagal unggah media Firebase';
+          }
+        } catch (e) {
+          fbErr = 'Jaringan';
+        }
       }
-      const res = await fetch(ep, {
-        method: useFullPut ? 'PUT' : 'PATCH',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(bodyData)
-      });
-      if (res.ok) {
+
+      if (fbOk) {
+        _activeCloudProvider = 'firebase';
         lastCloudUpdatedAt = syncTs;
         cloudSyncConnected = true;
         updateCloudConnBadge('Firebase Live', true);
+        // Mirror ringan ke Supabase (non-blocking) agar cadangan real-time selalu mutakhir & bebas auto-pause 7 hari
+        if (isSupabaseConfigured_()) {
+          if (mediaRes.hasFotoPatch || mediaRes.hasEvPatch) {
+            upsertSupabaseMedia_(mediaRes.fotosPatch, mediaRes.evidencePatch, mediaRes.hasFotoPatch, mediaRes.hasEvPatch, syncTs);
+          }
+          upsertSupabaseState_(cleanData, syncTs);
+        }
         if (_localStateVersion === syncStartVersion) {
           _dirtyCloudSlices.clear();
           _hasPendingCloudSync = false;
@@ -14060,15 +14616,41 @@ ${top3}`, action: null };
         }
         return true;
       }
+
+      // FAILOVER OTOMATIS ke Supabase jika Firebase error / down / kena limit
+      if (isSupabaseConfigured_()) {
+        const sbMediaOk = (mediaRes.hasFotoPatch || mediaRes.hasEvPatch)
+          ? await upsertSupabaseMedia_(mediaRes.fotosPatch, mediaRes.evidencePatch, mediaRes.hasFotoPatch, mediaRes.hasEvPatch, syncTs)
+          : true;
+        const sbStateOk = sbMediaOk ? await upsertSupabaseState_(cleanData, syncTs) : false;
+        if (sbStateOk) {
+          Object.keys(mediaRes.fotosPatch || {}).forEach(k => { _uploadedMediaHashes['f:' + k] = mediaSignature_(mediaRes.fotosPatch[k]); });
+          Object.keys(mediaRes.evidencePatch || {}).forEach(k => { _uploadedMediaHashes['e:' + k] = mediaSignature_(mediaRes.evidencePatch[k]); });
+          _activeCloudProvider = 'supabase';
+          lastCloudUpdatedAt = syncTs;
+          cloudSyncConnected = true;
+          window._lastCloudSyncErr = fbErr ? ('Failover: ' + fbErr) : '';
+          updateCloudConnBadge('Supabase Backup', true);
+          if (_localStateVersion === syncStartVersion) {
+            _dirtyCloudSlices.clear();
+            _hasPendingCloudSync = false;
+          } else {
+            _hasPendingCloudSync = true;
+            if (!_cloudSyncTimer) {
+              _cloudSyncTimer = setTimeout(() => {
+                _cloudSyncTimer = null;
+                if (typeof syncCloudState === 'function') syncCloudState();
+              }, 400);
+            }
+          }
+          return true;
+        }
+      }
+
       _hasPendingCloudSync = true;
-      let errMsg = String(res.status || 'Error');
-      try {
-        const errJson = await res.json();
-        if (errJson && errJson.error) errMsg = `${res.status}: ${String(errJson.error).slice(0, 80)}`;
-      } catch (e) {}
-      window._lastCloudSyncErr = errMsg;
+      window._lastCloudSyncErr = fbErr || 'Jaringan';
       cloudSyncConnected = false;
-      updateCloudConnBadge('Gagal Konek', false);
+      updateCloudConnBadge(fbErr === 'Jaringan' ? 'Lokal (Offline)' : 'Gagal Konek', false);
       return false;
     } catch (e) {
       _hasPendingCloudSync = true;
@@ -14095,95 +14677,78 @@ ${top3}`, action: null };
       }
     } catch (e) {}
 
+    let fbReachable = false;
     const ep = buildFirebaseEndpoint('outbound_team_b_state');
     if (ep) {
       try {
-        // Hemat kuota Firebase: cek updatedAt (~30 byte) dulu sebelum mengunduh state penuh (~7+ MB)
+        // Hemat kuota Firebase: cek updatedAt (~30 byte) dulu sebelum mengunduh state utama
+        let needFullGet = true;
         if (!forceFull && lastCloudUpdatedAt) {
           const tsEp = buildFirebaseEndpoint('outbound_team_b_state/updatedAt');
           if (tsEp) {
             const tsRes = await fetch(tsEp);
-            if (!tsRes.ok) return;
-            cloudSyncConnected = true;
-            const remoteTsRaw = await tsRes.json();
-            if (_cloudSyncTimer || _cloudSyncInFlight || _hasPendingCloudSync || _localStateVersion !== loadStartVersion) return;
-            const remoteTsCheck = String(remoteTsRaw || '');
-            if (remoteTsCheck && (remoteTsCheck === lastCloudUpdatedAt || remoteTsCheck < lastCloudUpdatedAt)) {
-              return;
+            if (!tsRes.ok) {
+              needFullGet = false;
+            } else {
+              fbReachable = true;
+              cloudSyncConnected = true;
+              _activeCloudProvider = 'firebase';
+              const remoteTsRaw = await tsRes.json();
+              if (_cloudSyncTimer || _cloudSyncInFlight || _hasPendingCloudSync || _localStateVersion !== loadStartVersion) return;
+              const remoteTsCheck = String(remoteTsRaw || '');
+              if (remoteTsCheck && (remoteTsCheck === lastCloudUpdatedAt || remoteTsCheck < lastCloudUpdatedAt)) {
+                updateCloudConnBadge('Firebase Live', true);
+                return;
+              }
             }
           }
         }
-        const res = await fetch(ep);
-        if (res.ok) {
-          cloudSyncConnected = true;
-          const d = await res.json();
-          if (_cloudSyncTimer || _cloudSyncInFlight || _hasPendingCloudSync || _localStateVersion !== loadStartVersion) return;
-          if (d && typeof d === 'object') {
-            const remoteTs = String(d.updatedAt || '');
-            if (lastCloudUpdatedAt && remoteTs && remoteTs < lastCloudUpdatedAt) return;
-            if (!remoteTs || remoteTs !== lastCloudUpdatedAt) {
-              lastCloudUpdatedAt = remoteTs;
-              if (Array.isArray(d.members) && d.members.length) {
-                migrateAllMemberPins(d.members);
-                members.splice(0, members.length, ...d.members);
-              }
-              if (d.adminConfig && typeof d.adminConfig === 'object') Object.assign(adminConfig, d.adminConfig);
-              if (Array.isArray(d.bujasItems) && d.bujasItems.length) bujasItems = d.bujasItems;
-              if (Array.isArray(d.schMasterData)) {
-                schMasterData = d.schMasterData;
-                try { localStorage.setItem('otb_preview_schedule_v1', JSON.stringify(schMasterData)); } catch (e) {}
-              }
-              if (Array.isArray(d.gates) && d.gates.length) {
-                gates = d.gates;
-                try { localStorage.setItem('otb_preview_gates_v1', JSON.stringify(gates)); } catch (e) {}
-              }
-              if (d.monState && typeof d.monState === 'object') {
-                if (d.monState.totals) monState.totals = d.monState.totals;
-                if (Array.isArray(d.monState.hubBreakdown)) monState.hubBreakdown = d.monState.hubBreakdown;
-                if (Array.isArray(d.monState.aggregatedData)) monState.aggregatedData = d.monState.aggregatedData;
-              }
-              if (d.monActionStore && typeof d.monActionStore === 'object' && d.monActionStore.map) {
-                const decodedMap = {};
-                Object.keys(d.monActionStore.map).forEach(k => { decodedMap[decodeFbKey(k)] = d.monActionStore.map[k]; });
-                monActionStore = { ...d.monActionStore, map: decodedMap };
-                try { localStorage.setItem('otb_preview_mon_actions_v1', JSON.stringify(monActionStore)); } catch (e) {}
-              }
-              if (d.absensiRecords && typeof d.absensiRecords === 'object') {
-                importedAbsensiMap = d.absensiRecords;
-                hasImportedAbsensi = Object.keys(importedAbsensiMap).length > 0;
-              }
-              if (Array.isArray(d.auditLogs)) auditLogs.splice(0, auditLogs.length, ...d.auditLogs);
-              if (Array.isArray(d.destEmailList)) destEmailList = d.destEmailList;
-              if (Array.isArray(d.ccEmailList)) ccEmailList = d.ccEmailList;
-              if (d.bpAssignments && typeof d.bpAssignments === 'object') bpAssignments = d.bpAssignments;
-              if (typeof checkAutoResetShift === 'function') checkAutoResetShift();
-              if (typeof syncTodayAttendanceFromShift === 'function') syncTodayAttendanceFromShift(false);
-              if (typeof syncSidebarUserAvatar === 'function') syncSidebarUserAvatar();
-              if (typeof renderAnggota === 'function') renderAnggota();
-              if (typeof renderTable === 'function') renderTable();
-              if (typeof renderSchedules === 'function') renderSchedules();
-              if (typeof renderMonDashboard === 'function') renderMonDashboard();
-              if (typeof renderEmailManager === 'function') renderEmailManager();
-              if (typeof renderGatesGrid === 'function' && document.getElementById('gatesModal')?.classList.contains('open')) renderGatesGrid();
-              if (typeof renderBreakPlanner === 'function' && document.getElementById('bpModal')?.classList.contains('open')) renderBreakPlanner(false);
-              if (typeof applyRole === 'function' && currentRole) applyRole(currentRole);
-              if (typeof renderAdminTab === 'function') {
-                const admView = document.getElementById('view-admin');
-                const ae = document.activeElement;
-                const typingInAdmin = !!(admView && ae && admView.contains(ae) && /^(input|textarea|select)$/i.test(ae.tagName || ''));
-                if (admView && admView.classList.contains('active') && !typingInAdmin) renderAdminTab();
-              }
-              if (typeof renderRekap === 'function') renderRekap();
-              if (typeof renderLeaderboard === 'function') renderLeaderboard();
-              if (typeof renderBujas === 'function') renderBujas();
-              if (typeof renderLiveBroadcastBanner === 'function') renderLiveBroadcastBanner();
-              saveLocalState();
-            }
+        if (needFullGet) {
+          const res = await fetch(ep);
+          if (res.ok) {
+            fbReachable = true;
+            cloudSyncConnected = true;
+            _activeCloudProvider = 'firebase';
+            updateCloudConnBadge('Firebase Live', true);
+            const d = await res.json();
+            if (_cloudSyncTimer || _cloudSyncInFlight || _hasPendingCloudSync || _localStateVersion !== loadStartVersion) return;
+            applyRemoteCloudState_(d, 'firebase');
+            return;
           }
+        }
+      } catch (e) {
+        fbReachable = false;
+      }
+    }
+
+    // FAILOVER OTOMATIS: baca dari Supabase jika Firebase error / down / kena limit
+    if (!fbReachable && isSupabaseConfigured_()) {
+      try {
+        if (!forceFull && lastCloudUpdatedAt) {
+          const sbTs = await fetchSupabaseUpdatedAt_();
+          if (sbTs !== null) {
+            cloudSyncConnected = true;
+            _activeCloudProvider = 'supabase';
+            updateCloudConnBadge('Supabase Backup', true);
+            if (!sbTs || sbTs === lastCloudUpdatedAt || sbTs < lastCloudUpdatedAt) return;
+          } else {
+            cloudSyncConnected = false;
+            return;
+          }
+        }
+        const sbData = await fetchSupabaseState_();
+        if (_cloudSyncTimer || _cloudSyncInFlight || _hasPendingCloudSync || _localStateVersion !== loadStartVersion) return;
+        if (sbData) {
+          cloudSyncConnected = true;
+          _activeCloudProvider = 'supabase';
+          updateCloudConnBadge('Supabase Backup', true);
+          applyRemoteCloudState_(sbData, 'supabase');
         }
       } catch (e) {
         cloudSyncConnected = false;
       }
+    } else if (!fbReachable) {
+      cloudSyncConnected = false;
     }
 
     const cfgEp = buildFirebaseEndpoint('outbound_team_b_config');
@@ -14697,7 +15262,7 @@ ${top3}`, action: null };
     window.addEventListener('online', () => { if (_hasPendingCloudSync && !_cloudSyncInFlight) syncCloudState(); else loadCloudState(); });
   }
   if (typeof document !== 'undefined' && document.addEventListener) {
-    document.addEventListener('visibilitychange', () => { if (!document.hidden) { if (_hasPendingCloudSync && !_cloudSyncInFlight) syncCloudState(); else loadCloudState(); } });
+    document.addEventListener('visibilitychange', () => { if (!document.hidden) { if (typeof checkAutoResetShift === 'function') checkAutoResetShift(); if (_hasPendingCloudSync && !_cloudSyncInFlight) syncCloudState(); else loadCloudState(); } });
   }
 
   window.addEventListener('DOMContentLoaded', () => { loadCloudState(true); renderRecentOpsChips(); checkLoginBiometricVisibility();
