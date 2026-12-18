@@ -5098,7 +5098,737 @@
   const BUJAS_STORAGE_KEY = 'otb_preview_bujas_v1';
   let bujasCatFilter = 'ALL';
   let editingBujasId = null;
-  const defaultBujasItems = [];
+  const defaultBujasItems = [
+  {
+    "id": "bj_spx_001",
+    "judul": "Hourly Report SOC Medan Vol. 7",
+    "kategori": "Monitoring Medan DC",
+    "url": "https://docs.google.com/spreadsheets/d/1pdkuL1wWTxSd_u-6FEoId5BlqC8vA3YPWqgtCAsmhuY/edit?gid=1736420576",
+    "catatan": "Sumber: LINK - SPX (Monitoring Medan DC)",
+    "pinned": true,
+    "updatedAt": "2026-12-18"
+  },
+  {
+    "id": "bj_spx_002",
+    "judul": "COMPLIANCE SOC MEDAN DC",
+    "kategori": "Monitoring Medan DC",
+    "url": "https://docs.google.com/spreadsheets/d/1IxriWUzZTb4T4MwseX9nWsZRZCqlb8uNlTddqNcVVNY/edit?gid=732624654",
+    "catatan": "Sumber: LINK - SPX (Monitoring Medan DC)",
+    "pinned": true,
+    "updatedAt": "2026-12-18"
+  },
+  {
+    "id": "bj_spx_003",
+    "judul": "[OPS VIEW] SPX - SOC Runrate",
+    "kategori": "Monitoring Medan DC",
+    "url": "https://docs.google.com/spreadsheets/d/1RjioGm-IBABnh2bkFknt6Pu0qlQCu6nWWTxdv-m34y0/edit?gid=1131319546",
+    "catatan": "Sumber: LINK - SPX (Monitoring Medan DC)",
+    "pinned": true,
+    "updatedAt": "2026-12-18"
+  },
+  {
+    "id": "bj_spx_004",
+    "judul": "SOC Performance - SLA Tracking",
+    "kategori": "Monitoring Medan DC",
+    "url": "https://docs.google.com/spreadsheets/d/1b3JHtFNbojVJygN0bfn90B6CTJQ_W0_WowrG6-hhFmk/edit?gid=1358447998",
+    "catatan": "Sumber: LINK - SPX (Monitoring Medan DC)",
+    "pinned": false,
+    "updatedAt": "2026-12-18"
+  },
+  {
+    "id": "bj_spx_005",
+    "judul": "MONITORING ALL INBOUND FTL AIRFRAIGHT 40FT BEKASI DC",
+    "kategori": "Monitoring Medan DC",
+    "url": "https://docs.google.com/spreadsheets/d/1m2V9SHq9Qqk1AOnqDfkwnJEi3eQSXZWUnn3_e_eDlQE/edit?gid=1698548962",
+    "catatan": "Sumber: LINK - SPX (Monitoring Medan DC)",
+    "pinned": false,
+    "updatedAt": "2026-12-18"
+  },
+  {
+    "id": "bj_spx_006",
+    "judul": "PRODUKTIVITY MEDAN DC MOUNTHLY",
+    "kategori": "Monitoring Medan DC",
+    "url": "https://docs.google.com/spreadsheets/d/1NKmpCuUi947UXI07FnbfpbV9SHS_rihE5A9jYrPtkqw/edit?gid=839022737",
+    "catatan": "PRODUCTIVITY 2026",
+    "pinned": false,
+    "updatedAt": "2026-12-18"
+  },
+  {
+    "id": "bj_spx_007",
+    "judul": "Control Tower - Truck Position Ops View",
+    "kategori": "Monitoring Medan DC",
+    "url": "https://docs.google.com/spreadsheets/d/1inyIh3RtKhtmLBJeQ2iSSZPqfDQYU0oQrKwUcOwRq6k/edit?gid=747056175",
+    "catatan": "Sumber: LINK - SPX (Monitoring Medan DC)",
+    "pinned": false,
+    "updatedAt": "2026-12-18"
+  },
+  {
+    "id": "bj_spx_008",
+    "judul": "Monitoring Campaign",
+    "kategori": "Monitoring Medan DC",
+    "url": "https://docs.google.com/spreadsheets/d/1_trktcdcS5pcZnzvYygiuV3Km8wt9KhM95P8gYiz6rk/edit?gid=1014092085",
+    "catatan": "Monitoring Campaign 8.8",
+    "pinned": false,
+    "updatedAt": "2026-12-18"
+  },
+  {
+    "id": "bj_spx_009",
+    "judul": "SOC SOH Database",
+    "kategori": "Monitoring Medan DC",
+    "url": "https://docs.google.com/spreadsheets/d/1x65WuSrPXnKXn4CWCqQqFhdVOvVoh-OUM8oCn8bmB94/edit?gid=1719899158",
+    "catatan": "Sumber: LINK - SPX (Monitoring Medan DC)",
+    "pinned": false,
+    "updatedAt": "2026-12-18"
+  },
+  {
+    "id": "bj_spx_010",
+    "judul": "(SUMATERA) Golden Hour SOC Compliance",
+    "kategori": "Monitoring Medan DC",
+    "url": "https://docs.google.com/spreadsheets/d/1L4EpBYlt9fAfRDE6JI_ox9gZd5H-VNMe8Flg_KDTqvw/edit?gid=1131551221",
+    "catatan": "(SUMATERA) Golden Hour SOC Compliance - LM Destination",
+    "pinned": false,
+    "updatedAt": "2026-12-18"
+  },
+  {
+    "id": "bj_spx_011",
+    "judul": "ACHIEVEMENT GOLDEN HOUR MEDAN DC (DAILY)",
+    "kategori": "Monitoring Medan DC",
+    "url": "https://docs.google.com/spreadsheets/d/16xPbRGJjAkjrRiZ1x-FIDDUQ7zbIxS1T-ISC5ciEdy8/edit?gid=0",
+    "catatan": "ACHIEVEMENT GOLDEN HOUR MEDAN DC",
+    "pinned": false,
+    "updatedAt": "2026-12-18"
+  },
+  {
+    "id": "bj_spx_012",
+    "judul": "[SOC] Hourly Incoming LT Monitoring Dashboard",
+    "kategori": "Monitoring Medan DC",
+    "url": "https://docs.google.com/spreadsheets/d/1Uo3obULJzsfdiD2n0F3hDYhx2H9l5xj8YNnYcL2V0J4/edit?gid=1444469759",
+    "catatan": "Sumber: LINK - SPX (Monitoring Medan DC)",
+    "pinned": false,
+    "updatedAt": "2026-12-18"
+  },
+  {
+    "id": "bj_spx_013",
+    "judul": "Inbound TO Audit Medan DC",
+    "kategori": "Monitoring Medan DC",
+    "url": "https://docs.google.com/spreadsheets/d/1Yp1J0KE3_0Gkt3vQLaXo0L3ck8duKmd9zOm_58OWCVE/edit?usp=sharing",
+    "catatan": "Sumber: LINK - SPX (Monitoring Medan DC)",
+    "pinned": false,
+    "updatedAt": "2026-12-18"
+  },
+  {
+    "id": "bj_spx_014",
+    "judul": "SOC Appeal KPI",
+    "kategori": "Monitoring Medan DC",
+    "url": "https://www.appsheet.com/start/e1e928a4-45d0-4e66-b0a6-bb36dbeb9a7c?platform=desktop#appName=GoldenHourAppeal-515535128&vss=H4sIAAAAAAAAA62RwU7DMBBEfwXt2ZECDbT4iipRoXIJ4oI5OPYGWU3syN4AVeR_xyGgIuDQFo5e7zzNzA7wbPClJKk2wB-G3esGt8BhEHC37VAAF3DlLHnXCGACbmU7DdfOGnLe2KeTknq1ERAhssM5ZV-1hnYMBp30aGmZdg2Ga6M1WuDke4yP7BNPGIAPx7nk_xOWgUnOyNQG_cgcCYn1oU_fozoNvmtTS9D2JKsG34MkbUyjg4s6IsbPrveL8FX3i30wYWWX2tDaaZxOxYC8tEEqMs6udGKcqxku5rMiqyutsgJP51l1cZlnC9RVgQuZ52cIcWyidqoPqO9TuD_cZrT02kmrJ1O1bALGN36B-qv1AgAA&view=Monitoring%20Stuck",
+    "catatan": "Sumber: LINK - SPX (Monitoring Medan DC)",
+    "pinned": false,
+    "updatedAt": "2026-12-18"
+  },
+  {
+    "id": "bj_spx_015",
+    "judul": "Evidence Template for DW Request_SOC",
+    "kategori": "Manpower",
+    "url": "https://docs.google.com/spreadsheets/d/1eRpvP0rKakvk_uM8Tf1yY6u2MjMbkEyOcrNOxxRtK_4/edit?gid=961263479",
+    "catatan": "Sumber: LINK - SPX (Manpower)",
+    "pinned": false,
+    "updatedAt": "2026-12-18"
+  },
+  {
+    "id": "bj_spx_016",
+    "judul": "SOC Manpower Request Form v2",
+    "kategori": "Manpower",
+    "url": "https://docs.google.com/forms/d/e/1FAIpQLScR1Pp7ZMEHgtseewUwWq4Rc9zHAod2SOLosm_gIgTml0j14g/viewform",
+    "catatan": "Sumber: LINK - SPX (Manpower)",
+    "pinned": false,
+    "updatedAt": "2026-12-18"
+  },
+  {
+    "id": "bj_spx_017",
+    "judul": "Absensi SOC Medan DC",
+    "kategori": "Manpower",
+    "url": "https://docs.google.com/spreadsheets/d/1K0efwknZCkOeeorJCAItaIHmxdIU-Fq-hsjrCqvwxm8/edit?gid=729324330",
+    "catatan": "Sumber: LINK - SPX (Manpower)",
+    "pinned": false,
+    "updatedAt": "2026-12-18"
+  },
+  {
+    "id": "bj_spx_018",
+    "judul": "(Medan DC) Plan vs Actual Manpower Report",
+    "kategori": "Manpower",
+    "url": "https://docs.google.com/spreadsheets/d/1qXDvQLNi4Nrx58ij9Anyfw7xalLXAViPaEdzDOD9vAs/edit?gid=1069039872",
+    "catatan": "Sumber: LINK - SPX (Manpower)",
+    "pinned": false,
+    "updatedAt": "2026-12-18"
+  },
+  {
+    "id": "bj_spx_019",
+    "judul": "Req MPP Medan DC",
+    "kategori": "Manpower",
+    "url": "https://docs.google.com/spreadsheets/d/1jgQEvwH9oRFdqNUCzcdkGjTKHKbQ-RLC-Lt6Q6Fxhrw/edit?gid=1105335594",
+    "catatan": "Sumber: LINK - SPX (Manpower)",
+    "pinned": false,
+    "updatedAt": "2026-12-18"
+  },
+  {
+    "id": "bj_spx_020",
+    "judul": "REKAP ISSUE INBOUND & OUTBOUND PER PRIODE MEDAN DC",
+    "kategori": "Owner & Utilitas",
+    "url": "https://docs.google.com/spreadsheets/d/1jW5td_0Jo6ZtNFdLCeNOcMOSZipngcUabk3W1zgD23w/edit?gid=1018112092",
+    "catatan": "REKAP ISSUE INBOUND & OUTBOUND Medan DC",
+    "pinned": false,
+    "updatedAt": "2026-12-18"
+  },
+  {
+    "id": "bj_spx_021",
+    "judul": "STAFF ID",
+    "kategori": "Owner & Utilitas",
+    "url": "https://people.sea.com/",
+    "catatan": "SPXID25739",
+    "pinned": false,
+    "updatedAt": "2026-12-18"
+  },
+  {
+    "id": "bj_spx_022",
+    "judul": "OPS",
+    "kategori": "Owner & Utilitas",
+    "url": "",
+    "catatan": "2115179",
+    "pinned": false,
+    "updatedAt": "2026-12-18"
+  },
+  {
+    "id": "bj_spx_023",
+    "judul": "Station ID Facility",
+    "kategori": "Owner & Utilitas",
+    "url": "",
+    "catatan": "10429",
+    "pinned": false,
+    "updatedAt": "2026-12-18"
+  },
+  {
+    "id": "bj_spx_024",
+    "judul": "Building Maintenance Request Form 2026",
+    "kategori": "Owner & Utilitas",
+    "url": "https://docs.google.com/forms/d/e/1FAIpQLScn4m2IYS7QPkEVu8DVj1xAQiCga4wRaS5AtQN_IdT3iZlq4Q/viewform",
+    "catatan": "Sumber: LINK - SPX (Owner & Utilitas)",
+    "pinned": false,
+    "updatedAt": "2026-12-18"
+  },
+  {
+    "id": "bj_spx_025",
+    "judul": "Request Repair & Return IT Asset",
+    "kategori": "Owner & Utilitas",
+    "url": "https://script.google.com/a/macros/shopee.com/s/AKfycbzyoFTVDD4SsSWJr4x4SvuTboEkXUg9CJMEBD0OCVDLGnDwoHnyI9t0xQAqhOD9-k2hvw/exec",
+    "catatan": "Sumber: LINK - SPX (Owner & Utilitas)",
+    "pinned": false,
+    "updatedAt": "2026-12-18"
+  },
+  {
+    "id": "bj_spx_026",
+    "judul": "DESTINATION SERVE MEDAN DC",
+    "kategori": "Owner & Utilitas",
+    "url": "https://docs.google.com/spreadsheets/d/1Ws2OHqYF_N9P4QXkYi9RnaefD4CfWz1iQZ6i-JkL9LE/edit?gid=1606862741",
+    "catatan": "Sumber: LINK - SPX (Owner & Utilitas)",
+    "pinned": false,
+    "updatedAt": "2026-12-18"
+  },
+  {
+    "id": "bj_spx_027",
+    "judul": "REKAP INBOUND  MEDAN",
+    "kategori": "Inbound",
+    "url": "https://docs.google.com/spreadsheets/d/12P3t1J-TwMJK_IabKbxChAJXewTn-_fE-VATxXRIUV8/edit?gid=2103723514",
+    "catatan": "REKAP INBOUND MEDAN",
+    "pinned": false,
+    "updatedAt": "2026-12-18"
+  },
+  {
+    "id": "bj_spx_028",
+    "judul": "ISSUE UNIT INBOUND",
+    "kategori": "Inbound",
+    "url": "https://docs.google.com/spreadsheets/d/1XTuqhzi96vzG0kcHuROeFwdAaiFevq54xI2P35a1_LU/edit?gid=1683687760",
+    "catatan": "Sumber: LINK - SPX (Inbound)",
+    "pinned": false,
+    "updatedAt": "2026-12-18"
+  },
+  {
+    "id": "bj_spx_029",
+    "judul": "REKAP PARTIAL TO UDARA",
+    "kategori": "Inbound",
+    "url": "https://docs.google.com/spreadsheets/d/1pfTC0wpYw_hYth1jfFPGU3ngyjFodblPlt0S_5Ycxms/edit?gid=403252572",
+    "catatan": "PARTIAL TO UDARA",
+    "pinned": false,
+    "updatedAt": "2026-12-18"
+  },
+  {
+    "id": "bj_spx_030",
+    "judul": "SPX Line Haul Schedule V.5.03 SumKalSulPapMal",
+    "kategori": "Outbound",
+    "url": "https://docs.google.com/spreadsheets/d/1UZZR2-KD2fMJKLQ4YgmdOn1j4IkExjLA08EVjbgDGsM/edit?gid=1877512612",
+    "catatan": "Sumber: LINK - SPX (Outbound)",
+    "pinned": false,
+    "updatedAt": "2026-12-18"
+  },
+  {
+    "id": "bj_spx_031",
+    "judul": "Rekap Outgoing Medan DC",
+    "kategori": "Outbound",
+    "url": "https://docs.google.com/spreadsheets/d/1Apbx0CmpTCzMgyl8eo2BEbrDIC3zyds1idufALC0FUE/edit?gid=1133797750",
+    "catatan": "OUTBOUND Medan DC 2026 NEW Rekap Outgoing Medan DC",
+    "pinned": false,
+    "updatedAt": "2026-12-18"
+  },
+  {
+    "id": "bj_spx_032",
+    "judul": "Issue Outbound Medan DC 2026",
+    "kategori": "Outbound",
+    "url": "https://docs.google.com/spreadsheets/d/1vp3Xhsuu_ejbVDN-RXevNVtEm6SBDTFnaHRWgCIXE4E/edit?pli=1&gid=1915054289",
+    "catatan": "Issue Outbound Medan DC",
+    "pinned": false,
+    "updatedAt": "2026-12-18"
+  },
+  {
+    "id": "bj_spx_033",
+    "judul": "New Matrix Sumatera Utara",
+    "kategori": "Outbound",
+    "url": "https://docs.google.com/spreadsheets/d/1ToNvf4YAY8D-eWW6ltPQGWZY39efj0fvhuGK1f75Y4s/edit?gid=447431842",
+    "catatan": "Sumber: LINK - SPX (Outbound)",
+    "pinned": false,
+    "updatedAt": "2026-12-18"
+  },
+  {
+    "id": "bj_spx_034",
+    "judul": "DESTINATION SERVE MEDAN DC",
+    "kategori": "Outbound",
+    "url": "https://docs.google.com/spreadsheets/d/1Ws2OHqYF_N9P4QXkYi9RnaefD4CfWz1iQZ6i-JkL9LE/edit?gid=1606862741",
+    "catatan": "Sumber: LINK - SPX (Outbound)",
+    "pinned": false,
+    "updatedAt": "2026-12-18"
+  },
+  {
+    "id": "bj_spx_035",
+    "judul": "Data Bujas",
+    "kategori": "Outbound",
+    "url": "https://docs.google.com/spreadsheets/d/1saa9zNgcX7kGkBzYdYA6lQtTb5I7ttNvJ6EBL22hSFo/edit?gid=1567380010",
+    "catatan": "Sumber: LINK - SPX (Outbound)",
+    "pinned": false,
+    "updatedAt": "2026-12-18"
+  },
+  {
+    "id": "bj_spx_036",
+    "judul": "Medan DC Golden Hour",
+    "kategori": "Outbound",
+    "url": "https://docs.google.com/spreadsheets/d/1WdX2vMiiDGBSdjz6eDz5oQhKCx3o10uigiGwFNocvNY/edit?gid=1007713920",
+    "catatan": "SEPTEMBER GOLDEN HOUR COT OKTOBER November Desember Golden Hour",
+    "pinned": false,
+    "updatedAt": "2026-12-18"
+  },
+  {
+    "id": "bj_spx_037",
+    "judul": "TRACKER MCC RETURN SERVE MEDAN DC",
+    "kategori": "EHA Monitoring",
+    "url": "https://docs.google.com/spreadsheets/d/1t2z1YHTfDrsryf6zJu_mEfLkqu0cxEq0m4S9Yqz6p44/edit?gid=1418198618",
+    "catatan": "Sumber: LINK - SPX (EHA Monitoring)",
+    "pinned": false,
+    "updatedAt": "2026-12-18"
+  },
+  {
+    "id": "bj_spx_038",
+    "judul": "STUCK MONITORING SOC MDN",
+    "kategori": "EHA Monitoring",
+    "url": "https://docs.google.com/spreadsheets/d/1v4BbVnRyeFsfRIkHVXgV6SzrfpR0BarZViLO_Sl63OI/edit?gid=1463016940",
+    "catatan": "Sumber: LINK - SPX (EHA Monitoring)",
+    "pinned": false,
+    "updatedAt": "2026-12-18"
+  },
+  {
+    "id": "bj_spx_039",
+    "judul": "STUCK ORIGIN MEDAN DC > LM",
+    "kategori": "EHA Monitoring",
+    "url": "https://docs.google.com/spreadsheets/d/1TukXrnj0p0uAtKgpiufAb_GgO03v5I6XcPThWFNxNMg/edit?gid=1447208014",
+    "catatan": "STUCK ORIGIN MEDAN DC > LM ( SHARED )",
+    "pinned": false,
+    "updatedAt": "2026-12-18"
+  },
+  {
+    "id": "bj_spx_040",
+    "judul": "MCC FROM LM SUMBAGUT ( Shared)",
+    "kategori": "EHA Monitoring",
+    "url": "https://docs.google.com/spreadsheets/d/1Skt72fT_imkKtIwQ06S0HlLzdmjmAGGE8S1JmSPZQIw/edit?gid=768585032",
+    "catatan": "Sumber: LINK - SPX (EHA Monitoring)",
+    "pinned": false,
+    "updatedAt": "2026-12-18"
+  },
+  {
+    "id": "bj_spx_041",
+    "judul": "Stuck Received Medan DC (Shared)",
+    "kategori": "EHA Monitoring",
+    "url": "https://docs.google.com/spreadsheets/d/12umn2ndJgKy-VKGgzDaW2LrJ1X4rTaWZMvpSHWU13Bw/edit?gid=1999276031",
+    "catatan": "Sumber: LINK - SPX (EHA Monitoring)",
+    "pinned": false,
+    "updatedAt": "2026-12-18"
+  },
+  {
+    "id": "bj_spx_042",
+    "judul": "Form Pengajuan Update Akses FMS (Faded AWB - Non & Faded AWB)",
+    "kategori": "EHA Monitoring",
+    "url": "https://docs.google.com/forms/d/e/1FAIpQLSfvAi6oMgGp28kkAGSjfI0GB2Sgh_GU81gcqn60MANfTI2lnw/viewform",
+    "catatan": "Sumber: LINK - SPX (EHA Monitoring)",
+    "pinned": false,
+    "updatedAt": "2026-12-18"
+  },
+  {
+    "id": "bj_spx_043",
+    "judul": "STUCK >48 JAM PRIODE",
+    "kategori": "EHA Monitoring",
+    "url": "https://docs.google.com/spreadsheets/d/1lPnQfPTl2s_Zxrt-PxcLE1zte9EFf5dQWvnyVa_3ptc/edit?gid=170145008",
+    "catatan": "STUCK >48 JAM PRIODE Sept - Medan DC",
+    "pinned": false,
+    "updatedAt": "2026-12-18"
+  },
+  {
+    "id": "bj_spx_044",
+    "judul": "GFORM REQUEST RESI KARUNG BEKAS BALIKAN",
+    "kategori": "Karung Outer Jawa",
+    "url": "https://docs.google.com/forms/d/e/1FAIpQLSccR1T8BV0KdOrnujuJFDJS2YwFhIHboLcTUfN-USahcubcXQ/viewform",
+    "catatan": "Sumber: LINK - SPX (Karung Outer Jawa)",
+    "pinned": false,
+    "updatedAt": "2026-12-18"
+  },
+  {
+    "id": "bj_spx_045",
+    "judul": "Balikan Karung Sulampua Balnus",
+    "kategori": "Karung Outer Jawa",
+    "url": "https://docs.google.com/spreadsheets/d/1mRo3sGr7ETGPs2Y63CQQlWPqPx5ebwf1qkFfW4gUr4w/edit?resourcekey=&gid=1073324255",
+    "catatan": "Form Request Resi Karung Balikan (Responses)",
+    "pinned": false,
+    "updatedAt": "2026-12-18"
+  },
+  {
+    "id": "bj_spx_046",
+    "judul": "Summary Sacks Return Outer Jawa (SOC to SOC)",
+    "kategori": "Karung Outer Jawa",
+    "url": "https://docs.google.com/spreadsheets/d/1Tk7XJo3DCocJIXbMrUcEdNdgOB2D1cxJ3W89hywFZM4/edit?gid=2064025861",
+    "catatan": "Summary Sacks Return Outer Jawa (SOC to SOC) - May",
+    "pinned": false,
+    "updatedAt": "2026-12-18"
+  },
+  {
+    "id": "bj_spx_047",
+    "judul": "Data Stock On Hand (SOH) Karung Preparing for Campaign 8.8",
+    "kategori": "Karung Outer Jawa",
+    "url": "https://docs.google.com/forms/d/e/1FAIpQLScKRlUyDKKmQ7jvA0y_kAEfGTwd43Y7xudRqMoF3-xJq0sztw/viewform",
+    "catatan": "Sumber: LINK - SPX (Karung Outer Jawa)",
+    "pinned": false,
+    "updatedAt": "2026-12-18"
+  },
+  {
+    "id": "bj_spx_048",
+    "judul": "GPS Lock II: Database Master Routes & SN Asset Code",
+    "kategori": "GPS Lock",
+    "url": "https://docs.google.com/spreadsheets/d/1x41LeJsP13DnvP-EXDwU2Wkaqr4gKGAfB8o3nVryAdQ/edit?gid=1948956115",
+    "catatan": "Sumber: LINK - SPX (GPS Lock)",
+    "pinned": false,
+    "updatedAt": "2026-12-18"
+  },
+  {
+    "id": "bj_spx_049",
+    "judul": "Database GPS Lock",
+    "kategori": "GPS Lock",
+    "url": "https://docs.google.com/spreadsheets/d/149kpN0_3D5FkuBv1cxRBPpXo-5_7yMWElEsSc_BevRE/edit?gid=544590646",
+    "catatan": "Sumber: LINK - SPX (GPS Lock)",
+    "pinned": false,
+    "updatedAt": "2026-12-18"
+  },
+  {
+    "id": "bj_spx_050",
+    "judul": "G-form Inbound Goni dari Hub",
+    "kategori": "Karung FM Hub",
+    "url": "https://docs.google.com/forms/u/0/d/e/1FAIpQLScP7aAAQImK5gpXjHXCMZKvoBF_yOxQath-p3m2VcKvQ2-Yyw/formResponse",
+    "catatan": "Sumber: LINK - SPX (Karung FM Hub)",
+    "pinned": false,
+    "updatedAt": "2026-12-18"
+  },
+  {
+    "id": "bj_spx_051",
+    "judul": "Tracker G-form Inbound Goni dari Hub",
+    "kategori": "Karung FM Hub",
+    "url": "https://docs.google.com/spreadsheets/d/1N59atBaEjHh3zUfa1QyNZsYdjLuHLxhKoMTUsSJ5nUs/edit?resourcekey=&gid=476951012",
+    "catatan": "G-form Inbound Goni dari Hub",
+    "pinned": false,
+    "updatedAt": "2026-12-18"
+  },
+  {
+    "id": "bj_spx_052",
+    "judul": "SPXID - KPI",
+    "kategori": "Dashboard",
+    "url": "https://datastudio.google.com/u/0/reporting/eec98970-d768-4139-bd58-6458d9a46264/page/p_7n5y8vdisd",
+    "catatan": "Sumber: LINK - SPX (Dashboard)",
+    "pinned": false,
+    "updatedAt": "2026-12-18"
+  },
+  {
+    "id": "bj_spx_053",
+    "judul": "SPX - Manpower Dashboard - Productivity per Function",
+    "kategori": "Dashboard",
+    "url": "https://datastudio.google.com/u/0/reporting/1f9ec20e-9ece-4ed9-bc25-0f80638782b6/page/p_dkc6g13qgd?pli=1",
+    "catatan": "Sumber: LINK - SPX (Dashboard)",
+    "pinned": false,
+    "updatedAt": "2026-12-18"
+  },
+  {
+    "id": "bj_spx_054",
+    "judul": "All Datasuite",
+    "kategori": "Dashboard",
+    "url": "https://datasuite.shopee.io/dashboard/dashboard/075009ae-d9de-46de-9a5f-1e88a88e823d/normal",
+    "catatan": "Sumber: LINK - SPX (Dashboard)",
+    "pinned": false,
+    "updatedAt": "2026-12-18"
+  },
+  {
+    "id": "bj_spx_055",
+    "judul": "Data Suite",
+    "kategori": "Dashboard",
+    "url": "https://datasuite.shopee.io/dashboard/dashboard/6f4fa234-c0cf-43ed-ad6c-8ab33acda1a2/normal?page=mo6r8662_1xm5",
+    "catatan": "Sumber: LINK - SPX (Dashboard)",
+    "pinned": false,
+    "updatedAt": "2026-12-18"
+  },
+  {
+    "id": "bj_spx_056",
+    "judul": "BPOM NCF Comms Matrix",
+    "kategori": "Matrix",
+    "url": "https://docs.google.com/spreadsheets/d/16nXOynRcd4GAMjMvyCfmMagDRd_OOgch4f-d3kbit8U/edit?gid=0",
+    "catatan": "Sumber: LINK - SPX (Matrix)",
+    "pinned": false,
+    "updatedAt": "2026-12-18"
+  },
+  {
+    "id": "bj_wa_057",
+    "judul": "Schedule Outbound (Sheet)",
+    "kategori": "Web App",
+    "url": "https://docs.google.com/spreadsheets/d/1HCamMsN_aj8Zocto4AaLpewV2wglVorpYCPSxqxyfsA/edit?gid=0",
+    "catatan": "Akun: akun pribadi • Link Spreadsheet",
+    "pinned": false,
+    "updatedAt": "2026-12-18"
+  },
+  {
+    "id": "bj_wa_058",
+    "judul": "Schedule Outbound (Web App)",
+    "kategori": "Web App",
+    "url": "https://script.google.com/macros/s/AKfycbxZScZfkZTOm4Z3wcA3pDQ85pLmPpLc7M5e8CMTRskWtNQyYB6GqzTs9WMzz1vcAZ62/exec",
+    "catatan": "Akun: akun pribadi • Link Web App",
+    "pinned": false,
+    "updatedAt": "2026-12-18"
+  },
+  {
+    "id": "bj_wa_059",
+    "judul": "Salinan dari Schedule Outbound (Sheet)",
+    "kategori": "Web App",
+    "url": "https://docs.google.com/spreadsheets/d/1lAWDAf-RWabI8Kkfue-r-RXc6sOGc7ncL9m-4X1-VDw/edit?gid=0",
+    "catatan": "Akun: akun spx • Link Spreadsheet",
+    "pinned": false,
+    "updatedAt": "2026-12-18"
+  },
+  {
+    "id": "bj_wa_060",
+    "judul": "Salinan dari Schedule Outbound (Web App)",
+    "kategori": "Web App",
+    "url": "https://script.google.com/a/macros/spxexpress.com/s/AKfycbwkr3rle0XJmfR9F_fYhTCvdYUScWcr06GG-JHe6UhHOLSTgfcX_fFz8a_zHTnCRm1pLQ/exec",
+    "catatan": "Akun: akun spx • Link Web App",
+    "pinned": false,
+    "updatedAt": "2026-12-18"
+  },
+  {
+    "id": "bj_wa_061",
+    "judul": "Salinan dari RAW DATA CEK COT (Sheet)",
+    "kategori": "Web App",
+    "url": "https://docs.google.com/spreadsheets/d/1l1fSLF5ADAH_WHKDAe6JC9bxPlFvUVTylcdlOgvEnnA/edit?gid=0",
+    "catatan": "Akun: akun spx • Link Spreadsheet",
+    "pinned": false,
+    "updatedAt": "2026-12-18"
+  },
+  {
+    "id": "bj_wa_062",
+    "judul": "Salinan dari RAW DATA CEK COT (Web App)",
+    "kategori": "Web App",
+    "url": "https://script.google.com/a/macros/spxexpress.com/s/AKfycby0gnjkGDuKAgeWjwSQHlFGdmtP50m0KCZh3i8qWmbiwsFtNh9PohmMdjl180Z6aquTXA/exec",
+    "catatan": "Akun: akun spx • Link Web App",
+    "pinned": false,
+    "updatedAt": "2026-12-18"
+  },
+  {
+    "id": "bj_wa_063",
+    "judul": "RAW DATA CEK COT (Sheet)",
+    "kategori": "Web App",
+    "url": "https://docs.google.com/spreadsheets/d/1MlBUWUpm_Oditi3tZmjwVMieuqY9-H9Ta7z-x8xZpj8/edit?gid=0",
+    "catatan": "Akun: akun spx • Link Spreadsheet",
+    "pinned": false,
+    "updatedAt": "2026-12-18"
+  },
+  {
+    "id": "bj_wa_064",
+    "judul": "RAW DATA CEK COT (Web App)",
+    "kategori": "Web App",
+    "url": "https://script.google.com/a/macros/spxexpress.com/s/AKfycbxV-KRn3NYc986vcb__trdpS6Cusv20-S9hnVxtaiC8LQTX_Uy2jV4KxF9cO5t4FNpXYA/exec",
+    "catatan": "Akun: akun spx • Link Web App",
+    "pinned": false,
+    "updatedAt": "2026-12-18"
+  },
+  {
+    "id": "bj_wa_065",
+    "judul": "Monitoring Outbound (Sheet)",
+    "kategori": "Web App",
+    "url": "https://docs.google.com/spreadsheets/d/1b6nrjua33fDPwydRKi0jMq9n-mOgoQnXO9qjRJmYM9U/edit?gid=0",
+    "catatan": "Akun: akun pribadi • Link Spreadsheet",
+    "pinned": false,
+    "updatedAt": "2026-12-18"
+  },
+  {
+    "id": "bj_wa_066",
+    "judul": "Monitoring Outbound (Web App)",
+    "kategori": "Web App",
+    "url": "https://script.google.com/macros/s/AKfycbydwheRnSeEZbBCWeNWCL1T7lKrVZrbYh4aG3tYOQ7oIpFyKZzv0GFTWd0AqElZ8L6Mrw/exec",
+    "catatan": "Akun: akun pribadi • Link Web App",
+    "pinned": false,
+    "updatedAt": "2026-12-18"
+  },
+  {
+    "id": "bj_wa_067",
+    "judul": "Salinan dari Monitoring Outbound (Sheet)",
+    "kategori": "Web App",
+    "url": "https://docs.google.com/spreadsheets/d/19H9KJRoDuM4Tr-IbGxYVDHuucGGihKG1AdindyJNGCU/edit?gid=0",
+    "catatan": "Akun: akun spx • Link Spreadsheet",
+    "pinned": false,
+    "updatedAt": "2026-12-18"
+  },
+  {
+    "id": "bj_wa_068",
+    "judul": "Salinan dari Monitoring Outbound (Web App)",
+    "kategori": "Web App",
+    "url": "https://script.google.com/a/macros/spxexpress.com/s/AKfycbx1lK6S3MwrhPio1wIgMFzMA6ntsoL2YRromSTBndIrn7oViSF5OAWZkdCZgDsh5Yhg/exec",
+    "catatan": "Akun: akun spx • Link Web App",
+    "pinned": false,
+    "updatedAt": "2026-12-18"
+  },
+  {
+    "id": "bj_wa_069",
+    "judul": "Absensi dan Break (Sheet)",
+    "kategori": "Web App",
+    "url": "https://docs.google.com/spreadsheets/d/1F-awQ9HuM2R_27mtd9GZ2Q7mhW5RsdxhuXtIaAYw92s/edit?gid=0",
+    "catatan": "Akun: akun pribadi • Link Spreadsheet",
+    "pinned": false,
+    "updatedAt": "2026-12-18"
+  },
+  {
+    "id": "bj_wa_070",
+    "judul": "Absensi dan Break (Web App)",
+    "kategori": "Web App",
+    "url": "https://script.google.com/macros/s/AKfycby4OkBqCuelFSf6l-N7sYt_lPFW6SOJQR1Wo1sNgZTSXdnGFcKgieNdr62HNQlMuVWI0w/exec",
+    "catatan": "Akun: akun pribadi • Link Web App",
+    "pinned": false,
+    "updatedAt": "2026-12-18"
+  },
+  {
+    "id": "bj_wa_071",
+    "judul": "Salinan dari Absensi dan Break (Sheet)",
+    "kategori": "Web App",
+    "url": "https://docs.google.com/spreadsheets/d/1oE7OGJDPv39x1IUyYS1srKB_DDkxokl4LeDV5e2I6VM/edit?gid=0",
+    "catatan": "Akun: akun spx • Link Spreadsheet",
+    "pinned": false,
+    "updatedAt": "2026-12-18"
+  },
+  {
+    "id": "bj_wa_072",
+    "judul": "Salinan dari Absensi dan Break (Web App)",
+    "kategori": "Web App",
+    "url": "https://script.google.com/a/macros/spxexpress.com/s/AKfycbzJCCA-aa_oixi4ai6oyqRz40gZXNmAmwxqFS3sXU4CYOff1bjTchS-WqIJC5oUje0I8A/exec",
+    "catatan": "Akun: akun spx • Link Web App",
+    "pinned": false,
+    "updatedAt": "2026-12-18"
+  },
+  {
+    "id": "bj_wa_073",
+    "judul": "team report (Sheet)",
+    "kategori": "Web App",
+    "url": "https://docs.google.com/spreadsheets/d/1CkR03OAv-lJWxJh_fhIFtM8Q0giKouV5PyG4Kq2GY1Q/edit?gid=79548962",
+    "catatan": "Akun: akun spx • Link Spreadsheet",
+    "pinned": false,
+    "updatedAt": "2026-12-18"
+  },
+  {
+    "id": "bj_wa_074",
+    "judul": "team report (Web App)",
+    "kategori": "Web App",
+    "url": "https://script.google.com/a/macros/spxexpress.com/s/AKfycbyYQOwLvF2hAjPHt6-XK8eeIrOUreKjMET0HMEAemgYIWFTCo7OZY2Ak0LAYhw_-a6nug/exec",
+    "catatan": "Akun: akun spx • Link Web App",
+    "pinned": false,
+    "updatedAt": "2026-12-18"
+  },
+  {
+    "id": "bj_wa_075",
+    "judul": "Salinan dari team report (Sheet)",
+    "kategori": "Web App",
+    "url": "https://docs.google.com/spreadsheets/d/19W_FKHItdgsRon_JKwoqEIi78-tQNVgqKbA9lhcOAuQ/edit?gid=0",
+    "catatan": "Akun: akun spx • Link Spreadsheet",
+    "pinned": false,
+    "updatedAt": "2026-12-18"
+  },
+  {
+    "id": "bj_wa_076",
+    "judul": "Salinan dari team report (Web App)",
+    "kategori": "Web App",
+    "url": "https://script.google.com/a/macros/spxexpress.com/s/AKfycbytOsyF2PyfE8bVzNnjrNcRS2vK19D4CsFHIoq77j8YYU0QcJ47LTS0fosCHeU3KOrv/exec",
+    "catatan": "Akun: akun spx • Link Web App",
+    "pinned": false,
+    "updatedAt": "2026-12-18"
+  },
+  {
+    "id": "bj_wa_077",
+    "judul": "Outbound AI (Web App)",
+    "kategori": "Web App",
+    "url": "https://script.google.com/a/macros/spxexpress.com/s/AKfycbzj8lv5yboqvbZ3binD-ABsvCDG2rBhAMTmN1D0g_WaakNlbkq31Uj2qMTDNGkQ9QG6/exec",
+    "catatan": "Akun: akun spx • Link Web App",
+    "pinned": false,
+    "updatedAt": "2026-12-18"
+  },
+  {
+    "id": "bj_wa_078",
+    "judul": "Script Outbound AI (Editor)",
+    "kategori": "Web App",
+    "url": "https://script.google.com/home/projects/1rGIMWIAgGGdwPSQp2VJZDXdFQbUB55hHqB0RHY2b6h0VNd42_6aE-oFo/edit",
+    "catatan": "WEB APP • Link Web App",
+    "pinned": false,
+    "updatedAt": "2026-12-18"
+  },
+  {
+    "id": "bj_wa_079",
+    "judul": "DASBOARD TEAM B (Sheet)",
+    "kategori": "Web App",
+    "url": "https://docs.google.com/spreadsheets/d/1QITvPu6X0DvnV4CpUXjtbZSxYYsrefzOO6nUttW-5X8/edit?gid=1077147905",
+    "catatan": "Akun: akun pribadi • Link Spreadsheet",
+    "pinned": false,
+    "updatedAt": "2026-12-18"
+  },
+  {
+    "id": "bj_wa_080",
+    "judul": "DASBOARD TEAM B (Web App)",
+    "kategori": "Web App",
+    "url": "https://antojagal.github.io/outboundteam/",
+    "catatan": "Akun: akun pribadi • Link Web App",
+    "pinned": false,
+    "updatedAt": "2026-12-18"
+  },
+  {
+    "id": "bj_wa_081",
+    "judul": "PROYEK OBMDC",
+    "kategori": "Web App",
+    "url": "https://script.google.com/home/projects/1AYaGLwplaW88rQUsEfjtwcIR19vWXZR7Qen8XloIGFna3y8d3fGyUPLA/triggers",
+    "catatan": "WEB APP • Link Web App",
+    "pinned": false,
+    "updatedAt": "2026-12-18"
+  }
+];
   let bujasItems = (() => {
     try {
       const saved = JSON.parse(localStorage.getItem(BUJAS_STORAGE_KEY) || 'null');
@@ -5108,6 +5838,8 @@
 
   function saveBujasToStorage() {
     try { localStorage.setItem(BUJAS_STORAGE_KEY, JSON.stringify(bujasItems)); } catch (e) {}
+    if (typeof saveLocalState === 'function') saveLocalState();
+    if (typeof scheduleCloudSync === 'function') scheduleCloudSync(['bujasItems']);
   }
 
   function renderBujas() {
@@ -13042,7 +13774,7 @@ ${top3}`, action: null };
         members.splice(0, members.length, ...d.members);
       }
       if (d.adminConfig && typeof d.adminConfig === 'object') Object.assign(adminConfig, d.adminConfig);
-      if (Array.isArray(d.bujasItems)) bujasItems = d.bujasItems;
+      if (Array.isArray(d.bujasItems) && d.bujasItems.length) bujasItems = d.bujasItems;
       if (Array.isArray(d.schMasterData)) {
         schMasterData = d.schMasterData;
         try { localStorage.setItem('otb_preview_schedule_v1', JSON.stringify(schMasterData)); } catch (e) {}
@@ -13349,7 +14081,7 @@ ${top3}`, action: null };
     }
   }
 
-  async function loadCloudState() {
+  async function loadCloudState(forceFull = false) {
     if (_cloudLoadInFlight || _cloudSyncInFlight || _cloudSyncTimer || _hasPendingCloudSync) return;
     _cloudLoadInFlight = true;
     const loadStartVersion = _localStateVersion;
@@ -13366,6 +14098,21 @@ ${top3}`, action: null };
     const ep = buildFirebaseEndpoint('outbound_team_b_state');
     if (ep) {
       try {
+        // Hemat kuota Firebase: cek updatedAt (~30 byte) dulu sebelum mengunduh state penuh (~7+ MB)
+        if (!forceFull && lastCloudUpdatedAt) {
+          const tsEp = buildFirebaseEndpoint('outbound_team_b_state/updatedAt');
+          if (tsEp) {
+            const tsRes = await fetch(tsEp);
+            if (!tsRes.ok) return;
+            cloudSyncConnected = true;
+            const remoteTsRaw = await tsRes.json();
+            if (_cloudSyncTimer || _cloudSyncInFlight || _hasPendingCloudSync || _localStateVersion !== loadStartVersion) return;
+            const remoteTsCheck = String(remoteTsRaw || '');
+            if (remoteTsCheck && (remoteTsCheck === lastCloudUpdatedAt || remoteTsCheck < lastCloudUpdatedAt)) {
+              return;
+            }
+          }
+        }
         const res = await fetch(ep);
         if (res.ok) {
           cloudSyncConnected = true;
@@ -13381,7 +14128,7 @@ ${top3}`, action: null };
                 members.splice(0, members.length, ...d.members);
               }
               if (d.adminConfig && typeof d.adminConfig === 'object') Object.assign(adminConfig, d.adminConfig);
-              if (Array.isArray(d.bujasItems)) bujasItems = d.bujasItems;
+              if (Array.isArray(d.bujasItems) && d.bujasItems.length) bujasItems = d.bujasItems;
               if (Array.isArray(d.schMasterData)) {
                 schMasterData = d.schMasterData;
                 try { localStorage.setItem('otb_preview_schedule_v1', JSON.stringify(schMasterData)); } catch (e) {}
@@ -13944,8 +14691,8 @@ ${top3}`, action: null };
   setInterval(() => {
     if (typeof document === 'undefined' || document.hidden || _cloudSyncTimer || _cloudSyncInFlight || _cloudLoadInFlight) return;
     if (_hasPendingCloudSync) syncCloudState();
-    else loadCloudState();
-  }, 3000);
+    else loadCloudState(false);
+  }, 5000);
   if (typeof window !== 'undefined' && window.addEventListener) {
     window.addEventListener('online', () => { if (_hasPendingCloudSync && !_cloudSyncInFlight) syncCloudState(); else loadCloudState(); });
   }
@@ -13953,7 +14700,7 @@ ${top3}`, action: null };
     document.addEventListener('visibilitychange', () => { if (!document.hidden) { if (_hasPendingCloudSync && !_cloudSyncInFlight) syncCloudState(); else loadCloudState(); } });
   }
 
-  window.addEventListener('DOMContentLoaded', () => { loadCloudState(); renderRecentOpsChips(); checkLoginBiometricVisibility();
+  window.addEventListener('DOMContentLoaded', () => { loadCloudState(true); renderRecentOpsChips(); checkLoginBiometricVisibility();
       if (typeof renderAdminTab === 'function' && typeof adminTab !== 'undefined' && adminTab === 'identitas') renderAdminTab(); });
 
   </script>
