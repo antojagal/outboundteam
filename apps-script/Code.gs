@@ -151,59 +151,134 @@ function hydrateStateWithMedia_(stateObj, mediaObj) {
   return stateObj;
 }
 
+function getSupabaseBackupConfig_() {
+  const props = PropertiesService.getScriptProperties();
+  const url = String(props.getProperty('SUPABASE_URL') || 'https://lfyhbedesozmbxdkpwwt.supabase.co')
+    .trim()
+    .replace(/\/rest\/v1\/?.*$/i, '')
+    .replace(/\/+$/, '');
+  const key = String(props.getProperty('SUPABASE_PUBLISHABLE_KEY') || 'sb_publishable_65meRyWyeAV4eZU1lMFSFg_rdSSiPx-').trim();
+  return { url, key };
+}
+
+function fetchSupabaseBackupBundle_() {
+  const cfg = getSupabaseBackupConfig_();
+  if (!cfg.url || !cfg.key) {
+    return { ok: false, error: 'Konfigurasi Supabase kosong.' };
+  }
+  const headers = { apikey: cfg.key };
+  try {
+    const sRes = UrlFetchApp.fetch(cfg.url + '/rest/v1/otb_state?id=eq.main&select=data,updated_at&limit=1', {
+      method: 'get',
+      headers,
+      muteHttpExceptions: true
+    });
+    if (sRes.getResponseCode() !== 200) {
+      return { ok: false, error: 'Supabase otb_state HTTP ' + sRes.getResponseCode() };
+    }
+    const sRows = JSON.parse(sRes.getContentText() || '[]');
+    if (!Array.isArray(sRows) || !sRows[0] || !sRows[0].data || typeof sRows[0].data !== 'object') {
+      return { ok: false, error: 'Data otb_state di Supabase kosong.' };
+    }
+    const sbState = sRows[0].data;
+    if (!sbState.updatedAt && sRows[0].updated_at) sbState.updatedAt = sRows[0].updated_at;
+
+    let mediaObj = null;
+    try {
+      const mRes = UrlFetchApp.fetch(cfg.url + '/rest/v1/otb_media?select=key,kind,data', {
+        method: 'get',
+        headers,
+        muteHttpExceptions: true
+      });
+      if (mRes.getResponseCode() === 200) {
+        const mRows = JSON.parse(mRes.getContentText() || '[]');
+        if (Array.isArray(mRows) && mRows.length) {
+          mediaObj = { fotos: {}, evidence: {} };
+          mRows.forEach(function (r) {
+            if (!r || !r.key || !r.data) return;
+            const k = String(r.key);
+            if (r.kind === 'foto' || k.indexOf('foto:') === 0) {
+              mediaObj.fotos[k.replace(/^foto:/, '')] = r.data;
+            } else if (r.kind === 'evidence' || k.indexOf('ev:') === 0) {
+              mediaObj.evidence[k.replace(/^ev:/, '')] = r.data;
+            }
+          });
+        }
+      } else {
+        Logger.log('Peringatan: gagal mengambil otb_media Supabase (' + mRes.getResponseCode() + ').');
+      }
+    } catch (mErr) {
+      Logger.log('Peringatan: error mengambil otb_media Supabase: ' + mErr);
+    }
+
+    return { ok: true, stateObj: sbState, mediaObj: mediaObj };
+  } catch (err) {
+    return { ok: false, error: String(err && err.message ? err.message : err) };
+  }
+}
+
 function backupFirebaseToGoogleDrive() {
   const folderName = 'Outbound Team B - Auto Backup';
   const maxFiles = 90; // 3 shift/hari x 30 hari
   const tz = 'Asia/Jakarta';
 
-  const res = UrlFetchApp.fetch(buildUrl_('outbound_team_b_state'), {
-    method: 'get',
-    muteHttpExceptions: true
-  });
-  const code = res.getResponseCode();
-  if (code !== 200) {
-    Logger.log('Gagal mengambil backup state Firebase (' + code + '): ' + String(res.getContentText() || '').slice(0, 200));
-    return;
-  }
-
-  const rawState = res.getContentText() || '';
-  if (!rawState || rawState === 'null') {
-    Logger.log('Backup dibatalkan: data outbound_team_b_state kosong.');
-    return;
-  }
-
-  let stateObj;
-  try {
-    stateObj = JSON.parse(rawState);
-  } catch (err) {
-    Logger.log('Backup dibatalkan: JSON state tidak valid: ' + err);
-    return;
-  }
-  if (!stateObj || typeof stateObj !== 'object') {
-    Logger.log('Backup dibatalkan: format state bukan objek.');
-    return;
-  }
-
-  // Ambil seluruh media terpisah (foto profil & evidence absensi)
+  let stateObj = null;
   let mediaObj = null;
+  let sourceProvider = 'firebase';
+
+  // 1. Jalur utama: Firebase
   try {
-    const mRes = UrlFetchApp.fetch(buildUrl_('outbound_team_b_media'), {
+    const res = UrlFetchApp.fetch(buildUrl_('outbound_team_b_state'), {
       method: 'get',
       muteHttpExceptions: true
     });
-    if (mRes.getResponseCode() === 200) {
-      const mText = mRes.getContentText() || '';
-      if (mText && mText !== 'null') {
-        mediaObj = JSON.parse(mText);
+    const code = res.getResponseCode();
+    const rawState = res.getContentText() || '';
+    if (code === 200 && rawState && rawState !== 'null') {
+      const parsed = JSON.parse(rawState);
+      if (parsed && typeof parsed === 'object') {
+        stateObj = parsed;
       }
     } else {
-      Logger.log('Peringatan: gagal mengambil outbound_team_b_media (' + mRes.getResponseCode() + '), melanjutkan backup state saja.');
+      Logger.log('Firebase state gagal/kosong (' + code + '), mencoba fallback Supabase...');
     }
-  } catch (mErr) {
-    Logger.log('Peringatan: error mengambil media: ' + mErr);
+  } catch (fbErr) {
+    Logger.log('Firebase state error: ' + fbErr + ', mencoba fallback Supabase...');
+  }
+
+  if (stateObj) {
+    try {
+      const mRes = UrlFetchApp.fetch(buildUrl_('outbound_team_b_media'), {
+        method: 'get',
+        muteHttpExceptions: true
+      });
+      if (mRes.getResponseCode() === 200) {
+        const mText = mRes.getContentText() || '';
+        if (mText && mText !== 'null') {
+          mediaObj = JSON.parse(mText);
+        }
+      } else {
+        Logger.log('Peringatan: gagal mengambil outbound_team_b_media (' + mRes.getResponseCode() + '), melanjutkan backup state saja.');
+      }
+    } catch (mErr) {
+      Logger.log('Peringatan: error mengambil media Firebase: ' + mErr);
+    }
+  } else {
+    // 2. Fallback otomatis: Supabase (saat Firebase down / kena limit / error)
+    const sb = fetchSupabaseBackupBundle_();
+    if (!sb.ok) {
+      Logger.log('Backup dibatalkan: Firebase & Supabase gagal (' + sb.error + ').');
+      return;
+    }
+    stateObj = sb.stateObj;
+    mediaObj = sb.mediaObj;
+    sourceProvider = 'supabase';
   }
 
   const fullBackup = hydrateStateWithMedia_(stateObj, mediaObj);
+  fullBackup.backupSource = sourceProvider === 'supabase'
+    ? 'Google Drive End-Shift Full Backup (Supabase Fallback)'
+    : 'Google Drive End-Shift Full Backup (Firebase)';
   const finalJson = JSON.stringify(fullBackup);
 
   const folders = DriveApp.getFoldersByName(folderName);
@@ -213,7 +288,7 @@ function backupFirebaseToGoogleDrive() {
   const fileName = 'Backup_Outbound_Team_B_' + stamp + '.json';
   const blob = Utilities.newBlob(finalJson, 'application/json', fileName);
   folder.createFile(blob);
-  Logger.log('Auto-backup penuh tersimpan: ' + fileName + ' (' + finalJson.length + ' byte, media=' + fullBackup.mediaBackupIncluded + ')');
+  Logger.log('Auto-backup penuh tersimpan: ' + fileName + ' (' + finalJson.length + ' byte, provider=' + sourceProvider + ', media=' + fullBackup.mediaBackupIncluded + ')');
 
   // Rapikan otomatis: simpan hanya 90 file backup terbaru (~30 hari)
   const filesIter = folder.getFiles();
