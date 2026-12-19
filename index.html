@@ -13842,24 +13842,56 @@ ${top3}`, action: null };
     }, 700);
   }
 
+  function stripHeavyMediaForLocal_(listOrMap, isMembers) {
+    const isBigDataUrl = v => typeof v === 'string' && v.indexOf('data:') === 0 && v.length > 256;
+    if (isMembers) {
+      return Array.isArray(listOrMap) ? listOrMap.map(m => {
+        if (!m || typeof m !== 'object') return m;
+        const c = { ...m };
+        if (isBigDataUrl(c.foto)) { c.foto = ''; c.hasFoto = true; }
+        if (isBigDataUrl(c.evData)) { c.evData = ''; c.hasEv = true; }
+        return c;
+      }) : [];
+    }
+    if (!listOrMap || typeof listOrMap !== 'object') return {};
+    const out = {};
+    Object.keys(listOrMap).forEach(ops => {
+      const recs = listOrMap[ops];
+      if (!recs || typeof recs !== 'object') return;
+      out[ops] = {};
+      Object.keys(recs).forEach(iso => {
+        const r = recs[iso];
+        if (!r || typeof r !== 'object') { out[ops][iso] = r; return; }
+        const rc = { ...r };
+        if (isBigDataUrl(rc.evData)) { rc.evData = ''; rc.hasEv = true; }
+        out[ops][iso] = rc;
+      });
+    });
+    return out;
+  }
+
   function saveLocalState() {
     try {
       if (typeof migrateAllMemberPins === 'function') migrateAllMemberPins(members);
+      // Simpan state ringan tanpa base64 agar tidak pernah terkena QuotaExceededError (~5 MB localStorage)
       const snap = {
-        members,
+        members: stripHeavyMediaForLocal_(members, true),
         adminConfig,
         bujasItems: typeof bujasItems !== 'undefined' ? bujasItems : [],
         schMasterData: typeof schMasterData !== 'undefined' ? schMasterData : [],
         gates: typeof gates !== 'undefined' ? gates : [],
         monState: typeof monState !== 'undefined' ? monState : null,
         monActionStore: typeof monActionStore !== 'undefined' ? monActionStore : null,
-        importedAbsensiMap: typeof importedAbsensiMap !== 'undefined' ? importedAbsensiMap : {},
+        importedAbsensiMap: stripHeavyMediaForLocal_(typeof importedAbsensiMap !== 'undefined' ? importedAbsensiMap : {}, false),
         auditLogs: typeof auditLogs !== 'undefined' ? auditLogs.slice(0, 80) : [],
         destEmailList: typeof destEmailList !== 'undefined' ? destEmailList : [],
         ccEmailList: typeof ccEmailList !== 'undefined' ? ccEmailList : [],
         bpAssignments: typeof bpAssignments !== 'undefined' ? bpAssignments : {}
       };
       localStorage.setItem('otb_local_state_v1', JSON.stringify(snap));
+      if (typeof lastCloudUpdatedAt !== 'undefined' && lastCloudUpdatedAt) {
+        localStorage.setItem('otb_last_cloud_updated_at', String(lastCloudUpdatedAt));
+      }
     } catch (e) {}
   }
 
@@ -13894,6 +13926,10 @@ ${top3}`, action: null };
       if (Array.isArray(d.destEmailList)) destEmailList = d.destEmailList;
       if (Array.isArray(d.ccEmailList)) ccEmailList = d.ccEmailList;
       if (d.bpAssignments && typeof d.bpAssignments === 'object') bpAssignments = d.bpAssignments;
+      try {
+        const savedTs = localStorage.getItem('otb_last_cloud_updated_at');
+        if (savedTs && typeof lastCloudUpdatedAt !== 'undefined') lastCloudUpdatedAt = savedTs;
+      } catch (e) {}
       return true;
     } catch (e) { return false; }
   }
@@ -14114,6 +14150,95 @@ ${top3}`, action: null };
   const _uploadedMediaHashes = Object.create(null);
   let _fotosLoadedFromCloud = false;
   let _fotosFetchInFlight = false;
+  let _idbHydratedPromise = null;
+
+  function idbOpenMedia_() {
+    return new Promise(resolve => {
+      try {
+        if (typeof indexedDB === 'undefined') return resolve(null);
+        const req = indexedDB.open('otb_media_cache_v1', 1);
+        req.onupgradeneeded = () => {
+          const db = req.result;
+          if (!db.objectStoreNames.contains('media')) db.createObjectStore('media');
+        };
+        req.onsuccess = () => resolve(req.result);
+        req.onerror = () => resolve(null);
+      } catch (e) { resolve(null); }
+    });
+  }
+  async function idbPutMediaBatch_(entries) {
+    if (!entries || !entries.length) return;
+    const db = await idbOpenMedia_();
+    if (!db) return;
+    try {
+      const tx = db.transaction('media', 'readwrite');
+      const store = tx.objectStore('media');
+      entries.forEach(([k, v]) => { if (k && v) store.put(v, k); });
+    } catch (e) {}
+  }
+  async function idbGetMedia_(key) {
+    const db = await idbOpenMedia_();
+    if (!db) return '';
+    return new Promise(resolve => {
+      try {
+        const tx = db.transaction('media', 'readonly');
+        const req = tx.objectStore('media').get(key);
+        req.onsuccess = () => resolve(typeof req.result === 'string' ? req.result : '');
+        req.onerror = () => resolve('');
+      } catch (e) { resolve(''); }
+    });
+  }
+  async function hydrateMediaFromIdb_() {
+    const db = await idbOpenMedia_();
+    if (!db) return false;
+    return new Promise(resolve => {
+      try {
+        const tx = db.transaction('media', 'readonly');
+        const store = tx.objectStore('media');
+        const reqKeys = store.getAllKeys();
+        const reqVals = store.getAll();
+        let keys = null, vals = null;
+        const finish = () => {
+          if (!keys || !vals) return;
+          let changed = false;
+          for (let i = 0; i < keys.length; i++) {
+            const k = String(keys[i] || '');
+            const v = vals[i];
+            if (typeof v !== 'string' || v.indexOf('data:') !== 0) continue;
+            if (k.indexOf('f:') === 0) {
+              const fk = k.slice(2);
+              _mediaFotoCache[fk] = v;
+              _uploadedMediaHashes['f:' + fk] = mediaSignature_(v);
+            } else if (k.indexOf('e:') === 0) {
+              const ek = k.slice(2);
+              _mediaEvCache[ek] = v;
+              _uploadedMediaHashes['e:' + ek] = mediaSignature_(v);
+            }
+          }
+          if (typeof members !== 'undefined' && Array.isArray(members)) {
+            members.forEach(m => {
+              const opsKey = encodeFbKey(String(m.id || '').toLowerCase());
+              if (!m.foto && _mediaFotoCache[opsKey]) {
+                m.foto = _mediaFotoCache[opsKey];
+                changed = true;
+              }
+            });
+          }
+          if (changed) {
+            if (typeof syncSidebarUserAvatar === 'function') syncSidebarUserAvatar();
+            if (typeof renderAnggota === 'function') renderAnggota();
+            if (typeof renderTable === 'function') renderTable();
+            if (typeof renderLeaderboard === 'function') renderLeaderboard();
+          }
+          resolve(true);
+        };
+        reqKeys.onsuccess = () => { keys = reqKeys.result || []; finish(); };
+        reqVals.onsuccess = () => { vals = reqVals.result || []; finish(); };
+        reqKeys.onerror = () => resolve(false);
+        reqVals.onerror = () => resolve(false);
+      } catch (e) { resolve(false); }
+    });
+  }
 
   function isBase64DataUrl_(v) {
     return typeof v === 'string' && v.indexOf('data:') === 0 && v.length > 256;
@@ -14140,6 +14265,7 @@ ${top3}`, action: null };
         const opsKey = encodeFbKey(String(m.id || '').toLowerCase());
         if (opsKey && isBase64DataUrl_(m.foto)) {
           _mediaFotoCache[opsKey] = m.foto;
+          idbPutMediaBatch_([['f:' + opsKey, m.foto]]);
           const sig = mediaSignature_(m.foto);
           if (_uploadedMediaHashes['f:' + opsKey] !== sig) {
             fotosPatch[opsKey] = m.foto;
@@ -14153,6 +14279,7 @@ ${top3}`, action: null };
         if (opsKey && isBase64DataUrl_(m.evData)) {
           const evKey = encodeFbKey(opsKey + '_' + todayIso);
           _mediaEvCache[evKey] = m.evData;
+          idbPutMediaBatch_([['e:' + evKey, m.evData]]);
           const sig = mediaSignature_(m.evData);
           if (_uploadedMediaHashes['e:' + evKey] !== sig) {
             evidencePatch[evKey] = m.evData;
@@ -14181,6 +14308,7 @@ ${top3}`, action: null };
           if (opsKey && isBase64DataUrl_(r.evData)) {
             const evKey = encodeFbKey(opsKey + '_' + iso);
             _mediaEvCache[evKey] = r.evData;
+            idbPutMediaBatch_([['e:' + evKey, r.evData]]);
             const sig = mediaSignature_(r.evData);
             if (_uploadedMediaHashes['e:' + evKey] !== sig) {
               evidencePatch[evKey] = r.evData;
@@ -14362,12 +14490,15 @@ ${top3}`, action: null };
       if (fMap && typeof fMap === 'object') {
         _fotosLoadedFromCloud = true;
         let changed = false;
+        const idbBatch = [];
         Object.keys(fMap).forEach(k => {
           if (isBase64DataUrl_(fMap[k])) {
             _mediaFotoCache[k] = fMap[k];
             _uploadedMediaHashes['f:' + k] = mediaSignature_(fMap[k]);
+            idbBatch.push(['f:' + k, fMap[k]]);
           }
         });
+        if (idbBatch.length) idbPutMediaBatch_(idbBatch);
         if (Array.isArray(members)) {
           members.forEach(m => {
             const opsKey = encodeFbKey(String(m.id || '').toLowerCase());
@@ -14394,6 +14525,12 @@ ${top3}`, action: null };
     const opsKey = encodeFbKey(String(opsId || '').toLowerCase());
     const evKey = encodeFbKey(opsKey + '_' + String(isoDate || getLocalIsoDate_()));
     if (_mediaEvCache[evKey]) return _mediaEvCache[evKey];
+    const idbEv = await idbGetMedia_('e:' + evKey);
+    if (idbEv && idbEv.indexOf('data:') === 0) {
+      _mediaEvCache[evKey] = idbEv;
+      _uploadedMediaHashes['e:' + evKey] = mediaSignature_(idbEv);
+      return idbEv;
+    }
     const eEp = buildFirebaseEndpoint('outbound_team_b_media/evidence/' + evKey);
     if (eEp && _activeCloudProvider === 'firebase') {
       try {
@@ -14403,6 +14540,7 @@ ${top3}`, action: null };
           if (typeof val === 'string' && val.indexOf('data:') === 0) {
             _mediaEvCache[evKey] = val;
             _uploadedMediaHashes['e:' + evKey] = mediaSignature_(val);
+            idbPutMediaBatch_([['e:' + evKey, val]]);
             return val;
           }
         }
@@ -14412,6 +14550,7 @@ ${top3}`, action: null };
     if (sbVal) {
       _mediaEvCache[evKey] = sbVal;
       _uploadedMediaHashes['e:' + evKey] = mediaSignature_(sbVal);
+      idbPutMediaBatch_([['e:' + evKey, sbVal]]);
       return sbVal;
     }
     return '';
@@ -14423,6 +14562,7 @@ ${top3}`, action: null };
     if (lastCloudUpdatedAt && remoteTs && remoteTs < lastCloudUpdatedAt) return false;
     if (remoteTs && remoteTs === lastCloudUpdatedAt) return false;
     lastCloudUpdatedAt = remoteTs;
+    try { if (remoteTs) localStorage.setItem('otb_last_cloud_updated_at', remoteTs); } catch (e) {}
     let _foundLegacyInlineMedia = false;
     let _needsFotoFetch = false;
     const _todayIsoLoad = getLocalIsoDate_();
@@ -15265,7 +15405,18 @@ ${top3}`, action: null };
     document.addEventListener('visibilitychange', () => { if (!document.hidden) { if (typeof checkAutoResetShift === 'function') checkAutoResetShift(); if (_hasPendingCloudSync && !_cloudSyncInFlight) syncCloudState(); else loadCloudState(); } });
   }
 
-  window.addEventListener('DOMContentLoaded', () => { loadCloudState(true); renderRecentOpsChips(); checkLoginBiometricVisibility();
+  window.addEventListener('DOMContentLoaded', () => {
+    try {
+      const savedTs = localStorage.getItem('otb_last_cloud_updated_at');
+      if (savedTs && !lastCloudUpdatedAt) lastCloudUpdatedAt = savedTs;
+    } catch (e) {}
+    _idbHydratedPromise = hydrateMediaFromIdb_().then(() => {
+      const hasLocalMembers = Array.isArray(members) && members.length > 0;
+      const missingFoto = hasLocalMembers && members.some(m => m && m.hasFoto && !m.foto);
+      if (missingFoto && !_fotosLoadedFromCloud) fetchCloudFotosOnce_(false);
+      loadCloudState(!(hasLocalMembers && lastCloudUpdatedAt));
+    });
+    renderRecentOpsChips(); checkLoginBiometricVisibility();
       if (typeof renderAdminTab === 'function' && typeof adminTab !== 'undefined' && adminTab === 'identitas') renderAdminTab(); });
 
   </script>
