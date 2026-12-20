@@ -3016,6 +3016,363 @@
     gap: 8px;
     flex-wrap: wrap;
   }
+  /* ===== DARK MODE MODAL PERFORMANCE & AI THEME FIX ===== */
+  .modal-backdrop {
+    backdrop-filter: blur(5px) !important;
+    -webkit-backdrop-filter: blur(5px) !important;
+    will-change: opacity;
+  }
+  .modal-backdrop.open {
+    animation: macBackdropFade 0.16s ease-out both !important;
+  }
+  .modal-sheet {
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+    background: var(--glass-solid) !important;
+    will-change: transform, opacity;
+    transform: translateZ(0);
+    contain: layout paint style;
+  }
+  .modal-backdrop.open .modal-sheet {
+    animation: otbModalSmoothIn 0.22s cubic-bezier(0.22, 1, 0.36, 1) both !important;
+  }
+  @keyframes otbModalSmoothIn {
+    from { opacity: 0; transform: translate3d(0, 12px, 0) scale(0.975); }
+    to   { opacity: 1; transform: translate3d(0, 0, 0) scale(1); }
+  }
+  [data-theme="dark"] .modal-sheet {
+    background: rgba(15, 23, 42, 0.96) !important;
+    border-color: rgba(148, 163, 184, 0.2) !important;
+    box-shadow: 0 20px 48px rgba(0, 0, 0, 0.55) !important;
+  }
+  [data-theme="dark"] .glass-sidebar,
+  [data-theme="dark"] .glass-topbar,
+  [data-theme="dark"] .glass-card,
+  [data-theme="dark"] .login-card {
+    backdrop-filter: blur(14px) saturate(140%) !important;
+    -webkit-backdrop-filter: blur(14px) saturate(140%) !important;
+  }
+  @media (max-width: 768px) {
+    [data-theme="dark"] .glass-card {
+      backdrop-filter: none !important;
+      -webkit-backdrop-filter: none !important;
+      background: rgba(20, 29, 47, 0.94) !important;
+    }
+    .modal-backdrop {
+      backdrop-filter: blur(3px) !important;
+      -webkit-backdrop-filter: blur(3px) !important;
+    }
+  }
+  [data-theme="dark"] #aiChatLog {
+    background-color: #0f172a !important;
+    background-image:
+      radial-gradient(circle at 12% 18%, rgba(66, 133, 244, .14), transparent 44%),
+      radial-gradient(circle at 88% 82%, rgba(142, 117, 255, .14), transparent 46%),
+      radial-gradient(circle at 80% 15%, rgba(34, 211, 238, .09), transparent 38%),
+      radial-gradient(rgba(148, 163, 184, .10) 1px, transparent 1px),
+      url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220' viewBox='0 0 24 24'%3E%3Cpath fill='%238e75ff' fill-opacity='0.075' d='M12 2l2.1 6.9L21 11l-6.9 2.1L12 20l-2.1-6.9L3 11l6.9-2.1L12 2z'/%3E%3C/svg%3E") !important;
+  }
+  [data-theme="dark"] .ai-welcome-card {
+    background: rgba(30, 41, 59, 0.90) !important;
+    border-color: rgba(148, 163, 184, 0.22) !important;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35) !important;
+  }
+  [data-theme="dark"] .ai-welcome-title { color: #f1f5f9 !important; }
+  [data-theme="dark"] .ai-welcome-sub { color: #94a3b8 !important; }
+  [data-theme="dark"] .ai-chip-v2 {
+    background: rgba(15, 23, 42, 0.85) !important;
+    border-color: rgba(148, 163, 184, 0.25) !important;
+    color: #e2e8f0 !important;
+  }
+  [data-theme="dark"] .ai-chip-v2:hover {
+    border-color: #60a5fa !important;
+    background: rgba(30, 58, 138, 0.35) !important;
+  }
+  [data-theme="dark"] .ai-msg.bot .ai-bubble {
+    background: #1e293b !important;
+    border-color: rgba(148, 163, 184, 0.22) !important;
+    color: #f1f5f9 !important;
+    box-shadow: 0 4px 14px rgba(0, 0, 0, 0.3) !important;
+  }
+  [data-theme="dark"] .ai-sparkle-avatar {
+    background: linear-gradient(135deg, #1e293b 0%, #2e1065 100%) !important;
+    border-color: rgba(129, 140, 248, 0.38) !important;
+  }
+  [data-theme="dark"] .ai-reasoning-box {
+    background: rgba(15, 23, 42, 0.72) !important;
+    border-color: rgba(148, 163, 184, 0.2) !important;
+  }
+  [data-theme="dark"] .ai-reasoning-box > summary,
+  [data-theme="dark"] .ai-reasoning-list {
+    color: #cbd5e1 !important;
+    border-top-color: rgba(148, 163, 184, 0.14) !important;
+  }
+  [data-theme="dark"] .ai-status-pill {
+    background: rgba(30, 41, 59, 0.9) !important;
+    border-color: rgba(148, 163, 184, 0.24) !important;
+    color: #cbd5e1 !important;
+  }
+  [data-theme="dark"] .ai-attach-btn {
+    background: #1e293b !important;
+    border-color: rgba(148, 163, 184, 0.28) !important;
+    color: #cbd5e1 !important;
+  }
+  [data-theme="dark"] .ai-attach-menu {
+    background: #1e293b !important;
+    border-color: rgba(148, 163, 184, 0.25) !important;
+    box-shadow: 0 12px 30px rgba(0, 0, 0, 0.45) !important;
+  }
+  [data-theme="dark"] .ai-attach-item { color: #e2e8f0 !important; }
+  [data-theme="dark"] .ai-attach-item:hover { background: rgba(59, 130, 246, 0.18) !important; color: #93c5fd !important; }
+  [data-theme="dark"] .ai-attach-sep { background: rgba(148, 163, 184, 0.16) !important; }
+  [data-theme="dark"] .ai-attach-preview {
+    background: rgba(30, 58, 138, 0.35) !important;
+    border-color: rgba(96, 165, 250, 0.4) !important;
+    color: #bfdbfe !important;
+  }
+  [data-theme="dark"] .ai-attach-preview-rm { color: #bfdbfe !important; }
+  [data-theme="dark"] .ai-clear-confirm {
+    background: rgba(127, 29, 29, 0.32) !important;
+    border-bottom-color: rgba(248, 113, 113, 0.35) !important;
+    color: #fecaca !important;
+  }
+
+  /* ===== DYNAMIC ISLAND POST-LOGIN UNLOCK (2026) ===== */
+  .otb-di-pill {
+    position: fixed;
+    top: max(12px, env(safe-area-inset-top));
+    left: 50%;
+    z-index: 1200;
+    transform: translate(-50%, -28px) scale(0.88);
+    opacity: 0;
+    pointer-events: none;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    max-width: calc(100vw - 24px);
+    padding: 7px 12px 7px 8px;
+    border-radius: 999px;
+    background: rgba(15, 23, 42, 0.90);
+    backdrop-filter: blur(18px) saturate(160%);
+    -webkit-backdrop-filter: blur(18px) saturate(160%);
+    border: 1px solid rgba(148, 163, 184, 0.25);
+    box-shadow: 0 12px 30px rgba(15, 23, 42, 0.28), inset 0 1px 0 rgba(125, 211, 252, 0.35);
+    color: #f8fafc;
+    transition: transform 0.38s cubic-bezier(0.22, 1.15, 0.36, 1), opacity 0.24s ease;
+  }
+  .otb-di-pill.show {
+    transform: translate(-50%, 0) scale(1);
+    opacity: 1;
+  }
+  .otb-di-pill.hide {
+    transform: translate(-50%, -18px) scale(0.92);
+    opacity: 0;
+    transition: transform 0.26s ease-in, opacity 0.22s ease-in;
+  }
+  .otb-di-avatar {
+    position: relative;
+    width: 34px;
+    height: 34px;
+    border-radius: 50%;
+    background: linear-gradient(135deg, #2563eb 0%, #6366f1 100%);
+    color: #fff;
+    font-size: 12px;
+    font-weight: 700;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+    flex-shrink: 0;
+  }
+  .otb-di-avatar img { width: 100%; height: 100%; object-fit: cover; }
+  .otb-di-dot {
+    position: absolute;
+    right: 0; bottom: 0;
+    width: 9px; height: 9px;
+    border-radius: 50%;
+    background: #22c55e;
+    border: 1.5px solid #0f172a;
+    pointer-events: none;
+  }
+  .otb-di-text { display: flex; flex-direction: column; min-width: 0; line-height: 1.25; }
+  .otb-di-name { font-size: 13px; font-weight: 700; color: #ffffff; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .otb-di-sub { font-size: 11px; color: #cbd5e1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .otb-di-check {
+    width: 22px; height: 22px; border-radius: 50%;
+    background: #2563eb; color: #fff;
+    display: inline-flex; align-items: center; justify-content: center;
+    flex-shrink: 0;
+    box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.25);
+  }
+  @keyframes otbFastUnlock {
+    0% { opacity: 0.35; transform: translateY(10px) scale(0.985); filter: blur(4px); }
+    100% { opacity: 1; transform: translateY(0) scale(1); filter: blur(0); }
+  }
+  .app-shell.otb-unlock-enter {
+    animation: otbFastUnlock 0.42s cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .app-shell.otb-unlock-enter { animation: none; }
+    .otb-di-pill { transition: none; }
+  }
+
+  /* ===== AI GEMINI v2 UPGRADE STYLES ===== */
+  @keyframes aiSparkleBreath {
+    0%, 100% { transform: scale(1) rotate(0deg); filter: drop-shadow(0 0 6px rgba(99, 102, 241, .35)); }
+    50% { transform: scale(1.08) rotate(8deg); filter: drop-shadow(0 0 11px rgba(34, 211, 238, .5)); }
+  }
+  @keyframes aiSparkleSpin {
+    0% { transform: rotate(0deg) scale(1); }
+    50% { transform: rotate(180deg) scale(1.1); }
+    100% { transform: rotate(360deg) scale(1); }
+  }
+  .ai-sparkle-live {
+    display: inline-flex; align-items: center; justify-content: center;
+    animation: aiSparkleBreath 3.6s ease-in-out infinite;
+    flex-shrink: 0;
+  }
+  .ai-sparkle-live.thinking { animation: aiSparkleSpin 1.6s linear infinite; }
+  .ai-sparkle-avatar {
+    width: 24px; height: 24px; border-radius: 50%;
+    background: linear-gradient(135deg, #eef2ff 0%, #f5f3ff 100%);
+    border: 1px solid #dbe4ff;
+    display: inline-flex; align-items: center; justify-content: center;
+    flex-shrink: 0; margin-top: 2px;
+    box-shadow: 0 2px 8px rgba(66, 133, 244, .18);
+  }
+  .ai-msg.bot { flex-direction: row; align-items: flex-start; gap: 8px; max-width: 96%; }
+  .ai-msg-col { display: flex; flex-direction: column; align-items: flex-start; min-width: 0; flex: 1; }
+  .ai-msg.bot .ai-bubble {
+    background: #ffffff;
+    border: 1px solid #e6ebf5;
+    box-shadow: 0 3px 12px rgba(15, 23, 42, .05);
+  }
+  #aiChatLog {
+    position: relative;
+    background-color: #fbfcff;
+    background-image:
+      radial-gradient(circle at 12% 18%, rgba(66, 133, 244, .09), transparent 42%),
+      radial-gradient(circle at 88% 82%, rgba(142, 117, 255, .09), transparent 44%),
+      radial-gradient(circle at 80% 15%, rgba(34, 211, 238, .07), transparent 36%),
+      radial-gradient(rgba(99, 102, 241, .085) 1px, transparent 1px),
+      url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220' viewBox='0 0 24 24'%3E%3Cpath fill='%238e75ff' fill-opacity='0.055' d='M12 2l2.1 6.9L21 11l-6.9 2.1L12 20l-2.1-6.9L3 11l6.9-2.1L12 2z'/%3E%3C/svg%3E");
+    background-size: 100% 100%, 100% 100%, 100% 100%, 18px 18px, 190px 190px;
+    background-position: 0 0, 0 0, 0 0, 0 0, center center;
+    background-repeat: no-repeat, no-repeat, no-repeat, repeat, no-repeat;
+  }
+  .ai-welcome-card {
+    background: rgba(255, 255, 255, .88) !important;
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+    box-shadow: 0 6px 20px rgba(66, 133, 244, .08);
+  }
+  .ai-welcome-sparkle {
+    display: flex; justify-content: center; margin-bottom: 8px;
+  }
+  .ai-welcome-title.centered, .ai-welcome-sub.centered { text-align: center; }
+  .ai-send-btn {
+    background: linear-gradient(135deg, #2563eb 0%, #6366f1 100%) !important;
+    border-color: transparent !important;
+    box-shadow: 0 3px 10px rgba(79, 70, 229, .28);
+  }
+  .ai-send-btn:hover { filter: brightness(1.06); }
+  .ai-head-actions { display: flex; align-items: center; gap: 6px; flex-shrink: 0; }
+  .ai-status-pill {
+    display: inline-flex; align-items: center; gap: 5px;
+    font-size: 11px; color: var(--ink-muted);
+    background: var(--surface-2, #f3f5f8);
+    border: 1px solid var(--border, #e5e8ef);
+    padding: 3px 8px; border-radius: 999px; white-space: nowrap;
+  }
+  .ai-status-dot { width: 6px; height: 6px; border-radius: 50%; background: #16a34a; flex-shrink: 0; }
+  .ai-status-dot.backup { background: #d97706; }
+  .ai-status-dot.local { background: #64748b; }
+  .ai-welcome-card {
+    background: linear-gradient(135deg, #f3f6ff 0%, #f8f5ff 100%);
+    border: 1px solid #e2e8f7;
+    border-radius: 16px;
+    padding: 16px;
+    margin-bottom: 6px;
+  }
+  .ai-welcome-title { font-size: 16px; font-weight: 700; color: var(--ink, #111827); margin: 0 0 4px; line-height: 1.35; }
+  .ai-welcome-sub { font-size: 12.5px; color: var(--ink-muted, #64748b); margin: 0 0 12px; line-height: 1.45; }
+  .ai-chips-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+  @media (max-width: 480px) { .ai-chips-grid { grid-template-columns: 1fr; } }
+  .ai-chip-v2 {
+    display: flex; align-items: center; gap: 8px; text-align: left;
+    background: #fff; border: 1px solid var(--border, #e2e6ee);
+    border-radius: 12px; padding: 9px 11px;
+    font-size: 12px; font-weight: 500; color: var(--ink, #1e293b);
+    cursor: pointer; transition: border-color .15s, background .15s, transform .1s;
+    line-height: 1.3;
+  }
+  .ai-chip-v2:hover { border-color: #2563eb; background: #f8fbff; }
+  .ai-chip-v2:active { transform: scale(.98); }
+  .ai-chip-ico { color: #2563eb; flex-shrink: 0; display: inline-flex; }
+  .ai-reasoning-box {
+    margin-bottom: 8px;
+    background: #f5f7fb;
+    border: 1px solid #e4e8f0;
+    border-radius: 10px;
+    overflow: hidden;
+  }
+  .ai-reasoning-box > summary {
+    list-style: none; cursor: pointer;
+    padding: 6px 10px; font-size: 11.5px; font-weight: 600;
+    color: #475569; display: flex; align-items: center; gap: 6px; user-select: none;
+  }
+  .ai-reasoning-box > summary::-webkit-details-marker { display: none; }
+  .ai-reasoning-box > summary::before { content: '▸'; font-size: 11px; transition: transform .15s; color: #64748b; }
+  .ai-reasoning-box[open] > summary::before { transform: rotate(90deg); }
+  .ai-reasoning-list {
+    margin: 0; padding: 4px 12px 9px 26px;
+    font-size: 11.5px; color: #475569; line-height: 1.5;
+    border-top: 1px solid #e9edf4;
+  }
+  .ai-attach-wrap { position: relative; flex-shrink: 0; }
+  .ai-attach-btn {
+    width: 36px; height: 36px; border-radius: 50%;
+    border: 1px solid var(--border, #dfe4ec); background: #fff;
+    color: var(--ink-muted, #475569);
+    display: inline-flex; align-items: center; justify-content: center;
+    cursor: pointer; transition: background .15s, color .15s;
+  }
+  .ai-attach-btn:hover { background: #f1f5f9; color: #1d4ed8; }
+  .ai-attach-menu {
+    position: absolute; bottom: 44px; left: 0; min-width: 220px;
+    background: #fff; border: 1px solid #dfe4ec; border-radius: 14px;
+    box-shadow: 0 10px 28px rgba(15, 23, 42, .12);
+    padding: 6px; display: none; flex-direction: column; gap: 2px; z-index: 30;
+  }
+  .ai-attach-menu.open { display: flex; }
+  .ai-attach-item {
+    display: flex; align-items: center; gap: 9px; width: 100%;
+    border: 0; background: transparent; border-radius: 9px;
+    padding: 8px 10px; font-size: 12.5px; font-weight: 500; color: #1e293b;
+    cursor: pointer; text-align: left;
+  }
+  .ai-attach-item:hover { background: #f3f6fc; color: #1d4ed8; }
+  .ai-attach-sep { height: 1px; background: #edf0f5; margin: 4px 6px; }
+  .ai-attach-label { font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; color: #64748b; padding: 3px 10px 2px; }
+  .ai-attach-preview {
+    display: none; align-items: center; justify-content: space-between; gap: 8px;
+    margin: 0 14px 6px; padding: 6px 10px;
+    background: #eff6ff; border: 1px solid #bfdbfe; border-radius: 10px;
+    font-size: 12px; color: #1e40af;
+  }
+  .ai-attach-preview.show { display: flex; }
+  .ai-attach-preview-rm {
+    border: 0; background: transparent; color: #1e40af;
+    font-size: 15px; line-height: 1; cursor: pointer; padding: 0 4px;
+  }
+  .ai-tool-btn.danger:hover { color: #dc2626; border-color: #fecaca; background: #fef2f2; }
+  .ai-clear-confirm {
+    display: none; align-items: center; justify-content: space-between; gap: 8px;
+    padding: 8px 14px; background: #fef2f2; border-bottom: 1px solid #fecaca;
+    font-size: 12px; color: #991b1b;
+  }
+  .ai-clear-confirm.show { display: flex; }
+  .ai-clear-confirm-btns { display: flex; align-items: center; gap: 6px; flex-shrink: 0; }
   .ai-input-bar {
     padding: 12px 14px;
     border-top: 1px solid var(--border);
@@ -3055,6 +3412,19 @@
       </filter>
     </defs>
   </svg>
+  <div id="otbDynamicIslandPill" class="otb-di-pill" role="status" aria-live="polite" aria-hidden="true">
+    <div style="position:relative; flex-shrink:0;">
+      <div class="otb-di-avatar" id="otbDiAvatar">OB</div>
+      <span class="otb-di-dot" aria-hidden="true"></span>
+    </div>
+    <div class="otb-di-text">
+      <div class="otb-di-name" id="otbDiName">Selamat datang</div>
+      <div class="otb-di-sub" id="otbDiSub">Outbound Team B</div>
+    </div>
+    <span class="otb-di-check" aria-hidden="true">
+      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+    </span>
+  </div>
   <div id="waterEntryOverlay" class="water-entry-overlay" aria-hidden="true">
     <div id="waterLightBloom" class="water-light-bloom"></div>
     <div class="water-ripple-layer">
@@ -4705,109 +5075,55 @@
     if (pinEl) pinEl.classList.remove('is-valid');
   }
 
+  let _otbDiTimer = null;
+  function showDynamicIslandGreeting(info) {
+    const pill = document.getElementById('otbDynamicIslandPill');
+    if (!pill) return;
+    const av = document.getElementById('otbDiAvatar');
+    const nm = document.getElementById('otbDiName');
+    const rl = document.getElementById('otbDiSub');
+    if (av) {
+      av.innerHTML = info && info.foto
+        ? `<img src="${info.foto}" alt="${esc(info.nama || '')}">`
+        : esc((info && (info.initials || getInitials(info.nama || 'OB'))) || 'OB');
+    }
+    if (nm) nm.textContent = 'Selamat datang, ' + ((info && info.nama) || 'Tim');
+    const sw = typeof getCurrentShiftWindow === 'function' ? getCurrentShiftWindow(new Date()) : null;
+    const roleTxt = (info && (info.roleLabel || info.role)) || 'Outbound Team B';
+    if (rl) rl.textContent = sw && sw.shiftName ? `${roleTxt} • ${sw.shiftName}` : roleTxt;
+
+    if (_otbDiTimer) clearTimeout(_otbDiTimer);
+    pill.classList.remove('hide');
+    pill.classList.add('show');
+    pill.setAttribute('aria-hidden', 'false');
+    _otbDiTimer = setTimeout(() => {
+      pill.classList.remove('show');
+      pill.classList.add('hide');
+      pill.setAttribute('aria-hidden', 'true');
+      setTimeout(() => pill.classList.remove('hide'), 280);
+    }, 2200);
+  }
+
   function playLoginSuccessTransition(info, onComplete) {
     const gate = document.getElementById('loginGate');
-    const card = document.getElementById('loginCard');
     const ov = document.getElementById('waterEntryOverlay');
-    const drop = document.getElementById('waterDropletAvatar');
-    const reduceMotion = typeof window !== 'undefined' && window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    if (!gate || !card || !ov || !drop || reduceMotion || typeof drop.animate !== 'function') {
-      if (gate) gate.classList.add('hidden');
-      document.body.classList.remove('is-logged-out');
-      if (typeof onComplete === 'function') onComplete();
-      return;
-    }
-    if (_loginAnimating) return;
-    _loginAnimating = true;
-
-    drop.innerHTML = info.foto ? `<img src="${info.foto}" alt="${esc(info.nama)}">` : esc(info.initials || getInitials(info.nama));
-    const nm = document.getElementById('waterEntryName');
-    const rl = document.getElementById('waterEntryRole');
-    if (nm) nm.textContent = 'Selamat datang, ' + info.nama;
-    if (rl) rl.textContent = info.roleLabel || info.role || 'Outbound Team B';
-
-    const d1 = document.getElementById('otbMiniDrop1');
-    const d2 = document.getElementById('otbMiniDrop2');
-    const bloom = document.getElementById('waterLightBloom');
-    const cap = document.getElementById('waterEntryCaption');
-    const rw1 = document.getElementById('otbRw1');
-    const rw2 = document.getElementById('otbRw2');
-    const rw3 = document.getElementById('otbRw3');
     const appShell = document.querySelector('.app-shell');
+    const reduceMotion = typeof window !== 'undefined' && window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-    ov.classList.add('active');
-    gate.classList.add('hidden');
+    if (ov) ov.classList.remove('active');
+    if (gate) gate.classList.add('hidden');
     document.body.classList.remove('is-logged-out');
+    _loginAnimating = false;
 
-    drop.animate([
-      { offset: 0,    opacity: 0.22, filter: 'brightness(0.32)', transform: 'translateY(-150px) scaleX(0.66) scaleY(1.34)', borderRadius: '50% 50% 44% 56% / 68% 68% 32% 32%' },
-      { offset: 0.32, opacity: 0.96, filter: 'brightness(0.85)', transform: 'translateY(10px) scaleX(1.24) scaleY(0.78)',   borderRadius: '44% 56% 52% 48% / 42% 42% 58% 58%' },
-      { offset: 0.46, opacity: 1,    filter: 'brightness(1.12)', transform: 'translateY(-10px) scaleX(0.94) scaleY(1.08)', borderRadius: '52% 48% 49% 51% / 56% 56% 44% 44%' },
-      { offset: 0.60, opacity: 1,    filter: 'brightness(1.08)', transform: 'translateY(0) scale(1.03)',                    borderRadius: '48% 52% 50% 50% / 50% 48% 52% 50%' },
-      { offset: 0.80, opacity: 1,    filter: 'brightness(1.1)',  transform: 'translateY(0) scale(1)',                       borderRadius: '50%' },
-      { offset: 1,    opacity: 0,    filter: 'brightness(1.35)', transform: 'translateY(-12px) scale(1.55)',                borderRadius: '50%' }
-    ], { duration: 1750, easing: 'cubic-bezier(0.22, 1, 0.36, 1)', fill: 'forwards' });
-
-    if (d1) d1.animate([
-      { offset: 0, opacity: 0, transform: 'translate(-12px, -95px) scale(0.5)' },
-      { offset: 0.30, opacity: 0.9, transform: 'translate(14px, 16px) scale(1)' },
-      { offset: 0.48, opacity: 0, transform: 'translate(28px, 38px) scale(0.3)' }
-    ], { duration: 1050, easing: 'ease-in', fill: 'forwards' });
-
-    if (d2) d2.animate([
-      { offset: 0, opacity: 0, transform: 'translate(10px, -115px) scale(0.4)' },
-      { offset: 0.34, opacity: 0.85, transform: 'translate(-12px, 18px) scale(0.95)' },
-      { offset: 0.52, opacity: 0, transform: 'translate(-24px, 34px) scale(0.2)' }
-    ], { duration: 1100, easing: 'ease-in', fill: 'forwards' });
-
-    [rw1, rw2, rw3].forEach((rw, idx) => {
-      if (!rw) return;
-      rw.animate([
-        { opacity: 0, transform: 'scale(0.4)', borderWidth: '3.5px' },
-        { opacity: 0.9, offset: 0.14 },
-        { opacity: 0, transform: `scale(${5.2 + idx * 1.2})`, borderWidth: '1px' }
-      ], { duration: 1200, delay: 500 + idx * 140, easing: 'cubic-bezier(0.16, 1, 0.3, 1)', fill: 'forwards' });
-    });
-
-    if (bloom) bloom.animate([
-      { opacity: 0, transform: 'scale(0.2)' },
-      { opacity: 0.95, transform: 'scale(5)', offset: 0.42 },
-      { opacity: 0.35, transform: 'scale(20)', offset: 0.82 },
-      { opacity: 0, transform: 'scale(26)' }
-    ], { duration: 1250, delay: 520, easing: 'cubic-bezier(0.16, 1, 0.3, 1)', fill: 'forwards' });
-
-    if (cap) cap.animate([
-      { offset: 0, opacity: 0, transform: 'translateY(14px)' },
-      { offset: 0.28, opacity: 1, transform: 'translateY(0)' },
-      { offset: 0.72, opacity: 1, transform: 'translateY(0)' },
-      { offset: 1, opacity: 0, transform: 'translateY(-10px)' }
-    ], { duration: 1500, delay: 120, easing: 'ease-out', fill: 'forwards' });
-
-    if (appShell && typeof appShell.animate === 'function') {
-      const shellAnim = appShell.animate([
-        { offset: 0, opacity: 0.2, clipPath: 'circle(0% at 50% 46%)', transform: 'scale(0.96)' },
-        { offset: 0.5, opacity: 1, clipPath: 'circle(52% at 50% 46%)', transform: 'scale(1.01)' },
-        { offset: 1, opacity: 1, clipPath: 'circle(150% at 50% 46%)', transform: 'scale(1)' }
-      ], { duration: 900, delay: 980, easing: 'cubic-bezier(0.16, 1, 0.3, 1)', fill: 'forwards' });
-      shellAnim.onfinish = () => {
-        appShell.style.clipPath = '';
-        appShell.style.opacity = '';
-        appShell.style.transform = '';
-      };
+    if (appShell && !reduceMotion) {
+      appShell.classList.remove('otb-unlock-enter');
+      void appShell.offsetWidth;
+      appShell.classList.add('otb-unlock-enter');
+      setTimeout(() => appShell.classList.remove('otb-unlock-enter'), 480);
     }
 
-    const ovAnim = ov.animate([
-      { offset: 0, opacity: 1, background: 'radial-gradient(circle at 50% 45%, rgba(10, 22, 44, 0.94), rgba(3, 6, 14, 0.98))' },
-      { offset: 0.45, opacity: 1, background: 'radial-gradient(circle at 50% 45%, rgba(14, 48, 92, 0.82), rgba(6, 14, 30, 0.9))' },
-      { offset: 0.78, opacity: 0.35, background: 'radial-gradient(circle at 50% 45%, rgba(240, 248, 255, 0.25), rgba(240, 248, 255, 0.04))' },
-      { offset: 1, opacity: 0 }
-    ], { duration: 1850, easing: 'ease-in-out', fill: 'forwards' });
-
-    ovAnim.onfinish = () => {
-      ov.classList.remove('active');
-      resetLoginAnimState();
-      if (typeof onComplete === 'function') onComplete();
-    };
+    showDynamicIslandGreeting(info);
+    if (typeof onComplete === 'function') onComplete();
   }
 
   (function initLoginGateMotion() {
@@ -6821,13 +7137,31 @@
     members.forEach(m => {
       const k = String(m.id || '').toLowerCase();
       const rec = absMap[k] && absMap[k][todayIso];
-      const hasManualOverride = (m._manualAttDate === todayIso) || !!(rec && rec.manual);
-      if (isOffDay && !hasManualOverride) {
-        if (rec && rec.status && normSt(rec.status) !== 'Hadir') {
-          m.att = normSt(rec.status);
-          if (rec.ket !== undefined) m.ket = rec.ket;
-          if (rec.ev !== undefined) m.ev = rec.ev;
-          if (rec.evData !== undefined) m.evData = rec.evData;
+      const hasStaleManual = !!(m._manualAttDate && m._manualAttDate !== todayIso);
+      const hasTodayManual = (m._manualAttDate === todayIso) || !!(rec && rec.manual === true);
+
+      // Bersihkan sisa status manual (Izin/Sakit/Cuti/Alpa/ket/ev) dari tanggal sebelumnya
+      if (hasStaleManual && !hasTodayManual) {
+        m._manualAttDate = '';
+        // Jika record hari ini hanya terbawa otomatis (manual: false) dari bug sinkronisasi tanggal sebelumnya, hapus agar tidak menimpa Hadir/Off hari ini
+        if (rec && rec.manual !== true && normSt(rec.status) !== 'Hadir' && absMap[k]) {
+          delete absMap[k][todayIso];
+        }
+        m.att = isOffDay ? 'Off' : 'Hadir';
+        m.ket = ''; m.ev = ''; m.evData = '';
+        if (isOffDay) {
+          m.status = 'belum'; m.startMs = null; m.endMs = null; m.outStr = '-'; m.inStr = '-';
+        }
+        return;
+      }
+
+      if (isOffDay && !hasTodayManual) {
+        const cleanRec = absMap[k] && absMap[k][todayIso];
+        if (cleanRec && cleanRec.status && normSt(cleanRec.status) !== 'Hadir' && cleanRec.manual === true) {
+          m.att = normSt(cleanRec.status);
+          if (cleanRec.ket !== undefined) m.ket = cleanRec.ket;
+          if (cleanRec.ev !== undefined) m.ev = cleanRec.ev;
+          if (cleanRec.evData !== undefined) m.evData = cleanRec.evData;
         } else {
           m.att = 'Off';
           m.ket = ''; m.ev = ''; m.evData = '';
@@ -6835,30 +7169,44 @@
         }
         return;
       }
-      if (rec && rec.status) {
-        m.att = normSt(rec.status);
-        if (String(m.att).toLowerCase() === 'hadir') {
+
+      const activeRec = absMap[k] && absMap[k][todayIso];
+      if (activeRec && activeRec.status) {
+        const recSt = normSt(activeRec.status);
+        // Cegah carryover non-manual lama jika tidak ada override hari ini
+        if (activeRec.manual !== true && recSt !== 'Hadir' && recSt !== 'Off' && !hasTodayManual && isNewDay) {
+          if (absMap[k]) delete absMap[k][todayIso];
+          m.att = isOffDay ? 'Off' : 'Hadir';
+          m.ket = ''; m.ev = ''; m.evData = '';
+          return;
+        }
+        m.att = recSt;
+        if (String(m.att).toLowerCase() === 'hadir' || String(m.att).toLowerCase() === 'off') {
           m.ket = ''; m.ev = ''; m.evData = '';
         } else {
-          if (rec.ket !== undefined) m.ket = rec.ket;
-          if (rec.ev !== undefined) m.ev = rec.ev;
-          if (rec.evData !== undefined) m.evData = rec.evData;
+          if (activeRec.ket !== undefined) m.ket = activeRec.ket;
+          if (activeRec.ev !== undefined) m.ev = activeRec.ev;
+          if (activeRec.evData !== undefined) m.evData = activeRec.evData;
         }
-        if (rec.manual) m._manualAttDate = todayIso;
+        if (activeRec.manual === true) m._manualAttDate = todayIso;
         return;
       }
+
       if (m._manualAttDate === todayIso) {
-        if (String(m.att || '').toLowerCase() === 'hadir') { m.ket = ''; m.ev = ''; m.evData = ''; }
+        if (String(m.att || '').toLowerCase() === 'hadir' || String(m.att || '').toLowerCase() === 'off') {
+          m.ket = ''; m.ev = ''; m.evData = '';
+        }
         return;
       }
+
       if (isOffDay) {
         m.att = 'Off';
         m.ket = ''; m.ev = ''; m.evData = '';
         m.status = 'belum'; m.startMs = null; m.endMs = null; m.outStr = '-'; m.inStr = '-';
-      } else if (isNewDay || m.att === 'Off' || !m.att) {
+      } else if (isNewDay || m.att === 'Off' || !m.att || normSt(m.att) !== 'Hadir') {
         m.att = 'Hadir';
         m.ket = ''; m.ev = ''; m.evData = '';
-      } else if (String(m.att).toLowerCase() === 'hadir') {
+      } else {
         m.ket = ''; m.ev = ''; m.evData = '';
       }
     });
@@ -10641,15 +10989,19 @@
         const isOffShift = (s.type === 'cs-off' || s.type === 'cs-hol');
         const hasManualOverride = (iso === todayIso && m._manualAttDate === todayIso) || !!(recMap[iso] && recMap[iso].manual);
 
-        // 1. Prioritas tertinggi untuk tanggal hari ini: sinkronisasi live dari Monitoring Istirahat
+        // 1. Prioritas tertinggi untuk tanggal hari ini: sinkronisasi live dari Monitoring Istirahat (tanpa membawa catatan Izin tanggal sebelumnya)
         if (iso === todayIso && m.att) {
           const normToday = normalizeAttStatus(m.att);
+          const staleManualToday = !!(m._manualAttDate && m._manualAttDate !== todayIso);
           if (isOffShift && !hasManualOverride && normToday === 'Hadir') {
             st = 'Off';
+          } else if (staleManualToday && !hasManualOverride && normToday !== 'Hadir') {
+            st = isOffShift ? 'Off' : 'Hadir';
+            ket = ''; ev = '';
           } else {
             st = normToday;
-            ket = m.ket || '';
-            ev = m.ev || '';
+            ket = (st === 'Hadir' || st === 'Off') ? '' : (m.ket || '');
+            ev = (st === 'Hadir' || st === 'Off') ? '' : (m.ev || '');
           }
         }
         // 2. Data historis yang di-import dari Code.gs (parsed.absensi) / v5 backup
@@ -11996,19 +12348,28 @@
 
   function buildFullBackupPayload(triggerSource = 'Manual Export') {
     const now = new Date();
-    const todayIso = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
-    const sw = typeof getCurrentShiftWindow === 'function' ? getCurrentShiftWindow() : { key: 'S2', label: '17:00' };
+    const todayIso = typeof getLocalIsoDate === 'function'
+      ? getLocalIsoDate(now)
+      : `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+    const sw = typeof getCurrentShiftWindow === 'function' ? getCurrentShiftWindow(now) : { key: 'S2', label: '17:00' };
     const mergedAbsensi = JSON.parse(JSON.stringify(typeof importedAbsensiMap !== 'undefined' ? importedAbsensiMap : {}));
+    const normStFn = typeof normalizeAttStatus === 'function' ? normalizeAttStatus : (v => String(v || '').trim() || 'Hadir');
     members.forEach(m => {
       const k = String(m.id || '').toLowerCase();
       if (!k || !m.att) return;
+      const attNorm = normStFn(m.att);
+      const isManualToday = m._manualAttDate === todayIso;
+      const isStaleFromPrevDay = !!(m._manualAttDate && m._manualAttDate !== todayIso);
+      // Jangan pernah menyalin Izin/Sakit/Cuti/Alpa beserta catatan/evidence dari tanggal sebelumnya ke tanggal hari ini
+      if (isStaleFromPrevDay && !isManualToday) return;
+      if (!isManualToday && attNorm !== 'Hadir' && attNorm !== 'Off') return;
       if (!mergedAbsensi[k]) mergedAbsensi[k] = {};
       mergedAbsensi[k][todayIso] = {
-        status: m.att,
-        ket: m.ket || '',
-        ev: m.ev || '',
-        evData: m.evData || '',
-        manual: m._manualAttDate === todayIso
+        status: attNorm,
+        ket: (attNorm === 'Hadir' || attNorm === 'Off') ? '' : (m.ket || ''),
+        ev: (attNorm === 'Hadir' || attNorm === 'Off') ? '' : (m.ev || ''),
+        evData: (attNorm === 'Hadir' || attNorm === 'Off') ? '' : (m.evData || ''),
+        manual: isManualToday
       };
     });
     return {
@@ -13290,27 +13651,81 @@ document.addEventListener('click', function(e) {
   <div class="modal-backdrop" id="aiAssistantModal" onclick="if(event.target===this) closeAiAssistantModal()" style="z-index:960;">
     <div class="modal-sheet ai-sheet" role="dialog" aria-modal="true" aria-labelledby="aiModalTitle">
       <div class="modal-head">
-        <div style="display:flex; flex-direction:column; gap:4px; min-width:0;">
+        <div style="display:flex; flex-direction:column; gap:5px; min-width:0;">
           <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+            <span aria-hidden="true" class="ai-sparkle-live">
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none">
+                <defs>
+                  <linearGradient id="aiGeminiGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+                    <stop offset="0%" stop-color="#4285F4"/>
+                    <stop offset="52%" stop-color="#8E75FF"/>
+                    <stop offset="100%" stop-color="#22D3EE"/>
+                  </linearGradient>
+                </defs>
+                <path fill="url(#aiGeminiGrad)" d="M12 2l2.2 6.8L21 11l-6.8 2.2L12 20l-2.2-6.8L3 11l6.8-2.2L12 2z"/>
+                <circle cx="19" cy="5" r="1.4" fill="#22D3EE"/>
+                <circle cx="5.5" cy="18.5" r="1" fill="#8E75FF"/>
+              </svg>
+            </span>
             <h3 id="aiModalTitle" style="font-size:15.5px; margin:0;">Asisten AI Gemini</h3>
             <span class="badge b-accent" id="aiRoleBadge">Team Lead • Akses Penuh</span>
           </div>
           <div class="ai-head-meta">
             <select id="aiModelMode" class="field ai-model-select" aria-label="Mode Penalaran Gemini">
+              <option value="auto">Otomatis (Rekomendasi)</option>
               <option value="flash-thinking">Gemini 3.5 Flash-Lite (Cepat)</option>
-              <option value="pro-deep">Gemini 4 Hydrogen (Penalaran Dalam)</option>
+              <option value="pro-deep">Gemini Helium (Penalaran Dalam)</option>
             </select>
-            <span style="font-size:11px; color:var(--ink-muted);">Live Firebase & Gemini</span>
+            <span class="ai-status-pill" id="aiStatusPill"><span class="ai-status-dot" id="aiStatusDot"></span><span id="aiStatusText">Live • Firebase & Gemini</span></span>
           </div>
         </div>
-        <button type="button" class="icon-btn" onclick="closeAiAssistantModal()" aria-label="Tutup Asisten AI">&times;</button>
+        <div class="ai-head-actions">
+          <button type="button" class="icon-btn" onclick="clearAiConversation()" title="Hapus percakapan" aria-label="Hapus percakapan">
+            <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/></svg>
+          </button>
+          <button type="button" class="icon-btn" onclick="closeAiAssistantModal()" aria-label="Tutup Asisten AI">&times;</button>
+        </div>
       </div>
 
-      <div class="ai-chips-row" id="aiQuickChips"></div>
+      <div class="ai-clear-confirm" id="aiClearConfirmBar" role="alertdialog" aria-label="Konfirmasi hapus percakapan">
+        <span>Hapus seluruh percakapan &amp; mulai sesi baru?</span>
+        <div class="ai-clear-confirm-btns">
+          <button type="button" class="btn btn-ghost btn-sm" onclick="cancelClearAiConversation()">Batal</button>
+          <button type="button" class="btn btn-sm" style="background:#dc2626; color:#fff; border-color:#dc2626;" onclick="confirmClearAiConversation()">Hapus</button>
+        </div>
+      </div>
       <div class="ai-chat-body" id="aiChatLog"></div>
 
+      <div class="ai-attach-preview" id="aiAttachmentPreview">
+        <span id="aiAttachmentPreviewText" style="overflow:hidden; text-overflow:ellipsis; white-space:nowrap;"></span>
+        <button type="button" class="ai-attach-preview-rm" onclick="clearAiAttachment()" aria-label="Hapus lampiran">&times;</button>
+      </div>
+
+      <input type="file" id="aiFileImageInput" accept="image/*" style="display:none;" onchange="handleAiImageUpload(event)">
+      <input type="file" id="aiFileDocInput" accept=".csv,.txt,.json,.md,.log" style="display:none;" onchange="handleAiDocUpload(event)">
+
       <form class="ai-input-bar" onsubmit="event.preventDefault(); sendAiPrompt();">
-        <input type="text" id="aiPromptInput" class="field ai-input-field" placeholder="Tanya data shift atau beri perintah operasional..." autocomplete="off">
+        <div class="ai-attach-wrap">
+          <button type="button" class="ai-attach-btn" id="aiAttachBtn" onclick="toggleAiAttachMenu(event)" title="Lampirkan foto, file, atau konteks" aria-label="Menu lampiran">
+            <svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21.44 11.05l-9.19 9.19a6 6 0 0 1-8.49-8.49l9.19-9.19a4 4 0 0 1 5.66 5.66l-9.2 9.19a2 2 0 0 1-2.83-2.83l8.49-8.48"/></svg>
+          </button>
+          <div class="ai-attach-menu" id="aiAttachMenu" onclick="event.stopPropagation()">
+            <button type="button" class="ai-attach-item" onclick="triggerAiFilePick('image')">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>
+              <span>Foto / Screenshot</span>
+            </button>
+            <button type="button" class="ai-attach-item" onclick="triggerAiFilePick('doc')">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+              <span>File CSV / TXT / JSON</span>
+            </button>
+            <div class="ai-attach-sep"></div>
+            <div class="ai-attach-label">Sisipkan Konteks Cepat</div>
+            <button type="button" class="ai-attach-item" onclick="selectAiQuickContext('rekap')">Rekap Absensi Bulan Ini</button>
+            <button type="button" class="ai-attach-item" onclick="selectAiQuickContext('pending_lh')">Data Pending LH SPX</button>
+            <button type="button" class="ai-attach-item" onclick="selectAiQuickContext('jadwal')">Jadwal & Gate Aktif Hari Ini</button>
+          </div>
+        </div>
+        <input type="text" id="aiPromptInput" class="field ai-input-field" placeholder="Tanya data shift atau beri perintah lanjutan..." autocomplete="off">
         <button type="submit" class="btn btn-primary ai-send-btn" id="aiSendBtn" aria-label="Kirim ke AI">
           <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><line x1="12" y1="19" x2="12" y2="5"/><polyline points="5 12 12 5 19 12"/></svg>
         </button>
@@ -13319,9 +13734,226 @@ document.addEventListener('click', function(e) {
   </div>
 
   <script>
-  // ===== SIMULASI ASISTEN AI GEMINI (ROLE-AWARE & FUNCTION CALLING PREVIEW) =====
+  // ===== ASISTEN AI GEMINI (ROLE-AWARE, MULTI-TURN, MULTIMODAL) =====
   let aiPendingActions = {};
   let aiActionSeq = 1;
+  let aiConversationHistory = [];
+  let aiPendingAttachment = null;
+
+  function updateAiStatusBadge() {
+    const dot = document.getElementById('aiStatusDot');
+    const txt = document.getElementById('aiStatusText');
+    if (!dot || !txt) return;
+    const hasKey = !!(typeof getCloudCfg === 'function' && getCloudCfg().geminiKey);
+    const isSb = typeof activeCloudProvider !== 'undefined' && activeCloudProvider === 'supabase';
+    if (!hasKey) {
+      dot.className = 'ai-status-dot local';
+      txt.textContent = 'Mode Lokal (API Key belum diisi)';
+    } else if (isSb) {
+      dot.className = 'ai-status-dot backup';
+      txt.textContent = 'Supabase Backup • Gemini';
+    } else {
+      dot.className = 'ai-status-dot';
+      txt.textContent = 'Live • Firebase & Gemini';
+    }
+  }
+
+  function renderAiWelcomeCard() {
+    const log = document.getElementById('aiChatLog');
+    if (!log) return;
+    const ctx = getAiRoleContext();
+    const hasKey = !!(typeof getCloudCfg === 'function' && getCloudCfg().geminiKey);
+    const ico = {
+      team: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>',
+      clock: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>',
+      clip: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2"/><rect x="9" y="3" width="6" height="4" rx="1"/></svg>',
+      alert: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>'
+    };
+    const items = ctx.canMutate
+      ? [
+          { ico: ico.team, label: 'Rekap kondisi tim & istirahat' },
+          { ico: ico.clock, label: 'Jadwal & ETD terdekat' },
+          { ico: ico.clip, label: 'Pending LH & Gate aktif' },
+          { ico: ico.alert, label: 'Cek potensi terlambat istirahat' }
+        ]
+      : (ctx.role === 'TAMU'
+          ? [
+              { ico: ico.clock, label: 'Jadwal & ETD terdekat' },
+              { ico: ico.clip, label: 'Cek status Gate & jadwal' }
+            ]
+          : [
+              { ico: ico.team, label: 'Rekap kondisi tim & istirahat' },
+              { ico: ico.clock, label: 'Jadwal & ETD terdekat' },
+              { ico: ico.clip, label: 'Cek shift saya hari ini' },
+              { ico: ico.alert, label: 'Cek potensi terlambat istirahat' }
+            ]);
+    const sub = hasKey
+      ? (ctx.canMutate ? 'Terhubung ke data live tim, jadwal, Gate, dan Pending LH. Siap analisis & konfirmasi aksi 1-klik.' : 'Terhubung dalam Mode Baca sesuai hak akses Anda.')
+      : 'API Key Gemini belum diisi di Pengaturan — Anda tetap bisa memakai ringkasan data lokal.';
+    const card = document.createElement('div');
+    card.className = 'ai-welcome-card';
+    card.id = 'aiWelcomeCard';
+    card.innerHTML = `
+      <div class="ai-welcome-sparkle">
+        <span class="ai-sparkle-live" aria-hidden="true">
+          <svg width="34" height="34" viewBox="0 0 24 24" fill="none">
+            <path fill="url(#aiGeminiGrad)" d="M12 1.8l2.4 7L21.2 11l-6.8 2.2L12 20.2l-2.4-7L2.8 11l6.8-2.2L12 1.8z"/>
+            <path fill="#22D3EE" d="M19 3.5l.6 1.8 1.8.6-1.8.6-.6 1.8-.6-1.8-1.8-.6 1.8-.6.6-1.8z"/>
+          </svg>
+        </span>
+      </div>
+      <div class="ai-welcome-title centered">Halo! Ada yang bisa saya bantu cek dari data shift hari ini?</div>
+      <p class="ai-welcome-sub centered">${esc(sub)}</p>
+      <div class="ai-chips-grid">
+        ${items.map(it => `<button type="button" class="ai-chip-v2" data-prompt="${esc(it.label)}" onclick="useAiQuickPrompt(this.dataset.prompt)"><span class="ai-chip-ico">${it.ico}</span><span>${esc(it.label)}</span></button>`).join('')}
+      </div>
+    `;
+    log.appendChild(card);
+  }
+
+  function clearAiConversation() {
+    const hasMsgs = aiConversationHistory.length > 0 || (document.querySelectorAll('#aiChatLog .ai-msg').length > 0);
+    if (!hasMsgs) {
+      confirmClearAiConversation();
+      return;
+    }
+    const bar = document.getElementById('aiClearConfirmBar');
+    if (bar) {
+      bar.classList.toggle('show');
+    } else {
+      confirmClearAiConversation();
+    }
+  }
+
+  function cancelClearAiConversation() {
+    document.getElementById('aiClearConfirmBar')?.classList.remove('show');
+  }
+
+  function confirmClearAiConversation() {
+    document.getElementById('aiClearConfirmBar')?.classList.remove('show');
+    aiConversationHistory = [];
+    aiPendingActions = {};
+    clearAiAttachment();
+    closeAiAttachMenu();
+    const inp = document.getElementById('aiPromptInput');
+    if (inp) inp.value = '';
+    const log = document.getElementById('aiChatLog');
+    if (log) log.innerHTML = '';
+    renderAiWelcomeCard();
+    if (typeof showPillToast === 'function') showPillToast('Percakapan dibersihkan', 'info');
+  }
+
+  function syncAiHistoryFromDom_() {
+    const nextHist = [];
+    document.querySelectorAll('#aiChatLog .ai-msg').forEach(el => {
+      const bubble = el.querySelector('.ai-bubble');
+      const raw = bubble?.dataset?.rawText || '';
+      if (!raw) return;
+      nextHist.push({ role: el.classList.contains('user') ? 'user' : 'model', text: raw });
+    });
+    aiConversationHistory = nextHist.slice(-16);
+  }
+
+  function deleteSingleAiMessage(btn) {
+    const msgEl = btn?.closest('.ai-msg');
+    if (!msgEl) return;
+    msgEl.remove();
+    syncAiHistoryFromDom_();
+    if (!document.querySelectorAll('#aiChatLog .ai-msg').length) {
+      cancelClearAiConversation();
+      if (!document.getElementById('aiWelcomeCard')) renderAiWelcomeCard();
+    }
+  }
+
+  function toggleAiAttachMenu(e) {
+    if (e) e.stopPropagation();
+    const menu = document.getElementById('aiAttachMenu');
+    if (!menu) return;
+    menu.classList.toggle('open');
+  }
+
+  function closeAiAttachMenu() {
+    document.getElementById('aiAttachMenu')?.classList.remove('open');
+  }
+
+  document.addEventListener('click', () => closeAiAttachMenu());
+
+  function triggerAiFilePick(kind) {
+    closeAiAttachMenu();
+    const id = kind === 'image' ? 'aiFileImageInput' : 'aiFileDocInput';
+    document.getElementById(id)?.click();
+  }
+
+  function showAiAttachmentPreview(label) {
+    const bar = document.getElementById('aiAttachmentPreview');
+    const txt = document.getElementById('aiAttachmentPreviewText');
+    if (txt) txt.textContent = label;
+    if (bar) bar.classList.add('show');
+  }
+
+  function clearAiAttachment() {
+    aiPendingAttachment = null;
+    document.getElementById('aiAttachmentPreview')?.classList.remove('show');
+    const imgInp = document.getElementById('aiFileImageInput');
+    const docInp = document.getElementById('aiFileDocInput');
+    if (imgInp) imgInp.value = '';
+    if (docInp) docInp.value = '';
+  }
+
+  function selectAiQuickContext(focusKey) {
+    closeAiAttachMenu();
+    const labels = {
+      rekap: 'Konteks: Rekap Absensi Bulan Ini',
+      pending_lh: 'Konteks: Data Pending LH SPX',
+      jadwal: 'Konteks: Jadwal & Gate Aktif Hari Ini'
+    };
+    aiPendingAttachment = { type: 'context', focus: focusKey, label: labels[focusKey] || focusKey };
+    showAiAttachmentPreview(labels[focusKey] || focusKey);
+    document.getElementById('aiPromptInput')?.focus();
+  }
+
+  function handleAiImageUpload(event) {
+    const file = event?.target?.files?.[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      const img = new Image();
+      img.onload = () => {
+        const maxSide = 1280;
+        let w = img.width, h = img.height;
+        if (w > maxSide || h > maxSide) {
+          if (w >= h) { h = Math.round(h * maxSide / w); w = maxSide; }
+          else { w = Math.round(w * maxSide / h); h = maxSide; }
+        }
+        const canvas = document.createElement('canvas');
+        canvas.width = w; canvas.height = h;
+        canvas.getContext('2d').drawImage(img, 0, 0, w, h);
+        const dataUrl = canvas.toDataURL('image/jpeg', 0.78);
+        const base64 = dataUrl.split(',')[1] || '';
+        aiPendingAttachment = { type: 'image', mimeType: 'image/jpeg', data: base64, name: file.name };
+        showAiAttachmentPreview('Foto: ' + file.name);
+      };
+      img.src = reader.result;
+    };
+    reader.readAsDataURL(file);
+  }
+
+  function handleAiDocUpload(event) {
+    const file = event?.target?.files?.[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      let content = String(reader.result || '');
+      let truncated = false;
+      if (content.length > 30000) {
+        content = content.slice(0, 30000);
+        truncated = true;
+      }
+      aiPendingAttachment = { type: 'text', name: file.name, content, truncated };
+      showAiAttachmentPreview('File: ' + file.name + (truncated ? ' (30rb karakter awal)' : ''));
+    };
+    reader.readAsText(file);
+  }
 
   function getAiRoleContext() {
     const role = typeof currentRole !== 'undefined' ? currentRole : 'PIC';
@@ -13345,7 +13977,7 @@ document.addEventListener('click', function(e) {
           'Rekap kondisi tim & istirahat sekarang',
           'Cek jadwal & ETD terdekat',
           'Rekap anggota yang belum istirahat',
-          'Siarkan pengumuman: Fokus Gate 3 sebelum ETD 13:30'
+          'Cek potensi terlambat istirahat'
         ]
       : (ctx.role === 'TAMU'
           ? ['Cek jadwal & ETD terdekat', 'Cek status Gate & jadwal']
@@ -13360,18 +13992,27 @@ document.addEventListener('click', function(e) {
     sendAiPrompt();
   }
 
-  function appendAiMessage(sender, text, actionCfg) {
+  function appendAiMessage(sender, text, actionCfg, meta) {
     const log = document.getElementById('aiChatLog');
     if (!log) return;
     const wrap = document.createElement('div');
     wrap.className = 'ai-msg ' + sender;
     const bubble = document.createElement('div');
     bubble.className = 'ai-bubble';
-    if (sender === 'bot' && typeof formatAiMarkdownHtml === 'function') {
-      bubble.innerHTML = formatAiMarkdownHtml(text);
-    } else {
-      bubble.textContent = text;
+    if (sender === 'bot' && meta && Array.isArray(meta.reasoning) && meta.reasoning.length) {
+      const details = document.createElement('details');
+      details.className = 'ai-reasoning-box';
+      const labelModel = meta.modelLabel || 'Gemini';
+      details.innerHTML = `<summary>Penalaran (${esc(labelModel)}) · ${meta.reasoning.length} langkah</summary><ul class="ai-reasoning-list">${meta.reasoning.map(st => `<li>${esc(String(st))}</li>`).join('')}</ul>`;
+      bubble.appendChild(details);
     }
+    const contentDiv = document.createElement('div');
+    if (sender === 'bot' && typeof formatAiMarkdownHtml === 'function') {
+      contentDiv.innerHTML = formatAiMarkdownHtml(text);
+    } else {
+      contentDiv.textContent = text;
+    }
+    bubble.appendChild(contentDiv);
 
     if (actionCfg) {
       const aid = 'act_' + (aiActionSeq++);
@@ -13390,15 +14031,26 @@ document.addEventListener('click', function(e) {
       bubble.appendChild(card);
     }
     bubble.dataset.rawText = String(text || '');
-    wrap.appendChild(bubble);
     if (sender === 'bot') {
+      const avatar = document.createElement('span');
+      avatar.className = 'ai-sparkle-avatar';
+      avatar.setAttribute('aria-hidden', 'true');
+      avatar.innerHTML = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none"><path fill="url(#aiGeminiGrad)" d="M12 2l2.3 6.9L21 11l-6.7 2.1L12 20l-2.3-6.9L3 11l6.7-2.1L12 2z"/></svg>';
+      const col = document.createElement('div');
+      col.className = 'ai-msg-col';
+      col.appendChild(bubble);
       const tools = document.createElement('div');
       tools.className = 'ai-msg-tools';
       tools.innerHTML = `
         <button type="button" class="ai-tool-btn" onclick="copyAiMessageText(this)">Salin</button>
         <button type="button" class="ai-tool-btn" onclick="shareAiToWhatsApp(this)">Kirim WA</button>
+        <button type="button" class="ai-tool-btn danger" onclick="deleteSingleAiMessage(this)">Hapus</button>
       `;
-      wrap.appendChild(tools);
+      col.appendChild(tools);
+      wrap.appendChild(avatar);
+      wrap.appendChild(col);
+    } else {
+      wrap.appendChild(bubble);
     }
     log.appendChild(wrap);
     log.scrollTop = log.scrollHeight;
@@ -13570,13 +14222,10 @@ document.addEventListener('click', function(e) {
       badge.textContent = ctx.label;
       badge.className = 'badge ' + (ctx.canMutate ? 'b-accent' : 'b-off');
     }
-    renderAiQuickChips();
+    updateAiStatusBadge();
     const log = document.getElementById('aiChatLog');
     if (log && !log.children.length) {
-      const intro = ctx.canMutate
-        ? 'Halo! Saya Asisten AI Gemini (simulasi). Saya bisa membaca data tim, jadwal, Gate, Pending LH, serta membantu mengeksekusi aksi operasional dengan konfirmasi 1-klik.'
-        : 'Halo! Saya Asisten AI Gemini (simulasi Mode Baca). Saya bisa membantu mengecek jadwal outbound, status istirahat, dan info shift sesuai hak akses Anda.';
-      appendAiMessage('bot', intro);
+      renderAiWelcomeCard();
     }
     modal.classList.add('open');
     setTimeout(() => document.getElementById('aiPromptInput')?.focus(), 120);
@@ -14919,19 +15568,44 @@ ${top3}`, action: null };
     }
   }
 
+  function resolveAiMode_(requestedMode, promptText, attachment) {
+    if (requestedMode === 'pro-deep' || requestedMode === 'flash-thinking') return requestedMode;
+    const p = String(promptText || '').toLowerCase();
+    const isComplex = !!(attachment && (attachment.type === 'image' || attachment.type === 'text'))
+      || /analisis|analisa|banding|evaluasi|prioritas|strategi|kenapa|mengapa|potensi|terlambat|rekap|tabel|lengkap|semua|bulanan/.test(p)
+      || p.length > 90;
+    return isComplex ? 'pro-deep' : 'flash-thinking';
+  }
+
+  function formatAiModelLabel_(modelId) {
+    if (modelId === 'gemini-helium') return 'Gemini Helium';
+    if (modelId === 'gemini-4-hydrogen') return 'Gemini 4 Hydrogen';
+    if (modelId === 'gemini-3.8-flash') return 'Gemini 3.8 Flash';
+    if (modelId === 'gemini-3.5-flash-lite') return 'Gemini 3.5 Flash-Lite';
+    return modelId || 'Gemini';
+  }
+
   async function sendAiPrompt() {
     const inp = document.getElementById('aiPromptInput');
     const log = document.getElementById('aiChatLog');
     if (!inp || !log) return;
     const prompt = inp.value.trim();
-    if (!prompt) return;
+    const attachment = aiPendingAttachment;
+    if (!prompt && !attachment) return;
     inp.value = '';
-    appendAiMessage('user', prompt);
+    clearAiAttachment();
+    closeAiAttachMenu();
 
-    const mode = document.getElementById('aiModelMode')?.value || 'flash-thinking';
+    const displayPrompt = attachment
+      ? `${prompt || 'Tolong analisis lampiran ini.'} [${attachment.type === 'context' ? attachment.label : attachment.name}]`
+      : prompt;
+    appendAiMessage('user', displayPrompt);
+
+    const requestedMode = document.getElementById('aiModelMode')?.value || 'auto';
+    const effectiveMode = resolveAiMode_(requestedMode, prompt, attachment);
     const thinkEl = document.createElement('div');
     thinkEl.className = 'ai-msg bot';
-    thinkEl.innerHTML = `<div class="ai-thinking-row"><span class="ai-spin"></span><span>${mode === 'pro-deep' ? 'Gemini 4 Hydrogen menalar mendalam...' : 'Gemini 3.5 Flash-Lite memproses cepat...'}</span></div>`;
+    thinkEl.innerHTML = `<span class="ai-sparkle-avatar" aria-hidden="true"><span class="ai-sparkle-live thinking"><svg width="14" height="14" viewBox="0 0 24 24" fill="none"><path fill="url(#aiGeminiGrad)" d="M12 2l2.3 6.9L21 11l-6.7 2.1L12 20l-2.3-6.9L3 11l6.7-2.1L12 2z"/></svg></span></span><div class="ai-msg-col"><div class="ai-bubble"><div class="ai-thinking-row"><span>${effectiveMode === 'pro-deep' ? 'Gemini Helium menalar mendalam...' : 'Gemini 3.5 Flash-Lite memproses cepat...'}</span></div></div></div>`;
     log.appendChild(thinkEl);
     log.scrollTop = log.scrollHeight;
 
@@ -14939,7 +15613,7 @@ ${top3}`, action: null };
     const apiKey = getCloudCfg().geminiKey;
     if (!apiKey) {
       thinkEl.remove();
-      const fallback = buildSimulatedAiResponse(prompt);
+      const fallback = buildSimulatedAiResponse(prompt || displayPrompt);
       appendAiMessage('bot', 'Gemini API Key belum diisi di Pengaturan → Hak Akses & Sistem. Menampilkan ringkasan lokal:\n\n' + fallback.text, fallback.action);
       return;
     }
@@ -14949,6 +15623,14 @@ ${top3}`, action: null };
     const monList = typeof monParsedRawArray !== 'undefined' ? monParsedRawArray : [];
     const maxMin = adminConfig?.maxBreakMin || 75;
 
+    const nowDate = new Date();
+    const nowMs = nowDate.getTime();
+    const calcBreakMin = (m) => {
+      if (m && m.status === 'istirahat' && m.startMs) return Math.max(0, Math.round((nowMs - Number(m.startMs)) / 60000));
+      if (m && m.status === 'kembali' && m.startMs && m.endMs) return Math.max(0, Math.round((Number(m.endMs) - Number(m.startMs)) / 60000));
+      return 0;
+    };
+
     const perRole = {};
     const perKehadiran = {};
     let sedang = 0, selesai = 0, belum = 0, terlambat = 0;
@@ -14957,37 +15639,58 @@ ${top3}`, action: null };
       perRole[r] = (perRole[r] || 0) + 1;
       const att = String(m.att || 'Hadir');
       perKehadiran[att] = (perKehadiran[att] || 0) + 1;
-      if (m.status === 'sedang') sedang++;
+      if (m.status === 'istirahat') sedang++;
       else if (m.status === 'kembali') selesai++;
       else belum++;
-      if ((Number(m.durasi) || 0) > maxMin) terlambat++;
+      if (calcBreakMin(m) > maxMin) terlambat++;
     });
 
-    const nowDate = new Date();
     const waktuSekarangWIB = nowDate.toLocaleString('id-ID', { timeZone: 'Asia/Jakarta', hour12: false });
-    const todaySh = typeof calculateShift === 'function' ? calculateShift(nowDate.getFullYear(), nowDate.getMonth(), nowDate.getDate()) : { fullTitle: '-', hours: '-', type: '', holiday: '' };
+    const wibToday = typeof getWibParts === 'function'
+      ? getWibParts(nowDate)
+      : { year: nowDate.getFullYear(), monthIdx: nowDate.getMonth(), day: nowDate.getDate() };
+    const todaySh = typeof calculateShift === 'function' ? calculateShift(wibToday.year, wibToday.monthIdx, wibToday.day) : { fullTitle: '-', hours: '-', type: '', holiday: '' };
     const swNow = typeof getCurrentShiftWindow === 'function' ? getCurrentShiftWindow(nowDate) : { key: '-', label: '-', shiftName: '-' };
     const jadwalShift7Hari = [];
     if (typeof calculateShift === 'function') {
       for (let i = 0; i < 7; i++) {
-        const d = new Date(nowDate.getFullYear(), nowDate.getMonth(), nowDate.getDate() + i);
-        const s = calculateShift(d.getFullYear(), d.getMonth(), d.getDate());
-        jadwalShift7Hari.push({ tanggal: typeof getLocalIsoDate === 'function' ? getLocalIsoDate(d) : d.toISOString().slice(0,10), shift: s.fullTitle || s.short || '-', jamKerja: s.hours || '-', libur: s.holiday || '', tipe: s.type });
+        const dUtc = new Date(Date.UTC(wibToday.year, wibToday.monthIdx, wibToday.day + i, 12, 0, 0));
+        const wp = typeof getWibParts === 'function'
+          ? getWibParts(dUtc)
+          : { year: dUtc.getUTCFullYear(), month: dUtc.getUTCMonth() + 1, monthIdx: dUtc.getUTCMonth(), day: dUtc.getUTCDate() };
+        const s = calculateShift(wp.year, wp.monthIdx, wp.day);
+        const isoTanggal = `${wp.year}-${String((wp.monthIdx || 0) + 1).padStart(2, '0')}-${String(wp.day).padStart(2, '0')}`;
+        jadwalShift7Hari.push({ tanggal: isoTanggal, shift: s.fullTitle || s.short || '-', jamKerja: s.hours || '-', libur: s.holiday || '', tipe: s.type });
       }
     }
     const rekapBulanan = typeof buildRekapDataset === 'function' ? buildRekapDataset().map(r => ({ id: r.id, nama: r.nama, role: r.role, hadir: r.hadir, sakit: r.sakit, izin: r.izin, cuti: r.cuti, off: r.off, alpa: r.alpa })) : [];
+    const liveGates = (typeof gates !== 'undefined' && Array.isArray(gates)) ? gates : [];
+    const mapScheduleForAi = (s) => ({
+      route: s.route,
+      shift: s.shift,
+      etdOrigin: s.etdOrigin,
+      arrivalTime: s.arrivalTime,
+      slot: s.slot,
+      unitType: s.unitType,
+      cot: s.cot,
+      activeDay: s.activeDay,
+      aktifHariIni: typeof isSchItemActiveToday === 'function' ? isSchItemActiveToday(s, nowDate) : Boolean(s.isTodayActive),
+      lhScheme: s.lhScheme
+    });
 
     const contextSummary = ctx.role === 'TAMU'
       ? {
           waktuSekarangWIB,
+          fokusPermintaan: attachment?.type === 'context' ? attachment.focus : null,
           shifting: { shiftTimHariIni: todaySh.fullTitle || todaySh.short || '-', jamKerja: todaySh.hours || '-', libur: todaySh.holiday || '', jendelaAktif: swNow.shiftName, batasResetBerikutnya: swNow.label, jadwalShift7Hari },
           totalJadwal: schList.length,
-          schedules: schList.map(s => ({ route: s.route, etdOrigin: s.etdOrigin, slot: s.slot, unitType: s.unitType, cot: s.cot, gate: s.gate, status: s.status })),
+          schedules: schList.map(mapScheduleForAi),
           totalPendingLH: monList.length
         }
       : {
           waktuSekarangWIB,
-          maxBreakMinutes: adminConfig?.maxBreakMin || 75,
+          fokusPermintaan: attachment?.type === 'context' ? attachment.focus : null,
+          maxBreakMinutes: maxMin,
           shifting: {
             shiftTimHariIni: todaySh.fullTitle || todaySh.short || '-',
             jamKerjaHariIni: todaySh.hours || '-',
@@ -15016,29 +15719,50 @@ ${top3}`, action: null };
             statusIstirahat: m.status,
             jamKeluar: m.outStr || '-',
             jamKembali: m.inStr || '-',
-            durasiMenit: m.durasi || 0
+            durasiMenit: calcBreakMin(m)
           })),
           rekapAbsensiBulanan: rekapBulanan,
-          schedules: schList.map(s => ({ route: s.route, etdOrigin: s.etdOrigin, slot: s.slot, unitType: s.unitType, cot: s.cot, gate: s.gate, status: s.status })),
+          schedules: schList.map(mapScheduleForAi),
           bujas: (typeof bujasItems !== 'undefined' ? bujasItems : []).map(b => ({ judul: b.judul, kategori: b.kategori, catatan: b.catatan })),
-          pendingLHSample: monList.slice(0, 40),
-          gatesCount: typeof DEFAULT_GATES !== 'undefined' ? DEFAULT_GATES.length : 0
+          pendingLHSample: monList.slice(0, 60),
+          gatesCount: liveGates.length,
+          gates: liveGates.map(g => ({ name: g.name || g.id || '-', pic: g.pic || '-', routes: Array.isArray(g.routes) ? g.routes : [] })),
+          bpAssignments: (typeof bpAssignments !== 'undefined' && bpAssignments && typeof bpAssignments === 'object') ? bpAssignments : {}
         };
 
-    const candidateModels = mode === 'pro-deep'
-      ? ['gemini-4-hydrogen', 'gemini-3.5-flash-lite', 'gemini-2.5-flash']
-      : ['gemini-3.5-flash-lite', 'gemini-2.5-flash'];
+    const candidateModels = effectiveMode === 'pro-deep'
+      ? ['gemini-helium', 'gemini-4-hydrogen', 'gemini-3.8-flash', 'gemini-3.5-flash-lite']
+      : ['gemini-3.5-flash-lite', 'gemini-3.8-flash', 'gemini-helium'];
 
+    const appVer = (typeof APP_META !== 'undefined' && APP_META.version) ? APP_META.version : 'v5';
     const systemInstruction = [
-      'Anda adalah Asisten AI Gemini resmi untuk Dashboard Outbound Team B (Medan DC) v5.0.',
-      'Jawab selalu dalam Bahasa Indonesia yang akurat, analitis, dan langsung pada inti.',
-      'WAJIB gunakan angka dari `ringkasanStatistik` untuk total keseluruhan, dan tampilkan SELURUH baris anggota/jadwal tanpa memotong atau meringkas jika pengguna meminta daftar lengkap atau tabel. Gunakan format Tabel Markdown (| Kolom | ... |) untuk data absensi, daftar anggota, jadwal, atau rekap.',
+      `Anda adalah Asisten AI Gemini resmi untuk Dashboard Outbound Team B (Medan DC) ${appVer}.`,
+      'Jawab selalu dalam Bahasa Indonesia yang ringkas, analitis, jelas, dan langsung pada inti seperti gaya Gemini profesional.',
+      'PRINSIP PENALARAN: (1) Verifikasi fakta dari `dataOperasionalLive` terlebih dahulu dan jangan mengarang angka/nama yang tidak ada; (2) Sebutkan secara jujur bila data kosong atau tidak tersedia; (3) Gunakan istilah "SPX" (jangan "SPX WMS"); (4) Pertimbangkan riwayat percakapan agar pertanyaan lanjutan nyambung.',
+      'WAJIB gunakan angka dari `ringkasanStatistik` untuk total keseluruhan, dan tampilkan SELURUH baris anggota/jadwal tanpa memotong jika diminta daftar lengkap. Gunakan Tabel Markdown (| Kolom | ... |) untuk data absensi, anggota, jadwal, atau rekap.',
       `Role aktif: ${ctx.role} | Hak Mutasi Data: ${ctx.canMutate ? 'YA (boleh mengusulkan aksi konfirmasi)' : 'TIDAK (STRICT READ-ONLY)'}.`,
       ctx.canMutate
         ? 'Jika diminta mengubah data (toggle_break, update_max_break, broadcast), kembalikan field "action" pada JSON; jika hanya tanya-jawab set "action": null.'
         : 'DILARANG KERAS mengisi field "action" (selalu set "action": null).',
-      'Kembalikan HANYA JSON valid: { "text": "string", "action": null | { "title": "string", "detail": "string", "type": "string", "params": {} } }.'
+      'Kembalikan HANYA JSON valid: { "reasoning": ["2-4 langkah singkat verifikasi/analisis"], "text": "string jawaban utama", "action": null | { "title": "string", "desc": "string", "type": "string", "params": {} } }.'
     ].join('\n');
+
+    const userParts = [{
+      text: JSON.stringify({
+        pertanyaan: prompt || 'Tolong analisis lampiran ini berdasarkan data operasional live.',
+        lampiranTeks: attachment?.type === 'text' ? { namaFile: attachment.name, terpotong: !!attachment.truncated, isi: attachment.content } : null,
+        dataOperasionalLive: contextSummary
+      })
+    }];
+    if (attachment?.type === 'image' && attachment.data) {
+      userParts.push({ inline_data: { mime_type: attachment.mimeType || 'image/jpeg', data: attachment.data } });
+    }
+
+    const historyContents = aiConversationHistory.slice(-8).map(h => ({
+      role: h.role,
+      parts: [{ text: h.text }]
+    }));
+    historyContents.push({ role: 'user', parts: userParts });
 
     let lastErr = '';
     for (const model of candidateModels) {
@@ -15049,21 +15773,29 @@ ${top3}`, action: null };
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
             systemInstruction: { parts: [{ text: systemInstruction }] },
-            contents: [{ role: 'user', parts: [{ text: JSON.stringify({ pertanyaan: prompt, dataOperasionalLive: contextSummary }) }] }],
-            generationConfig: { temperature: mode === 'pro-deep' ? 0.15 : 0.2, responseMimeType: 'application/json' }
+            contents: historyContents,
+            generationConfig: { temperature: effectiveMode === 'pro-deep' ? 0.15 : 0.2, responseMimeType: 'application/json' }
           })
         });
         const data = await res.json();
         if (!res.ok) {
           lastErr = data?.error?.message || `Error ${res.status}`;
-          if (res.status === 404 || res.status === 400 || res.status === 403) continue;
+          if (res.status === 404 || res.status === 400 || res.status === 403 || res.status === 429 || res.status === 500 || res.status === 503) continue;
           break;
         }
         thinkEl.remove();
         const rawText = data?.candidates?.[0]?.content?.parts?.[0]?.text || '{}';
         let parsed;
-        try { parsed = JSON.parse(rawText); } catch (e) { parsed = { text: rawText, action: null }; }
-        appendAiMessage('bot', String(parsed.text || 'Tidak ada respons.'), ctx.canMutate && parsed.action ? parsed.action : null);
+        try { parsed = JSON.parse(rawText); } catch (e) { parsed = { text: rawText, action: null, reasoning: [] }; }
+        const answerText = String(parsed.text || 'Tidak ada respons.');
+        const reasoningList = Array.isArray(parsed.reasoning) ? parsed.reasoning.filter(Boolean).slice(0, 5) : [];
+        aiConversationHistory.push({ role: 'user', text: displayPrompt });
+        aiConversationHistory.push({ role: 'model', text: answerText });
+        if (aiConversationHistory.length > 16) aiConversationHistory = aiConversationHistory.slice(-16);
+        appendAiMessage('bot', answerText, ctx.canMutate && parsed.action ? parsed.action : null, {
+          modelLabel: formatAiModelLabel_(model),
+          reasoning: reasoningList
+        });
         return;
       } catch (err) {
         lastErr = err.message;
@@ -15071,7 +15803,7 @@ ${top3}`, action: null };
     }
 
     thinkEl.remove();
-    const fallback = buildSimulatedAiResponse(prompt);
+    const fallback = buildSimulatedAiResponse(prompt || displayPrompt);
     appendAiMessage('bot', (lastErr ? `Catatan Gemini API (${lastErr}):\n\n` : '') + fallback.text, fallback.action);
   }
 
