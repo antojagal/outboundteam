@@ -226,7 +226,62 @@ function fetchSupabaseBackupBundle_() {
   }
 }
 
-function backupFirebaseToGoogleDrive() {
+function getTodayShiftInfoWib_(nowDate) {
+  const tz = 'Asia/Jakarta';
+  const d = nowDate || new Date();
+  const y = parseInt(Utilities.formatDate(d, tz, 'yyyy'), 10);
+  const m = parseInt(Utilities.formatDate(d, tz, 'MM'), 10) - 1;
+  const day = parseInt(Utilities.formatDate(d, tz, 'dd'), 10);
+  const hour = parseInt(Utilities.formatDate(d, tz, 'H'), 10);
+  const diffDays = Math.round((Date.UTC(y, m, day) - Date.UTC(2026, 9, 19)) / 86400000);
+  const dayInCycle = ((diffDays % 12) + 12) % 12;
+  let shiftCode = 'S1';
+  let label = 'Shift 1 (00:01-09:00)';
+  if (dayInCycle === 3 || dayInCycle === 7 || dayInCycle === 11) {
+    shiftCode = 'OFF';
+    label = 'Off Day';
+  } else if (dayInCycle >= 4 && dayInCycle <= 6) {
+    shiftCode = 'S3';
+    label = 'Shift 3 (15:00-23:59)';
+  } else if (dayInCycle >= 8 && dayInCycle <= 10) {
+    shiftCode = 'S2';
+    label = 'Shift 2 (08:00-17:00)';
+  }
+  const isoDate = Utilities.formatDate(d, tz, 'yyyy-MM-dd');
+  return { code: shiftCode, label: label, hour: hour, isoDate: isoDate, dayInCycle: dayInCycle };
+}
+
+function shouldRunShiftBackup_(info) {
+  if (!info || info.code === 'OFF') return false;
+  if (info.code === 'S1') return info.hour >= 8 && info.hour <= 10;
+  if (info.code === 'S2') return info.hour >= 16 && info.hour <= 18;
+  if (info.code === 'S3') return info.hour >= 22 || info.hour === 0;
+  return false;
+}
+
+function backupFirebaseToGoogleDriveManual() {
+  backupFirebaseToGoogleDrive(true);
+}
+
+function backupFirebaseToGoogleDrive(forceManual) {
+  const isManual = forceManual === true;
+  const shiftInfo = getTodayShiftInfoWib_(new Date());
+  if (!isManual) {
+    if (shiftInfo.code === 'OFF') {
+      Logger.log('Skip auto-backup: hari ini Off Day (' + shiftInfo.isoDate + ').');
+      return;
+    }
+    if (!shouldRunShiftBackup_(shiftInfo)) {
+      Logger.log('Skip auto-backup: jam ' + shiftInfo.hour + ' WIB bukan akhir ' + shiftInfo.label + '.');
+      return;
+    }
+    const dayKey = shiftInfo.isoDate + '_' + shiftInfo.code;
+    const lastKey = PropertiesService.getScriptProperties().getProperty('LAST_SHIFT_BACKUP_KEY');
+    if (lastKey === dayKey) {
+      Logger.log('Skip auto-backup: backup ' + dayKey + ' sudah tersimpan hari ini.');
+      return;
+    }
+  }
   const lock = LockService.getScriptLock();
   if (!lock.tryLock(10000)) {
     Logger.log('Skip backupFirebaseToGoogleDrive: proses backup sebelumnya masih berjalan.');
@@ -234,7 +289,7 @@ function backupFirebaseToGoogleDrive() {
   }
   try {
   const folderName = 'Outbound Team B - Auto Backup';
-  const maxFiles = 90; // 3 shift/hari x 30 hari
+  const maxFiles = 30; // 1 file/hari sesuai shift aktif (~30 hari)
   const tz = 'Asia/Jakarta';
 
   let stateObj = null;
@@ -303,7 +358,10 @@ function backupFirebaseToGoogleDrive() {
   const fileName = 'Backup_Outbound_Team_B_' + stamp + '.json';
   const blob = Utilities.newBlob(finalJson, 'application/json', fileName);
   folder.createFile(blob);
-  Logger.log('Auto-backup penuh tersimpan: ' + fileName + ' (' + finalJson.length + ' byte, provider=' + sourceProvider + ', media=' + fullBackup.mediaBackupIncluded + ')');
+  if (!isManual) {
+    PropertiesService.getScriptProperties().setProperty('LAST_SHIFT_BACKUP_KEY', shiftInfo.isoDate + '_' + shiftInfo.code);
+  }
+  Logger.log('Auto-backup penuh tersimpan: ' + fileName + ' (' + finalJson.length + ' byte, shift=' + shiftInfo.code + ', provider=' + sourceProvider + ', media=' + fullBackup.mediaBackupIncluded + ')');
 
   // Rapikan otomatis: simpan hanya 90 file backup terbaru (~30 hari)
   const filesIter = folder.getFiles();
