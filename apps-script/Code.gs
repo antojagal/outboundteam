@@ -20,6 +20,12 @@ function buildUrl_(path) {
 }
 
 function processEmailDraftQueue() {
+  const lock = LockService.getScriptLock();
+  if (!lock.tryLock(5000)) {
+    Logger.log('Skip processEmailDraftQueue: proses sebelumnya masih berjalan.');
+    return;
+  }
+  try {
   const res = UrlFetchApp.fetch(buildUrl_('email_queue'), {
     method: 'get',
     muteHttpExceptions: true
@@ -70,6 +76,9 @@ function processEmailDraftQueue() {
       });
     }
   });
+  } finally {
+    lock.releaseLock();
+  }
 }
 
 function installOneMinuteTrigger() {
@@ -218,6 +227,12 @@ function fetchSupabaseBackupBundle_() {
 }
 
 function backupFirebaseToGoogleDrive() {
+  const lock = LockService.getScriptLock();
+  if (!lock.tryLock(10000)) {
+    Logger.log('Skip backupFirebaseToGoogleDrive: proses backup sebelumnya masih berjalan.');
+    return;
+  }
+  try {
   const folderName = 'Outbound Team B - Auto Backup';
   const maxFiles = 90; // 3 shift/hari x 30 hari
   const tz = 'Asia/Jakarta';
@@ -305,6 +320,9 @@ function backupFirebaseToGoogleDrive() {
       files[i].file.setTrashed(true);
     }
     Logger.log('Auto-prune: memindahkan ' + (files.length - maxFiles) + ' backup lama ke Trash.');
+  }
+  } finally {
+    lock.releaseLock();
   }
 }
 
