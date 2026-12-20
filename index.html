@@ -5117,6 +5117,11 @@
     const gate = document.getElementById('loginGate');
     const btn = document.getElementById('loginSubmitBtn');
     if (!gate) return;
+    const isFinePointer = typeof window !== 'undefined' && window.matchMedia && window.matchMedia('(hover: hover) and (pointer: fine)').matches;
+    if (!isFinePointer) {
+      if (btn) btn.style.transform = '';
+      return;
+    }
     let targetX = 0, targetY = 0, targetScale = 1;
     let curX = 0, curY = 0, curScale = 1, rafId = null;
 
@@ -5141,6 +5146,7 @@
     }
 
     function handleMove(e) {
+      if (e && e.pointerType && e.pointerType !== 'mouse') return;
       const r = gate.getBoundingClientRect();
       gate.style.setProperty('--lmx', (e.clientX - r.left).toFixed(1) + 'px');
       gate.style.setProperty('--lmy', (e.clientY - r.top).toFixed(1) + 'px');
@@ -5345,8 +5351,10 @@
     const dkAv = document.getElementById('dockUserAv');
     if (tbAv && av) tbAv.innerHTML = av.innerHTML;
     if (dkAv && av) dkAv.innerHTML = av.innerHTML;
-    if (typeof saveRecentOpsId === 'function') saveRecentOpsId(found);
-    applyRole(found.role);
+    const loginBtn = document.getElementById('loginSubmitBtn');
+    if (loginBtn) loginBtn.style.transform = '';
+    try { if (typeof saveRecentOpsId === 'function') saveRecentOpsId(found); } catch (e) {}
+    try { applyRole(found.role); } catch (e) { console.error('applyRole error:', e); }
     const roleLbl = found.role + ' • ' + (sh.short === 'Off' ? 'Off Day' : sh.short);
     playLoginSuccessTransition({ nama: found.nama, roleLabel: roleLbl, foto: found.foto }, () => {
       // Sapaan login sudah ditampilkan oleh Dynamic Island agar tidak duplikat
