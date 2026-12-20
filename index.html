@@ -2187,8 +2187,12 @@
     box-shadow: 0 14px 34px -8px var(--toast-shadow) !important;
     font-size: 12.5px !important;
     font-weight: 600 !important;
-    white-space: nowrap !important;
+    max-width: calc(100vw - 24px) !important;
+    white-space: normal !important;
+    line-height: 1.3 !important;
+    text-align: left !important;
   }
+  .pill-toast-wrap { max-width: calc(100vw - 16px) !important; }
   [data-theme="dark"] .pill-toast {
     box-shadow: 0 16px 38px -8px var(--toast-shadow) !important;
   }
@@ -3149,7 +3153,9 @@
     display: flex;
     align-items: center;
     gap: 10px;
-    max-width: calc(100vw - 24px);
+    width: max-content;
+    max-width: min(360px, calc(100vw - 24px));
+    box-sizing: border-box;
     padding: 7px 12px 7px 8px;
     border-radius: 999px;
     background: rgba(15, 23, 42, 0.90);
@@ -3424,23 +3430,6 @@
     <span class="otb-di-check" aria-hidden="true">
       <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
     </span>
-  </div>
-  <div id="waterEntryOverlay" class="water-entry-overlay" aria-hidden="true">
-    <div id="waterLightBloom" class="water-light-bloom"></div>
-    <div class="water-ripple-layer">
-      <div id="otbRw1" class="water-ripple-wave"></div>
-      <div id="otbRw2" class="water-ripple-wave"></div>
-      <div id="otbRw3" class="water-ripple-wave"></div>
-    </div>
-    <div class="water-droplet-stage">
-      <div id="otbMiniDrop1" class="water-mini-drop d1"></div>
-      <div id="otbMiniDrop2" class="water-mini-drop d2"></div>
-      <div id="waterDropletAvatar" class="water-droplet-avatar">OB</div>
-    </div>
-    <div id="waterEntryCaption" class="water-entry-caption">
-      <strong id="waterEntryName">Outbound Team B</strong>
-      <span id="waterEntryRole">Medan DC</span>
-    </div>
   </div>
   <div class="bg-canvas"></div>
   <div class="pill-toast-wrap" id="pillToastWrap"><div class="pill-toast"><span class="toast-dot ok" id="toastDot"></span><span id="toastText">Siap</span></div></div>
@@ -3880,7 +3869,7 @@
 
     <div id="repSummaryBox"></div>
     <div id="repCardsBox" class="hub-grid">
-      <div class="empty-state" style="grid-column:1/-1;">Belum ada data di slot ini. Paste data Detail &amp; TO Number dari SPX WMS di kolom atas.</div>
+      <div class="empty-state" style="grid-column:1/-1;">Belum ada data di slot ini. Paste data Detail &amp; TO Number dari SPX di kolom atas.</div>
     </div>
   </div>
 
@@ -5106,11 +5095,9 @@
 
   function playLoginSuccessTransition(info, onComplete) {
     const gate = document.getElementById('loginGate');
-    const ov = document.getElementById('waterEntryOverlay');
     const appShell = document.querySelector('.app-shell');
     const reduceMotion = typeof window !== 'undefined' && window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-    if (ov) ov.classList.remove('active');
     if (gate) gate.classList.add('hidden');
     document.body.classList.remove('is-logged-out');
     _loginAnimating = false;
@@ -5362,7 +5349,7 @@
     applyRole(found.role);
     const roleLbl = found.role + ' • ' + (sh.short === 'Off' ? 'Off Day' : sh.short);
     playLoginSuccessTransition({ nama: found.nama, roleLabel: roleLbl, foto: found.foto }, () => {
-      showPillToast('Selamat datang, ' + found.nama + ' (' + found.role + ')', 'ok');
+      // Sapaan login sudah ditampilkan oleh Dynamic Island agar tidak duplikat
     });
   }
   function doGuestLogin() {
@@ -5379,7 +5366,7 @@
     applyRole('TAMU');
     switchView('schedule', 'Schedule Outbound');
     playLoginSuccessTransition({ nama: 'Tamu', roleLabel: 'Mode Tamu • Read-Only', initials: 'TM' }, () => {
-      showPillToast('Masuk dalam Mode Tamu (Read-Only)', 'info');
+      // Sapaan sudah ditampilkan oleh Dynamic Island agar tidak duplikat
     });
   }
 
@@ -7667,7 +7654,7 @@
 
   function validatePendingLhPasteText(raw, isSpxWeb) {
     const t = String(raw || '').trim();
-    if (!t) return { ok: false, level: 'err', title: 'Data Kosong', reason: 'Belum ada data Pending Line Haul yang ditempel.', guide: 'Salin tabel dari halaman Pending Line Haul di SPX WMS.' };
+    if (!t) return { ok: false, level: 'err', title: 'Data Kosong', reason: 'Belum ada data Pending Line Haul yang ditempel.', guide: 'Salin tabel dari halaman Pending Line Haul di SPX.' };
     if (isSpxWeb) return { ok: true };
     if (/schedule active day|etd origin/i.test(t)) {
       return { ok: false, level: 'err', title: 'Salah Menu: Ini Data Schedule Outbound', reason: 'Terdeteksi kolom Schedule Active Day / ETD Origin.', guide: 'Buka menu Schedule Outbound → klik "Paste Schedule" untuk menempel data ini.' };
@@ -7678,12 +7665,12 @@
     const hasHub = /\b(hub|dc|rdc)\b/i.test(t);
     const numCount = (t.match(/\d+/g) || []).length;
     if (!hasHub || numCount < 2) {
-      return { ok: false, level: 'err', title: 'Data Tidak Dikenali sebagai Pending Line Haul', reason: !hasHub ? 'Tidak ditemukan nama Hub / DC.' : 'Angka muatan (Packed / TO Pack / In Facility) tidak terdeteksi.', guide: 'Salin langsung blok tabel Pending Line Haul dari SPX WMS (beserta nama Hub dan angkanya).' };
+      return { ok: false, level: 'err', title: 'Data Tidak Dikenali sebagai Pending Line Haul', reason: !hasHub ? 'Tidak ditemukan nama Hub / DC.' : 'Angka muatan (Packed / TO Pack / In Facility) tidak terdeteksi.', guide: 'Salin langsung blok tabel Pending Line Haul dari SPX (beserta nama Hub dan angkanya).' };
     }
     const tsvLines = t.split(/\r?\n/).filter(l => l.trim());
     const maxCols = Math.max(...tsvLines.map(l => l.split('\t').length));
     if (maxCols < 8) {
-      return { ok: false, level: 'warn', title: `Kolom Pending LH Kurang (${maxCols} kolom, butuh min. 8)`, reason: 'Proses perhitungan membaca kolom F (Packed), G (TO Pack), dan H (In Facility).', guide: 'Salin seluruh baris tabel Pending Line Haul dari SPX WMS (termasuk header Subsequent Station Cluster) agar angka tidak terbaca 0.' };
+      return { ok: false, level: 'warn', title: `Kolom Pending LH Kurang (${maxCols} kolom, butuh min. 8)`, reason: 'Proses perhitungan membaca kolom F (Packed), G (TO Pack), dan H (In Facility).', guide: 'Salin seluruh baris tabel Pending Line Haul dari SPX (termasuk header Subsequent Station Cluster) agar angka tidak terbaca 0.' };
     }
     return { ok: true };
   }
@@ -10259,7 +10246,7 @@
     const cardsBox = document.getElementById('repCardsBox');
     if (!st.reports.length) {
       sumBox.innerHTML = '';
-      cardsBox.innerHTML = '<div class="empty-state" style="grid-column:1/-1;">Belum ada data di slot ini. Paste data Detail &amp; TO Number dari SPX WMS di kolom atas.</div>';
+      cardsBox.innerHTML = '<div class="empty-state" style="grid-column:1/-1;">Belum ada data di slot ini. Paste data Detail &amp; TO Number dari SPX di kolom atas.</div>';
       return;
     }
     const p = st.reports[0];
@@ -10418,7 +10405,7 @@
     const inp = document.getElementById('repPasteInput');
     if (inp) inp.value = '';
     rebuildReportSlot(activeTab);
-    if (typeof showPillToast === 'function') showPillToast('Silakan tempel data Line Haul asli dari SPX WMS', 'info');
+    if (typeof showPillToast === 'function') showPillToast('Silakan tempel data Line Haul asli dari SPX', 'info');
   }
 
   function resetActiveReport() {
@@ -10692,11 +10679,11 @@
     } else {
       if (startIdx === -1) {
         if (/schedule active day|etd origin/i.test(plain)) {
-          toast('warning', 'Salah menu: ini data Schedule Outbound. Untuk Cek COT, salin daftar TO (berawalan TO2...) dari SPX WMS.');
+          toast('warning', 'Salah menu: ini data Schedule Outbound. Untuk Cek COT, salin daftar TO (berawalan TO2...) dari SPX.');
         } else if (/subsequent\s+station\s+cluster/i.test(plain)) {
           toast('warning', 'Salah menu: ini data Pending Line Haul. Tempel di menu Pending Line Haul.');
         } else {
-          toast('warning', 'Kode TO (TO2...) tidak ditemukan. Buka TO Management di SPX WMS dan pastikan kolom TO Number ikut tersalin.');
+          toast('warning', 'Kode TO (TO2...) tidak ditemukan. Buka TO Management di SPX dan pastikan kolom TO Number ikut tersalin.');
         }
       } else {
         const firstLine = lines[startIdx] || '';
@@ -10719,7 +10706,7 @@
     if (inp) inp.value = '';
     updateDots();
     renderCotView();
-    if (typeof showPillToast === 'function') showPillToast('Silakan tempel data COT TO asli dari SPX WMS', 'info');
+    if (typeof showPillToast === 'function') showPillToast('Silakan tempel data COT TO asli dari SPX', 'info');
   }
 
   function buildCotSummaryText(matrix) {
@@ -12246,7 +12233,7 @@
               outStr: '-',
               inStr: '-',
               durasi: null,
-              hadirBulan: 22,
+              hadirBulan: 0,
               pin: pin,
               foto: foto
             });
@@ -13968,22 +13955,6 @@ document.addEventListener('click', function(e) {
     return { canMutate: false, role, label: 'Operator • Mode Baca' };
   }
 
-  function renderAiQuickChips() {
-    const wrap = document.getElementById('aiQuickChips');
-    if (!wrap) return;
-    const ctx = getAiRoleContext();
-    const prompts = ctx.canMutate
-      ? [
-          'Rekap kondisi tim & istirahat sekarang',
-          'Cek jadwal & ETD terdekat',
-          'Rekap anggota yang belum istirahat',
-          'Cek potensi terlambat istirahat'
-        ]
-      : (ctx.role === 'TAMU'
-          ? ['Cek jadwal & ETD terdekat', 'Cek status Gate & jadwal']
-          : ['Rekap kondisi tim & istirahat sekarang', 'Cek jadwal & ETD terdekat', 'Cek shift saya hari ini']);
-    wrap.innerHTML = prompts.map(p => `<button type="button" class="ai-chip" onclick="useAiQuickPrompt(this.textContent)">${esc(p)}</button>`).join('');
-  }
 
   function useAiQuickPrompt(txt) {
     const inp = document.getElementById('aiPromptInput');
@@ -14439,7 +14410,16 @@ ${top3}`, action: null };
     let out = [];
     let inTable = false;
     let tableRows = [];
-    const fmtInline = (s) => esc(s).replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>');
+    let inList = false;
+    const fmtInline = (s) => esc(s)
+      .replace(/`([^`]+)`/g, '<code style="background:rgba(100,116,139,.13);padding:1px 5px;border-radius:5px;font-size:0.92em;">$1</code>')
+      .replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>')
+      .replace(/(^|[\s(])\*([^*\n]+)\*(?=[\s).,;:]|$)/g, '$1<em>$2</em>');
+    const flushList = () => {
+      if (!inList) return;
+      out.push('</ul>');
+      inList = false;
+    };
     const flushTable = () => {
       if (!tableRows.length) return;
       let tbl = '<div class="ai-table-wrap"><table><thead><tr>' + tableRows[0].map(c => `<th>${fmtInline(c)}</th>`).join('') + '</tr></thead><tbody>';
@@ -14454,17 +14434,33 @@ ${top3}`, action: null };
     for (const line of lines) {
       const tr = line.trim();
       if (tr.startsWith('|') && tr.endsWith('|')) {
+        flushList();
         const cells = tr.slice(1, -1).split('|').map(c => c.trim());
         if (cells.every(c => /^:?-{2,}:?$/.test(c))) continue;
         inTable = true;
         tableRows.push(cells);
       } else {
         if (inTable) flushTable();
-        if (!tr) out.push('<div style="height:6px;"></div>');
-        else out.push('<div>' + fmtInline(tr) + '</div>');
+        if (!tr) {
+          flushList();
+          out.push('<div style="height:6px;"></div>');
+        } else if (/^#{1,6}\s+/.test(tr)) {
+          flushList();
+          const hText = tr.replace(/^#{1,6}\s+/, '').trim();
+          const level = (tr.match(/^(#{1,6})/) || ['#'])[0].length;
+          const sz = level <= 3 ? '14px' : '13px';
+          out.push(`<div style="font-weight:700;font-size:${sz};margin:6px 0 3px;line-height:1.35;">${fmtInline(hText)}</div>`);
+        } else if (/^[-*•]\s+/.test(tr)) {
+          if (!inList) { out.push('<ul style="margin:3px 0 6px 18px;padding:0;line-height:1.5;">'); inList = true; }
+          out.push('<li>' + fmtInline(tr.replace(/^[-*•]\s+/, '')) + '</li>');
+        } else {
+          flushList();
+          out.push('<div>' + fmtInline(tr) + '</div>');
+        }
       }
     }
     if (inTable) flushTable();
+    flushList();
     return out.join('');
   }
 
@@ -15715,7 +15711,7 @@ ${top3}`, action: null };
             role: m.role,
             att: m.att,
             ket: m.ket || '',
-            hadirBulan: m.hadirBulan || 0,
+            hadirBulan: (rekapBulanan.find(r => r.id === m.id)?.hadir) ?? 0,
             statusIstirahat: m.status,
             jamKeluar: m.outStr || '-',
             jamKembali: m.inStr || '-',
@@ -15737,7 +15733,7 @@ ${top3}`, action: null };
     const appVer = (typeof APP_META !== 'undefined' && APP_META.version) ? APP_META.version : 'v5';
     const systemInstruction = [
       `Anda adalah Asisten AI Gemini resmi untuk Dashboard Outbound Team B (Medan DC) ${appVer}.`,
-      'Jawab selalu dalam Bahasa Indonesia yang ringkas, analitis, jelas, dan langsung pada inti seperti gaya Gemini profesional.',
+      'Jawab selalu dalam Bahasa Indonesia yang ringkas, analitis, jelas, dan langsung pada inti seperti gaya Gemini profesional. Jangan gunakan simbol heading # (gunakan teks tebal untuk subjudul) dan jangan sebut nama variabel internal seperti `dataOperasionalLive` atau `rekapAbsensiBulanan` di jawaban.',
       'PRINSIP PENALARAN: (1) Verifikasi fakta dari `dataOperasionalLive` terlebih dahulu dan jangan mengarang angka/nama yang tidak ada; (2) Sebutkan secara jujur bila data kosong atau tidak tersedia; (3) Gunakan istilah "SPX" (jangan "SPX WMS"); (4) Pertimbangkan riwayat percakapan agar pertanyaan lanjutan nyambung.',
       'WAJIB gunakan angka dari `ringkasanStatistik` untuk total keseluruhan, dan tampilkan SELURUH baris anggota/jadwal tanpa memotong jika diminta daftar lengkap. Gunakan Tabel Markdown (| Kolom | ... |) untuk data absensi, anggota, jadwal, atau rekap.',
       `Role aktif: ${ctx.role} | Hak Mutasi Data: ${ctx.canMutate ? 'YA (boleh mengusulkan aksi konfirmasi)' : 'TIDAK (STRICT READ-ONLY)'}.`,
@@ -16116,7 +16112,7 @@ ${top3}`, action: null };
       applyRole(found.role);
       const bioRoleLbl = found.role + ' • ' + (sh.short === 'Off' ? 'Off Day' : sh.short);
       playLoginSuccessTransition({ nama: found.nama, roleLabel: bioRoleLbl, foto: found.foto }, () => {
-        showPillToast(`Verifikasi biometrik berhasil. Selamat datang, ${found.nama}!`, 'ok');
+        // Sapaan biometrik sudah ditampilkan oleh Dynamic Island agar tidak duplikat/melebar
       });
     } catch (err) {
       shakeLoginCard();
