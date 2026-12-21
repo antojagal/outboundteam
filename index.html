@@ -3746,6 +3746,8 @@
     .sb-collapse-btn { display: none !important; }
   }
 
+  
+  #pinConfirmModal { z-index: 10500 !important; }
   </style>
   <script>
   window.matchesMultiSearch = function(haystack, rawQuery) {
@@ -18016,7 +18018,7 @@ ${top3}`, action: null };
     </div>
   </div>
   <!-- UNIVERSAL PIN CONFIRMATION MODAL (ALL DELETE ACTIONS) -->
-  <div class="modal-backdrop" id="pinConfirmModal" style="z-index:9999;" onclick="if(event.target===this) closePinConfirmModal()">
+  <div class="modal-backdrop" id="pinConfirmModal" style="z-index:10500 !important;" onclick="if(event.target===this) closePinConfirmModal()">
     <div class="modal-sheet" id="pinConfirmCard" style="max-width:380px;">
       <div class="modal-head">
         <strong id="pinConfirmTitle" style="font-size:15px;">Konfirmasi PIN Layar</strong>
@@ -18143,6 +18145,8 @@ ${top3}`, action: null };
           ? ('Verifikasi memakai PIN akun ' + (curMem.nama || curMem.id) + '.')
           : 'Akun ini belum mengatur PIN. Ketik HAPUS untuk konfirmasi (disarankan atur PIN di Profil).';
       }
+      if (m.parentNode === document.body) document.body.appendChild(m);
+      m.style.setProperty('z-index', '10500', 'important');
       m.classList.add('open');
       setTimeout(function() { if (iEl) iEl.focus(); }, 60);
     };
