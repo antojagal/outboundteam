@@ -734,6 +734,10 @@
   }
   .water-entry-caption strong { display: block; font-size: 16px; font-weight: 700; letter-spacing: -0.01em; }
   .water-entry-caption span { display: block; font-size: 12px; color: rgba(226, 232, 240, 0.85); margin-top: 4px; }
+  .ai-web-toggle { display:inline-flex; align-items:center; gap:4px; height:28px; padding:0 10px; border-radius:999px; border:1px solid var(--border, rgba(15,23,42,0.14)); background:var(--surface, #fff); color:var(--ink-2, #475569); font-size:11.5px; font-weight:600; cursor:pointer; transition:all .16s ease; white-space:nowrap; }
+  .ai-web-toggle.is-on { background:#0071e3; color:#fff; border-color:#0071e3; box-shadow:0 2px 10px rgba(0,113,227,0.28); }
+  [data-theme="dark"] .ai-web-toggle { background:rgba(255,255,255,0.06); border-color:rgba(255,255,255,0.14); color:#cbd5e1; }
+  [data-theme="dark"] .ai-web-toggle.is-on { background:#0a84ff; color:#fff; border-color:#0a84ff; }
 </style>
   <style>
   /* ===== MODULE STYLES (CLEAN & SCOPED) ===== */
@@ -4646,13 +4650,13 @@
         <div class="admin-grid">
           <div class="form-group">
             <label>Kategori</label>
-            <input type="text" id="bujasKategori" class="field" list="bujasCatSuggestions" placeholder="Spreadsheet / Link Kerja / SOP">
-            <datalist id="bujasCatSuggestions">
-              <option value="Spreadsheet">
-              <option value="Link Kerja">
-              <option value="SOP & Panduan">
-              <option value="Catatan Operasional">
-            </datalist>
+            <select id="bujasKategori" class="field">
+              <option value="Spreadsheet">Spreadsheet</option>
+              <option value="Link Kerja">Link Kerja</option>
+              <option value="SOP & Panduan">SOP &amp; Panduan</option>
+              <option value="Catatan Operasional">Catatan Operasional</option>
+              <option value="Lainnya">Lainnya</option>
+            </select>
           </div>
           <div class="form-group">
             <label>Sematkan di Atas</label>
@@ -6204,7 +6208,15 @@
     const item = id ? bujasItems.find(x => x.id === id) : { judul: '', kategori: 'Spreadsheet', url: '', catatan: '', pinned: false };
     document.getElementById('bujasModalTitle').textContent = id ? 'Edit Data Bujas' : 'Tambah Data Bujas';
     document.getElementById('bujasJudul').value = item.judul || '';
-    document.getElementById('bujasKategori').value = item.kategori || 'Spreadsheet';
+    const _bCatEl = document.getElementById('bujasKategori');
+    const _bCatVal = item.kategori || 'Spreadsheet';
+    if (_bCatEl) {
+      const _baseCats = ['Spreadsheet', 'Link Kerja', 'SOP & Panduan', 'Catatan Operasional', 'Lainnya'];
+      const _existingCats = Array.isArray(bujasItems) ? bujasItems.map(x => String(x && x.kategori || '').trim()).filter(Boolean) : [];
+      const _allCats = [...new Set([..._existingCats, ..._baseCats, _bCatVal].filter(Boolean))];
+      _bCatEl.innerHTML = _allCats.map(c => `<option value="${esc(c)}">${esc(c)}</option>`).join('');
+      _bCatEl.value = _bCatVal;
+    }
     document.getElementById('bujasUrl').value = item.url || '';
     document.getElementById('bujasCatatan').value = item.catatan || '';
     document.getElementById('bujasPinned').value = item.pinned ? '1' : '0';
@@ -13687,6 +13699,7 @@ document.addEventListener('click', function(e) {
               <option value="flash-thinking">Gemini 3.5 Flash-Lite (Cepat)</option>
               <option value="pro-deep">Gemini Helium (Penalaran Dalam)</option>
             </select>
+            <button type="button" id="aiWebSearchToggle" class="ai-web-toggle" onclick="toggleAiWebSearch()" aria-pressed="false" title="Cari info publik terbaru via Google Search">🌐 Cari Web</button>
             <span class="ai-status-pill" id="aiStatusPill"><span class="ai-status-dot" id="aiStatusDot"></span><span id="aiStatusText">Live • Firebase & Gemini</span></span>
           </div>
         </div>
@@ -14942,8 +14955,11 @@ ${top3}`, action: null };
           }
           copy.foto = '';
           copy.hasFoto = true;
+          copy.fotoSig = sig;
         } else if (opsKey && (m.hasFoto || _mediaFotoCache[opsKey]) && !m.foto) {
           copy.hasFoto = true;
+          if (m.fotoSig) copy.fotoSig = m.fotoSig;
+          else if (_mediaFotoCache[opsKey]) copy.fotoSig = mediaSignature_(_mediaFotoCache[opsKey]);
         }
         if (opsKey && isBase64DataUrl_(m.evData)) {
           const evKey = encodeFbKey(opsKey + '_' + todayIso);
@@ -15173,9 +15189,15 @@ ${top3}`, action: null };
         if (Array.isArray(members)) {
           members.forEach(m => {
             const opsKey = encodeFbKey(String(m.id || '').toLowerCase());
-            if (!m.foto && _mediaFotoCache[opsKey]) {
-              m.foto = _mediaFotoCache[opsKey];
-              changed = true;
+            const cachedFoto = _mediaFotoCache[opsKey];
+            if (cachedFoto) {
+              const curSig = m.foto ? mediaSignature_(m.foto) : '';
+              const newSig = mediaSignature_(cachedFoto);
+              if (!m.foto || (force && curSig !== newSig) || (m.fotoSig && curSig !== m.fotoSig && newSig === m.fotoSig)) {
+                m.foto = cachedFoto;
+                m.fotoSig = newSig;
+                changed = true;
+              }
             }
           });
         }
@@ -15238,6 +15260,7 @@ ${top3}`, action: null };
     try { if (remoteTs) localStorage.setItem('otb_last_cloud_updated_at', remoteTs); } catch (e) {}
     let _foundLegacyInlineMedia = false;
     let _needsFotoFetch = false;
+    let _forceFotoRefresh = false;
     const _todayIsoLoad = getLocalIsoDate_();
     if (Array.isArray(d.members) && d.members.length) {
       members.forEach(prev => {
@@ -15252,8 +15275,16 @@ ${top3}`, action: null };
           _mediaFotoCache[nk] = nm.foto;
           _foundLegacyInlineMedia = true;
         } else if (nm.hasFoto || _mediaFotoCache[nk]) {
-          if (_mediaFotoCache[nk]) nm.foto = _mediaFotoCache[nk];
-          else if (nm.hasFoto) _needsFotoFetch = true;
+          const cachedF = _mediaFotoCache[nk];
+          const cachedSig = cachedF ? mediaSignature_(cachedF) : '';
+          if (cachedF && (!nm.fotoSig || cachedSig === nm.fotoSig)) {
+            nm.foto = cachedF;
+          } else if (nm.hasFoto) {
+            if (cachedF && nm.fotoSig && cachedSig !== nm.fotoSig) {
+              _forceFotoRefresh = true;
+            }
+            _needsFotoFetch = true;
+          }
         }
         const ek = encodeFbKey(nk + '_' + _todayIsoLoad);
         if (isBase64DataUrl_(nm.evData)) {
@@ -15333,7 +15364,7 @@ ${top3}`, action: null };
     if (typeof renderBujas === 'function') renderBujas();
     if (typeof renderLiveBroadcastBanner === 'function') renderLiveBroadcastBanner();
     saveLocalState();
-    if (_needsFotoFetch && !_fotosLoadedFromCloud) fetchCloudFotosOnce_(false);
+    if (_needsFotoFetch && (!_fotosLoadedFromCloud || _forceFotoRefresh)) fetchCloudFotosOnce_(_forceFotoRefresh);
     if (sourceLabel === 'firebase' && _foundLegacyInlineMedia && typeof currentRole !== 'undefined' && currentRole && currentRole !== 'Guest') {
       scheduleCloudSync(['members', 'absensiRecords']);
     }
@@ -15609,6 +15640,23 @@ ${top3}`, action: null };
     return modelId || 'Gemini';
   }
 
+  window._aiWebSearchEnabled = (() => { try { return localStorage.getItem('otb_ai_web_search') === '1'; } catch (e) { return false; } })();
+  function syncAiWebSearchToggleUi_() {
+    const b = document.getElementById('aiWebSearchToggle');
+    if (!b) return;
+    const on = !!window._aiWebSearchEnabled;
+    b.classList.toggle('is-on', on);
+    b.setAttribute('aria-pressed', on ? 'true' : 'false');
+    b.textContent = on ? '🌐 Web Aktif' : '🌐 Cari Web';
+  }
+  function toggleAiWebSearch() {
+    window._aiWebSearchEnabled = !window._aiWebSearchEnabled;
+    try { localStorage.setItem('otb_ai_web_search', window._aiWebSearchEnabled ? '1' : '0'); } catch (e) {}
+    syncAiWebSearchToggleUi_();
+    if (typeof showPillToast === 'function') {
+      showPillToast(window._aiWebSearchEnabled ? 'Cari Web (Google Search) aktif untuk info publik.' : 'Cari Web dimatikan — fokus data live tim.', 'info');
+    }
+  }
   async function sendAiPrompt() {
     const inp = document.getElementById('aiPromptInput');
     const log = document.getElementById('aiChatLog');
@@ -15788,41 +15836,65 @@ ${top3}`, action: null };
     }));
     historyContents.push({ role: 'user', parts: userParts });
 
+    const webSearchOn = !!window._aiWebSearchEnabled;
     let lastErr = '';
     for (const model of candidateModels) {
-      try {
-        const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(apiKey)}`;
-        const res = await fetch(endpoint, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            systemInstruction: { parts: [{ text: systemInstruction }] },
+      const attemptModes = webSearchOn ? [true, false] : [false];
+      for (const useWeb of attemptModes) {
+        try {
+          const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(apiKey)}`;
+          const reqBody = {
+            systemInstruction: { parts: [{ text: useWeb ? (systemInstruction + '\n\nSaat pencarian Google aktif, jawab langsung dalam Bahasa Indonesia yang ringkas dan jelas (tidak perlu format JSON). Gunakan data tim bila relevan dan sebutkan sumber web jika memakai hasil pencarian.') : systemInstruction }] },
             contents: historyContents,
-            generationConfig: { temperature: effectiveMode === 'pro-deep' ? 0.15 : 0.2, responseMimeType: 'application/json' }
-          })
-        });
-        const data = await res.json();
-        if (!res.ok) {
-          lastErr = data?.error?.message || `Error ${res.status}`;
-          if (res.status === 404 || res.status === 400 || res.status === 403 || res.status === 429 || res.status === 500 || res.status === 503) continue;
-          break;
+            generationConfig: useWeb
+              ? { temperature: 0.25 }
+              : { temperature: effectiveMode === 'pro-deep' ? 0.15 : 0.2, responseMimeType: 'application/json' }
+          };
+          if (useWeb) reqBody.tools = [{ google_search: {} }];
+          const res = await fetch(endpoint, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(reqBody)
+          });
+          const data = await res.json();
+          if (!res.ok) {
+            lastErr = data?.error?.message || `Error ${res.status}`;
+            if (useWeb && (res.status === 400 || res.status === 403 || res.status === 404 || res.status === 429)) continue;
+            if (res.status === 404 || res.status === 400 || res.status === 403 || res.status === 429 || res.status === 500 || res.status === 503) break;
+            break;
+          }
+          thinkEl.remove();
+          const rawText = data?.candidates?.[0]?.content?.parts?.[0]?.text || (useWeb ? '' : '{}');
+          let parsed;
+          if (useWeb) {
+            let webTxt = String(rawText || 'Tidak ada respons.');
+            const chunks = data?.candidates?.[0]?.groundingMetadata?.groundingChunks || [];
+            const links = [];
+            chunks.forEach(ch => {
+              const u = ch && ch.web && ch.web.uri;
+              const t = (ch && ch.web && ch.web.title) || u;
+              if (u && !links.some(x => x.u === u)) links.push({ t, u });
+            });
+            if (links.length) {
+              webTxt += '\n\n**Sumber Web:**\n' + links.slice(0, 5).map(l => `- ${l.t} (${l.u})`).join('\n');
+            }
+            parsed = { text: webTxt, action: null, reasoning: [] };
+          } else {
+            try { parsed = JSON.parse(rawText); } catch (e) { parsed = { text: rawText, action: null, reasoning: [] }; }
+          }
+          const answerText = String(parsed.text || 'Tidak ada respons.');
+          const reasoningList = Array.isArray(parsed.reasoning) ? parsed.reasoning.filter(Boolean).slice(0, 5) : [];
+          aiConversationHistory.push({ role: 'user', text: displayPrompt });
+          aiConversationHistory.push({ role: 'model', text: answerText });
+          if (aiConversationHistory.length > 16) aiConversationHistory = aiConversationHistory.slice(-16);
+          appendAiMessage('bot', answerText, (!useWeb && ctx.canMutate && parsed.action) ? parsed.action : null, {
+            modelLabel: formatAiModelLabel_(model) + (useWeb ? ' • Web' : ''),
+            reasoning: reasoningList
+          });
+          return;
+        } catch (err) {
+          lastErr = err.message;
         }
-        thinkEl.remove();
-        const rawText = data?.candidates?.[0]?.content?.parts?.[0]?.text || '{}';
-        let parsed;
-        try { parsed = JSON.parse(rawText); } catch (e) { parsed = { text: rawText, action: null, reasoning: [] }; }
-        const answerText = String(parsed.text || 'Tidak ada respons.');
-        const reasoningList = Array.isArray(parsed.reasoning) ? parsed.reasoning.filter(Boolean).slice(0, 5) : [];
-        aiConversationHistory.push({ role: 'user', text: displayPrompt });
-        aiConversationHistory.push({ role: 'model', text: answerText });
-        if (aiConversationHistory.length > 16) aiConversationHistory = aiConversationHistory.slice(-16);
-        appendAiMessage('bot', answerText, ctx.canMutate && parsed.action ? parsed.action : null, {
-          modelLabel: formatAiModelLabel_(model),
-          reasoning: reasoningList
-        });
-        return;
-      } catch (err) {
-        lastErr = err.message;
       }
     }
 
@@ -16176,10 +16248,17 @@ ${top3}`, action: null };
     _idbHydratedPromise = hydrateMediaFromIdb_().then(() => {
       const hasLocalMembers = Array.isArray(members) && members.length > 0;
       const missingFoto = hasLocalMembers && members.some(m => m && m.hasFoto && !m.foto);
-      if (missingFoto && !_fotosLoadedFromCloud) fetchCloudFotosOnce_(false);
+      let _needV521FotoRefresh = false;
+      try { if (localStorage.getItem('otb_foto_migrated_v521') !== '1') _needV521FotoRefresh = true; } catch (e) {}
+      if (_needV521FotoRefresh && hasLocalMembers && members.some(m => m && m.hasFoto)) {
+        try { localStorage.setItem('otb_foto_migrated_v521', '1'); } catch (e) {}
+        fetchCloudFotosOnce_(true);
+      } else if (missingFoto && !_fotosLoadedFromCloud) {
+        fetchCloudFotosOnce_(false);
+      }
       loadCloudState(!(hasLocalMembers && lastCloudUpdatedAt));
     });
-    renderRecentOpsChips(); checkLoginBiometricVisibility();
+    renderRecentOpsChips(); checkLoginBiometricVisibility(); if (typeof syncAiWebSearchToggleUi_ === 'function') syncAiWebSearchToggleUi_();
       if (typeof renderAdminTab === 'function' && typeof adminTab !== 'undefined' && adminTab === 'identitas') renderAdminTab(); });
 
   </script>
