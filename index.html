@@ -3406,6 +3406,346 @@
     border-radius: 50% !important;
     flex-shrink: 0;
   }
+  
+  /* === PRODUCTIVITY (OUTBOUND & BAGGING) === */
+  .prod-tabs {
+    display: inline-flex;
+    gap: 4px;
+    padding: 4px;
+    border-radius: 12px;
+    background: var(--surface-2, rgba(15, 23, 42, 0.06));
+    border: 1px solid var(--border, rgba(15, 23, 42, 0.08));
+  }
+  .prod-tab-btn {
+    border: 0;
+    background: transparent;
+    color: var(--muted, #64748b);
+    font-size: 13px;
+    font-weight: 700;
+    padding: 7px 16px;
+    border-radius: 9px;
+    cursor: pointer;
+    transition: all 0.16s ease;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .prod-tab-btn:hover { color: var(--ink, #0f172a); }
+  .prod-tab-btn.active {
+    background: var(--card, #ffffff);
+    color: var(--primary, #2563eb);
+    box-shadow: 0 1px 4px rgba(15, 23, 42, 0.10);
+  }
+  .prod-kpi-grid {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 10px;
+  }
+  .prod-kpi {
+    background: var(--surface-2, rgba(15, 23, 42, 0.03));
+    border: 1px solid var(--border, rgba(15, 23, 42, 0.08));
+    border-radius: 12px;
+    padding: 11px 13px;
+  }
+  .prod-kpi-lbl { font-size: 11px; color: var(--muted, #64748b); font-weight: 600; }
+  .prod-kpi-val { font-size: 19px; font-weight: 800; color: var(--ink, #0f172a); margin-top: 2px; line-height: 1.2; }
+  .prod-kpi-sub { font-size: 11px; color: var(--muted, #64748b); margin-top: 2px; }
+  .prod-shift-pills { display: flex; gap: 6px; flex-wrap: wrap; }
+  .prod-shift-btn {
+    border: 1px solid var(--border, rgba(15, 23, 42, 0.12));
+    background: var(--card, #ffffff);
+    color: var(--ink, #334155);
+    font-size: 11.5px;
+    font-weight: 600;
+    padding: 5px 10px;
+    border-radius: 999px;
+    cursor: pointer;
+    transition: all 0.15s ease;
+  }
+  .prod-shift-btn:hover { border-color: var(--primary, #2563eb); color: var(--primary, #2563eb); }
+  .prod-shift-btn.active {
+    background: var(--primary, #2563eb);
+    border-color: var(--primary, #2563eb);
+    color: #ffffff;
+  }
+  .prod-table-wrap {
+    overflow-x: auto;
+    border: 1px solid var(--border, rgba(15, 23, 42, 0.1));
+    border-radius: 12px;
+    background: var(--card, #ffffff);
+  }
+  .prod-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 12.5px;
+    min-width: 720px;
+  }
+  .prod-table th, .prod-table td {
+    padding: 8px 10px;
+    border-bottom: 1px solid var(--border, rgba(15, 23, 42, 0.08));
+    text-align: right;
+    white-space: nowrap;
+  }
+  .prod-table th {
+    position: sticky;
+    top: 0;
+    z-index: 2;
+    background: var(--surface-2, #f8fafc);
+    color: var(--muted, #475569);
+    font-size: 11.5px;
+    font-weight: 700;
+  }
+  .prod-table th:nth-child(1), .prod-table td:nth-child(1) {
+    text-align: center;
+    width: 48px;
+    min-width: 48px;
+    position: sticky;
+    left: 0;
+    z-index: 3;
+    background: var(--card, #ffffff);
+  }
+  .prod-table th:nth-child(2), .prod-table td:nth-child(2) {
+    text-align: left;
+    min-width: 210px;
+    max-width: 260px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    position: sticky;
+    left: 48px;
+    z-index: 3;
+    background: var(--card, #ffffff);
+    box-shadow: 1px 0 0 var(--border, rgba(15, 23, 42, 0.08));
+  }
+  .prod-table th:nth-child(1), .prod-table th:nth-child(2) {
+    z-index: 4;
+    background: var(--surface-2, #f8fafc);
+  }
+  .prod-table tr.prod-total-row td {
+    font-weight: 800;
+    background: var(--primary-soft, rgba(37, 99, 235, 0.08)) !important;
+    color: var(--ink, #0f172a);
+    border-bottom: 2px solid var(--primary, #2563eb);
+  }
+  .prod-table tbody tr:hover td {
+    background: rgba(37, 99, 235, 0.04);
+  }
+  .prod-op-name { font-weight: 700; color: var(--ink, #0f172a); }
+  .prod-op-sub { font-size: 10.5px; color: var(--muted, #64748b); font-weight: 500; }
+  .prod-val-zero { color: var(--muted, #94a3b8); opacity: 0.45; }
+  .prod-rank-top { font-weight: 800; color: var(--primary, #2563eb); }
+  .prod-team-badge {
+    display: inline-block;
+    font-size: 9.5px;
+    font-weight: 700;
+    padding: 1px 5px;
+    border-radius: 999px;
+    background: rgba(16, 185, 129, 0.14);
+    color: #059669;
+    margin-left: 5px;
+    vertical-align: middle;
+  }
+  .prod-paste-box {
+    width: 100%;
+    min-height: 98px;
+    resize: vertical;
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 11.5px;
+    line-height: 1.45;
+  }
+  .prod-toggle-lbl {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--ink, #334155);
+    cursor: pointer;
+    padding: 5px 10px;
+    border-radius: 8px;
+    border: 1px solid var(--border, rgba(15, 23, 42, 0.12));
+    background: var(--card, #ffffff);
+  }
+  [data-theme="dark"] .prod-tabs {
+    background: rgba(255, 255, 255, 0.06);
+    border-color: rgba(255, 255, 255, 0.10);
+  }
+  [data-theme="dark"] .prod-tab-btn.active {
+    background: #1e293b;
+    color: #60a5fa;
+  }
+  [data-theme="dark"] .prod-kpi {
+    background: rgba(255, 255, 255, 0.04);
+    border-color: rgba(255, 255, 255, 0.09);
+  }
+  [data-theme="dark"] .prod-shift-btn,
+  [data-theme="dark"] .prod-toggle-lbl {
+    background: rgba(255, 255, 255, 0.05);
+    border-color: rgba(255, 255, 255, 0.14);
+    color: #e2e8f0;
+  }
+  [data-theme="dark"] .prod-shift-btn.active {
+    background: #2563eb;
+    border-color: #2563eb;
+    color: #ffffff;
+  }
+  [data-theme="dark"] .prod-table-wrap,
+  [data-theme="dark"] .prod-table th:nth-child(1),
+  [data-theme="dark"] .prod-table td:nth-child(1),
+  [data-theme="dark"] .prod-table th:nth-child(2),
+  [data-theme="dark"] .prod-table td:nth-child(2) {
+    background: #0f172a;
+    border-color: rgba(255, 255, 255, 0.09);
+  }
+  [data-theme="dark"] .prod-table th,
+  [data-theme="dark"] .prod-table th:nth-child(1),
+  [data-theme="dark"] .prod-table th:nth-child(2) {
+    background: #1e293b;
+    color: #cbd5e1;
+  }
+  [data-theme="dark"] .prod-table td {
+    border-bottom-color: rgba(255, 255, 255, 0.07);
+  }
+  [data-theme="dark"] .prod-table tr.prod-total-row td {
+    background: rgba(59, 130, 246, 0.18) !important;
+    color: #f8fafc;
+    border-bottom-color: #3b82f6;
+  }
+  [data-theme="dark"] .prod-team-badge {
+    background: rgba(16, 185, 129, 0.22);
+    color: #6ee7b7;
+  }
+  @media (max-width: 720px) {
+    .prod-kpi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .prod-table th:nth-child(2), .prod-table td:nth-child(2) { min-width: 155px; max-width: 185px; }
+  }
+
+  
+  /* === SIDEBAR ACCORDION, THIN SCROLLBAR & MINI-RAIL (v525) === */
+  .sb-nav {
+    scrollbar-width: thin;
+    scrollbar-color: transparent transparent;
+  }
+  .sb-nav:hover { scrollbar-color: rgba(100, 116, 139, 0.35) transparent; }
+  .sb-nav::-webkit-scrollbar { width: 4px; }
+  .sb-nav::-webkit-scrollbar-track { background: transparent; }
+  .sb-nav::-webkit-scrollbar-thumb { background: transparent; border-radius: 999px; }
+  .sb-nav:hover::-webkit-scrollbar-thumb { background: rgba(100, 116, 139, 0.38); }
+
+  .sb-collapse-btn {
+    position: absolute;
+    top: 8px;
+    right: 8px;
+    width: 34px;
+    height: 34px;
+    border-radius: 999px;
+    border: 0;
+    background: transparent;
+    color: var(--ink-muted);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    transition: background-color 0.16s ease, color 0.16s ease, transform 0.2s ease;
+    z-index: 4;
+  }
+  .sb-collapse-btn:hover {
+    background: var(--pill-active-bg);
+    color: var(--accent);
+  }
+  .glass-sidebar { position: sticky; }
+
+  .sb-group-lbl.sb-acc-btn {
+    width: 100%;
+    border: 0;
+    background: transparent;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    cursor: pointer;
+    border-radius: 8px;
+    padding: 6px 10px;
+    margin-top: 4px;
+    transition: background-color 0.15s ease, color 0.15s ease;
+    font-family: inherit;
+    text-align: left;
+  }
+  .sb-group-lbl.sb-acc-btn:hover {
+    background: var(--surface);
+    color: var(--ink);
+  }
+  .sb-acc-chev {
+    width: 13px;
+    height: 13px;
+    flex-shrink: 0;
+    opacity: 0.7;
+    transition: transform 0.2s ease;
+  }
+  .sb-group-lbl.sb-acc-btn.is-collapsed .sb-acc-chev {
+    transform: rotate(-90deg);
+  }
+  .nav-pill.sb-group-hidden {
+    display: none !important;
+  }
+
+  /* Desktop Mini-Rail */
+  @media (min-width: 901px) {
+    .glass-sidebar.is-rail {
+      width: 72px !important;
+      min-width: 72px !important;
+      padding: 14px 8px !important;
+      align-items: center;
+    }
+    .glass-sidebar.is-rail .sb-profile {
+      padding: 8px 4px !important;
+      gap: 6px !important;
+      background: transparent !important;
+      border-color: transparent !important;
+    }
+    .glass-sidebar.is-rail .sb-collapse-btn {
+      position: static;
+      margin: 0 auto 4px;
+      transform: scaleX(-1);
+    }
+    .glass-sidebar.is-rail .sb-profile > div:not(.sb-photo-frame),
+    .glass-sidebar.is-rail #sbBioSecBtn,
+    .glass-sidebar.is-rail .sb-group-lbl,
+    .glass-sidebar.is-rail .nav-pill span,
+    .glass-sidebar.is-rail .sb-logout span,
+    .glass-sidebar.is-rail .app-ver-foot {
+      display: none !important;
+    }
+    .glass-sidebar.is-rail .sb-photo-frame {
+      width: 42px !important;
+      height: 42px !important;
+      margin: 0 auto 6px !important;
+    }
+    .glass-sidebar.is-rail .sb-av { font-size: 16px !important; }
+    .glass-sidebar.is-rail .sb-online-dot { width: 10px; height: 10px; right: 1px; bottom: 1px; }
+    .glass-sidebar.is-rail .sb-nav { width: 100%; align-items: center; }
+    .glass-sidebar.is-rail .nav-pill {
+      justify-content: center;
+      padding: 0;
+      width: 44px;
+      min-height: 40px;
+      margin: 0 auto;
+    }
+    .glass-sidebar.is-rail .nav-pill.sb-group-hidden {
+      display: flex !important;
+    }
+    .glass-sidebar.is-rail .nav-pill.role-hidden {
+      display: none !important;
+    }
+    .glass-sidebar.is-rail .sb-logout {
+      width: 44px;
+      padding: 0;
+      margin-left: auto;
+      margin-right: auto;
+    }
+  }
+  @media (max-width: 900px) {
+    .sb-collapse-btn { display: none !important; }
+  }
+
   </style>
 </head>
 <body class="role-pic">
@@ -3497,8 +3837,11 @@
 
   <div class="app-shell">
     <!-- SIDEBAR -->
-    <aside class="glass-sidebar">
-      <div class="sb-profile">
+    <aside class="glass-sidebar" id="appSidebar">
+      <div class="sb-profile" style="position:relative;">
+        <button type="button" class="sb-collapse-btn" id="sbCollapseBtn" onclick="toggleSidebarRail()" title="Ringkas / perluas sidebar" aria-label="Ringkas atau perluas sidebar">
+          <svg aria-hidden="true" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="4"/><line x1="9" y1="3" x2="9" y2="21"/><polyline points="15 10 13 12 15 14"/></svg>
+        </button>
         <div class="sb-photo-frame" onclick="openAvatarPreview()" title="Klik untuk melihat foto profil">
           <div class="sb-av" id="sbUserAvatar">--</div>
           <span class="sb-online-dot" title="Aktif"></span>
@@ -3509,7 +3852,7 @@
       </div>
 
       <nav class="sb-nav">
-        <div class="sb-group-lbl">Operasional</div>
+        <button type="button" class="sb-group-lbl sb-acc-btn" data-acc="operasional" onclick="toggleSbGroup('operasional')"><span>Operasional</span><svg class="sb-acc-chev" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg></button>
         <button type="button" class="nav-pill active" data-view="monitoring" onclick="switchView('monitoring', 'Monitoring Istirahat')">
           <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><polyline points="12 7 12 12 15 15"/></svg>
           <span>Monitoring Istirahat</span>
@@ -3530,8 +3873,12 @@
           <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20"/><line x1="8" y1="7" x2="16" y2="7"/><line x1="8" y1="11" x2="14" y2="11"/></svg>
           <span>Data Bujas</span>
         </button>
+        <button type="button" class="nav-pill" data-view="productivity" onclick="switchView('productivity', 'Productivity')">
+          <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 3v18h18"/><path d="M7 16v-5"/><path d="M12 16V8"/><path d="M17 16v-3"/></svg>
+          <span>Productivity</span>
+        </button>
 
-        <div class="sb-group-lbl">Jadwal &amp; Rekap</div>
+        <button type="button" class="sb-group-lbl sb-acc-btn" data-acc="jadwal" onclick="toggleSbGroup('jadwal')"><span>Jadwal &amp; Rekap</span><svg class="sb-acc-chev" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg></button>
         <button type="button" class="nav-pill" data-view="kalender" onclick="switchView('kalender', 'Kalender Shift')">
           <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
           <span>Kalender Shift</span>
@@ -3545,7 +3892,7 @@
           <span>Peringkat Tim</span>
         </button>
 
-        <div class="sb-group-lbl">Manajemen PIC</div>
+        <button type="button" class="sb-group-lbl sb-acc-btn" data-acc="pic" onclick="toggleSbGroup('pic')"><span>Manajemen PIC</span><svg class="sb-acc-chev" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg></button>
         <button type="button" class="nav-pill" data-view="anggota" onclick="switchView('anggota', 'Anggota Tim')">
           <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/></svg>
           <span>Anggota Tim</span>
@@ -3999,6 +4346,96 @@
           </div>
           <div id="bujasCatPills" style="display:flex; gap:6px; flex-wrap:wrap;"></div>
           <div class="bujas-grid" id="bujasGrid"></div>
+        </section>
+      </div>
+
+      <!-- VIEW: PRODUCTIVITY (OUTBOUND & BAGGING) -->
+      <div class="view-pane" id="view-productivity">
+        <section class="glass-card" style="display:flex; flex-direction:column; gap:14px;">
+          <div style="display:flex; align-items:center; justify-content:space-between; gap:10px; flex-wrap:wrap;">
+            <div style="display:flex; align-items:center; gap:12px; flex-wrap:wrap;">
+              <div class="prod-tabs" role="tablist" aria-label="Kategori Productivity">
+                <button type="button" class="prod-tab-btn active" id="prodTabOutbound" onclick="switchProductivityTab('outbound')">Outbound</button>
+                <button type="button" class="prod-tab-btn" id="prodTabBagging" onclick="switchProductivityTab('bagging')">Bagging</button>
+              </div>
+              <span class="badge b-off" id="prodCountBadge">0 Operator</span>
+              <span id="prodUpdatedMeta" style="font-size:11.5px; color:var(--muted);">Belum ada data</span>
+            </div>
+            <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
+              <button type="button" class="btn btn-ghost btn-sm" onclick="copyProductivityTable()">Salin Tabel</button>
+              <button type="button" class="btn btn-ghost btn-sm" onclick="exportProductivityCsv()">Unduh CSV</button>
+            </div>
+          </div>
+
+          <div id="prodReadonlyBanner" style="display:none; font-size:12px; color:var(--muted); background:var(--surface-2, rgba(15,23,42,0.04)); border:1px solid var(--border, rgba(15,23,42,0.08)); border-radius:10px; padding:8px 12px;">
+            Mode baca saja. Update / paste data Productivity hanya dapat dilakukan oleh <strong>Team Lead</strong> atau <strong>PIC</strong>.
+          </div>
+          <div id="prodEditorCard" style="background:var(--surface-2, rgba(15,23,42,0.03)); border:1px solid var(--border, rgba(15,23,42,0.08)); border-radius:12px; padding:12px; display:flex; flex-direction:column; gap:8px;">
+            <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; flex-wrap:wrap;">
+              <strong style="font-size:13px;" id="prodPasteTitle">Input Data Productivity Outbound</strong>
+              <span style="font-size:11px; color:var(--muted);">Dukung multi-paste bertahap (halaman 1, 2, 3…). Duplikat digabung otomatis berdasarkan Ops ID / Email.</span>
+            </div>
+            <textarea id="prodRawInput" class="field prod-paste-box" placeholder="Paste data mentah dari SPX Dashboard /Productivity di sini…"></textarea>
+            <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+              <button type="button" class="btn btn-primary btn-sm" onclick="applyProductivityPaste('merge')">+ Tambah Paste</button>
+              <button type="button" class="btn btn-ghost btn-sm" onclick="applyProductivityPaste('replace')">Ganti Data</button>
+              <button type="button" class="btn btn-ghost btn-sm" style="color:var(--danger);" onclick="clearProductivityData()">Hapus Data</button>
+              <span id="prodParseStatus" style="font-size:11.5px; color:var(--muted); margin-left:auto;"></span>
+            </div>
+          </div>
+
+          <div class="prod-kpi-grid">
+            <div class="prod-kpi">
+              <div class="prod-kpi-lbl">Total Output</div>
+              <div class="prod-kpi-val" id="prodKpiTotal">0</div>
+              <div class="prod-kpi-sub" id="prodKpiWindow">Semua Jam</div>
+            </div>
+            <div class="prod-kpi">
+              <div class="prod-kpi-lbl">Operator Aktif</div>
+              <div class="prod-kpi-val" id="prodKpiOps">0</div>
+              <div class="prod-kpi-sub" id="prodKpiTeam">0 Tim B terdeteksi</div>
+            </div>
+            <div class="prod-kpi">
+              <div class="prod-kpi-lbl">Rata-rata / Jam</div>
+              <div class="prod-kpi-val" id="prodKpiAvg">0</div>
+              <div class="prod-kpi-sub">Total ÷ Jam Aktif</div>
+            </div>
+            <div class="prod-kpi">
+              <div class="prod-kpi-lbl">Jam Tertinggi</div>
+              <div class="prod-kpi-val" id="prodKpiPeak">-</div>
+              <div class="prod-kpi-sub" id="prodKpiPeakVal">0 output</div>
+            </div>
+          </div>
+
+          <div style="display:flex; flex-direction:column; gap:8px;">
+            <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+              <div class="prod-shift-pills">
+                <button type="button" class="prod-shift-btn active" data-shift="all" onclick="setProductivityShift('all')">Semua Jam</button>
+                <button type="button" class="prod-shift-btn" data-shift="s1" onclick="setProductivityShift('s1')">Shift 1 (00:01–09:00)</button>
+                <button type="button" class="prod-shift-btn" data-shift="s2" onclick="setProductivityShift('s2')">Shift 2 (08:00–17:00)</button>
+                <button type="button" class="prod-shift-btn" data-shift="s3" onclick="setProductivityShift('s3')">Shift 3 (15:00–23:59)</button>
+              </div>
+            </div>
+            <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+              <label style="font-size:11.5px; color:var(--muted); display:inline-flex; align-items:center; gap:5px;">
+                Dari
+                <select id="prodHourStart" class="field" style="width:92px; padding:5px 8px; font-size:12px;" onchange="onProductivityHourChange()"></select>
+              </label>
+              <label style="font-size:11.5px; color:var(--muted); display:inline-flex; align-items:center; gap:5px;">
+                s/d
+                <select id="prodHourEnd" class="field" style="width:92px; padding:5px 8px; font-size:12px;" onchange="onProductivityHourChange()"></select>
+              </label>
+              <label class="prod-toggle-lbl">
+                <input type="checkbox" id="prodTeamOnly" onchange="renderProductivity()">
+                <span>Hanya Tim B</span>
+              </label>
+              <input type="text" id="prodSearchInput" class="field" style="flex:1; min-width:170px; max-width:260px; padding:6px 10px; font-size:12px;" placeholder="Cari nama, Ops ID, atau email…" oninput="renderProductivity()">
+            </div>
+          </div>
+
+          <div class="prod-table-wrap" id="prodTableWrap">
+            <div style="padding:28px 16px; text-align:center; color:var(--muted); font-size:13px;">Belum ada data Productivity. Paste data mentah di atas lalu klik <strong>+ Tambah Paste</strong>.</div>
+          </div>
         </section>
       </div>
 
@@ -4933,6 +5370,7 @@
     if (view === 'monitoring-lh' && typeof renderMonDashboard === 'function') renderMonDashboard();
     if (view === 'schedule' && typeof renderSchedules === 'function') renderSchedules();
     if (view === 'bujas' && typeof renderBujas === 'function') renderBujas();
+    if (view === 'productivity' && typeof renderProductivity === 'function') renderProductivity();
     if (view === 'kalender' && typeof renderCalendar === 'function') renderCalendar();
     if (view === 'rekap' && typeof renderRekap === 'function') renderRekap();
     if (view === 'anggota' && typeof renderAnggota === 'function') renderAnggota();
@@ -5264,6 +5702,7 @@
       if (isGuest) {
         if (v === 'schedule') show = cfg.permGuestSchedule !== false;
         else if (v === 'monitoring-lh') show = cfg.permGuestPending !== false;
+        else if (v === 'productivity') show = true;
         else show = false;
       } else if (!isPic) {
         const myP = getEffectiveOpPerms(currentUserId);
@@ -5287,7 +5726,7 @@
     const mobileMenuBioBtn = document.getElementById('mobileMenuBioBtn'); if (mobileMenuBioBtn) mobileMenuBioBtn.style.display = isGuest ? 'none' : '';
     if (typeof updatePersonalStripBadges === 'function') updatePersonalStripBadges();
     const dockMenuBtn = document.getElementById('dockMenuBtn');
-    if (dockMenuBtn) dockMenuBtn.style.display = isGuest ? 'none' : '';
+    if (dockMenuBtn) dockMenuBtn.style.display = '';
 
     // Hide empty sidebar group labels when all items under them are hidden
     document.querySelectorAll('.sb-nav .sb-group-lbl').forEach(lbl => {
@@ -5299,14 +5738,16 @@
       }
       lbl.style.display = anyVisible ? '' : 'none';
     });
+    if (typeof applySbGroups === 'function') applySbGroups();
 
     // Enforce safe landing view if current view is restricted
     const activePane = document.querySelector('.view-pane.active');
     const curView = activePane ? activePane.id.replace('view-', '') : 'monitoring';
     if (isGuest) {
-      if (curView === 'schedule' && cfg.permGuestSchedule === false && cfg.permGuestPending !== false) switchView('monitoring-lh', 'Pending Line Haul');
+      if (curView === 'productivity') { /* allowed in Guest mode (read-only) */ }
+      else if (curView === 'schedule' && cfg.permGuestSchedule === false && cfg.permGuestPending !== false) switchView('monitoring-lh', 'Pending Line Haul');
       else if (curView === 'monitoring-lh' && cfg.permGuestPending === false && cfg.permGuestSchedule !== false) switchView('schedule', 'Schedule Outbound');
-      else if (curView !== 'schedule' && curView !== 'monitoring-lh') switchView(cfg.permGuestSchedule !== false ? 'schedule' : 'monitoring-lh', cfg.permGuestSchedule !== false ? 'Schedule Outbound' : 'Pending Line Haul');
+      else if (curView !== 'schedule' && curView !== 'monitoring-lh') switchView(cfg.permGuestSchedule !== false ? 'schedule' : (cfg.permGuestPending !== false ? 'monitoring-lh' : 'productivity'), cfg.permGuestSchedule !== false ? 'Schedule Outbound' : (cfg.permGuestPending !== false ? 'Pending Line Haul' : 'Productivity'));
     } else if (!isPic && (() => { const myP = getEffectiveOpPerms(currentUserId); return curView === 'admin' || (curView === 'report' && !myP.report) || (curView === 'bujas' && !myP.bujas) || (curView === 'anggota' && !myP.anggota) || (curView === 'peringkat' && !myP.leaderboard) || (curView === 'rekap' && !myP.rtt); })()) {
       switchView('monitoring', 'Monitoring Istirahat');
     }
@@ -12413,6 +12854,7 @@
       destEmailList: typeof destEmailList !== 'undefined' ? destEmailList : [],
       ccEmailList: typeof ccEmailList !== 'undefined' ? ccEmailList : [],
       bpAssignments: typeof bpAssignments !== 'undefined' ? bpAssignments : {},
+      productivityData: typeof getProductivityStore === 'function' ? getProductivityStore() : { outbound: { hours: [], updatedAt: '', items: {} }, bagging: { hours: [], updatedAt: '', items: {} } },
       auditLogs: typeof auditLogs !== 'undefined' ? auditLogs : []
     };
   }
@@ -12490,6 +12932,7 @@
           <span class="badge b-late" id="mobileNotifCountBadge" style="display:none;">0</span>
         </button>
         <button type="button" class="btn btn-ghost" style="justify-content:flex-start; gap:10px;" data-view="bujas" onclick="closeMobileMenu(); switchView('bujas', 'Data Bujas')"><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20"/><line x1="8" y1="7" x2="16" y2="7"/><line x1="8" y1="11" x2="14" y2="11"/></svg><span>Data Bujas</span></button>
+        <button type="button" class="btn btn-ghost" style="justify-content:flex-start; gap:10px;" data-view="productivity" onclick="closeMobileMenu(); switchView('productivity', 'Productivity')"><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 3v18h18"/><path d="M7 16v-5"/><path d="M12 16V8"/><path d="M17 16v-3"/></svg><span>Productivity</span></button>
         <button type="button" class="btn btn-ghost" style="justify-content:flex-start; gap:10px;" data-view="kalender" onclick="closeMobileMenu(); switchView('kalender', 'Kalender Shift')"><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="3" y1="10" x2="21" y2="10"/></svg><span>Kalender Shift</span></button>
         <button type="button" class="btn btn-ghost" style="justify-content:flex-start; gap:10px;" data-view="rekap" onclick="closeMobileMenu(); switchView('rekap', 'Rekap Kehadiran')"><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg><span>Rekap Kehadiran</span></button>
         <button type="button" class="btn btn-ghost" style="justify-content:flex-start; gap:10px;" data-view="peringkat" onclick="closeMobileMenu(); switchView('peringkat', 'Peringkat Tim')"><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 2H6v7a6 6 0 0 0 12 0V2Z"/><path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"/><path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"/><path d="M4 22h16"/></svg><span>Peringkat Tim</span></button>
@@ -15299,6 +15742,42 @@ ${top3}`, action: null };
     }
     if (d.adminConfig && typeof d.adminConfig === 'object') Object.assign(adminConfig, d.adminConfig);
     if (Array.isArray(d.bujasItems) && d.bujasItems.length) bujasItems = d.bujasItems;
+    if (d.productivityData && typeof d.productivityData === 'object' && typeof setProductivityStore === 'function') {
+      const decodeBucket = (bk) => {
+        if (!bk || typeof bk !== 'object') return { hours: [], updatedAt: '', items: {} };
+        const decodedItems = {};
+        if (bk.items && typeof bk.items === 'object') {
+          Object.keys(bk.items).forEach(k => {
+            const it = bk.items[k];
+            if (!it || typeof it !== 'object') return;
+            const realKey = (it.key && String(it.key)) || decodeFbKey(k);
+            const decHourly = {};
+            if (it.hourly && typeof it.hourly === 'object') {
+              Object.keys(it.hourly).forEach(hk => {
+                decHourly[decodeFbKey(hk)] = Number(it.hourly[hk]) || 0;
+              });
+            }
+            decodedItems[realKey] = {
+              key: realKey,
+              opsId: it.opsId || '',
+              nama: it.nama || '',
+              isEmail: !!it.isEmail,
+              hourly: decHourly,
+              rawTotal: Number(it.rawTotal) || 0
+            };
+          });
+        }
+        return {
+          hours: Array.isArray(bk.hours) ? bk.hours : [],
+          updatedAt: bk.updatedAt || '',
+          items: decodedItems
+        };
+      };
+      setProductivityStore({
+        outbound: decodeBucket(d.productivityData.outbound),
+        bagging: decodeBucket(d.productivityData.bagging)
+      }, true);
+    }
     if (Array.isArray(d.schMasterData)) {
       schMasterData = d.schMasterData;
       try { localStorage.setItem('otb_preview_schedule_v1', JSON.stringify(schMasterData)); } catch (e) {}
@@ -15362,6 +15841,7 @@ ${top3}`, action: null };
     if (typeof renderRekap === 'function') renderRekap();
     if (typeof renderLeaderboard === 'function') renderLeaderboard();
     if (typeof renderBujas === 'function') renderBujas();
+    if (typeof renderProductivity === 'function') renderProductivity();
     if (typeof renderLiveBroadcastBanner === 'function') renderLiveBroadcastBanner();
     saveLocalState();
     if (_needsFotoFetch && (!_fotosLoadedFromCloud || _forceFotoRefresh)) fetchCloudFotosOnce_(_forceFotoRefresh);
@@ -15750,14 +16230,29 @@ ${top3}`, action: null };
       lhScheme: s.lhScheme
     });
 
+    const productivityAi = typeof buildProductivityAiSummary_ === 'function' ? buildProductivityAiSummary_() : null;
     const contextSummary = ctx.role === 'TAMU'
       ? {
           waktuSekarangWIB,
           fokusPermintaan: attachment?.type === 'context' ? attachment.focus : null,
-          shifting: { shiftTimHariIni: todaySh.fullTitle || todaySh.short || '-', jamKerja: todaySh.hours || '-', libur: todaySh.holiday || '', jendelaAktif: swNow.shiftName, batasResetBerikutnya: swNow.label, jadwalShift7Hari },
+          shifting: {
+            shiftTimHariIni: todaySh.fullTitle || todaySh.short || '-',
+            jamKerjaHariIni: todaySh.hours || '-',
+            liburNasional: todaySh.holiday || '',
+            jendelaShiftAktif: swNow.shiftName,
+            batasResetShiftBerikutnya: swNow.label,
+            jadwalShift7Hari
+          },
+          ringkasanStatistik: {
+            totalJadwal: schList.length,
+            productivityOutboundTotal: productivityAi ? productivityAi.outbound.totalOutput : 0,
+            productivityOutboundOps: productivityAi ? productivityAi.outbound.totalOperator : 0,
+            productivityBaggingTotal: productivityAi ? productivityAi.bagging.totalOutput : 0,
+            productivityBaggingOps: productivityAi ? productivityAi.bagging.totalOperator : 0
+          },
           totalJadwal: schList.length,
           schedules: schList.map(mapScheduleForAi),
-          totalPendingLH: monList.length
+          productivity: productivityAi
         }
       : {
           waktuSekarangWIB,
@@ -15779,7 +16274,11 @@ ${top3}`, action: null };
             statusIstirahat: { sedang, selesai, standbyBelumIstirahat: belum, terlambat },
             totalJadwal: schList.length,
             totalBujas: typeof bujasItems !== 'undefined' ? bujasItems.length : 0,
-            totalPendingLH: monList.length
+            totalPendingLH: monList.length,
+            productivityOutboundTotal: productivityAi ? productivityAi.outbound.totalOutput : 0,
+            productivityOutboundOps: productivityAi ? productivityAi.outbound.totalOperator : 0,
+            productivityBaggingTotal: productivityAi ? productivityAi.bagging.totalOutput : 0,
+            productivityBaggingOps: productivityAi ? productivityAi.bagging.totalOperator : 0
           },
           members: mList.map(m => ({
             id: m.id,
@@ -15799,7 +16298,8 @@ ${top3}`, action: null };
           pendingLHSample: monList.slice(0, 60),
           gatesCount: liveGates.length,
           gates: liveGates.map(g => ({ name: g.name || g.id || '-', pic: g.pic || '-', routes: Array.isArray(g.routes) ? g.routes : [] })),
-          bpAssignments: (typeof bpAssignments !== 'undefined' && bpAssignments && typeof bpAssignments === 'object') ? bpAssignments : {}
+          bpAssignments: (typeof bpAssignments !== 'undefined' && bpAssignments && typeof bpAssignments === 'object') ? bpAssignments : {},
+          productivity: productivityAi
         };
 
     const candidateModels = effectiveMode === 'pro-deep'
@@ -15815,7 +16315,9 @@ ${top3}`, action: null };
       `Role aktif: ${ctx.role} | Hak Mutasi Data: ${ctx.canMutate ? 'YA (boleh mengusulkan aksi konfirmasi)' : 'TIDAK (STRICT READ-ONLY)'}.`,
       ctx.canMutate
         ? 'Jika diminta mengubah data (toggle_break, update_max_break, broadcast), kembalikan field "action" pada JSON; jika hanya tanya-jawab set "action": null.'
-        : 'DILARANG KERAS mengisi field "action" (selalu set "action": null).',
+        : (ctx.role === 'TAMU'
+            ? 'Mode TAMU (hanya baca): Anda hanya diizinkan melaporkan data Productivity (Outbound & Bagging) serta Jadwal/Shift umum. Jika ditanya data internal Tim B (absensi, izin/sakit/cuti, rekap bulanan, status istirahat, Data Bujas, atau pending internal), sampaikan dengan sopan bahwa informasi tersebut hanya dapat diakses oleh anggota internal Tim B. Aksi perubahan data hanya tersedia untuk Team Lead dan PIC. DILARANG KERAS mengisi field "action" (selalu set "action": null).'
+            : 'Anda memiliki akses baca penuh untuk melaporkan seluruh data operasional (termasuk Productivity Outbound & Bagging, jadwal, anggota, rekap, pending LH, gate, dan bujas), tetapi HANYA sebatas laporan. Aksi perubahan data hanya tersedia untuk Team Lead dan PIC. DILARANG KERAS mengisi field "action" (selalu set "action": null).'),
       'Kembalikan HANYA JSON valid: { "reasoning": ["2-4 langkah singkat verifikasi/analisis"], "text": "string jawaban utama", "action": null | { "title": "string", "desc": "string", "type": "string", "params": {} } }.'
     ].join('\n');
 
@@ -16332,6 +16834,800 @@ ${top3}`, action: null };
       sessionStorage.setItem('otb_pwa_dismissed', '1');
       if (banner) banner.style.display = 'none';
     };
+  })();
+  </script>
+  <script>
+  (function() {
+    var PROD_STORAGE_KEY = 'otb_productivity_v1';
+    window.prodActiveTab = 'outbound';
+    window.prodShiftPreset = 'all';
+
+    function emptyBucket() {
+      return { hours: [], updatedAt: '', items: {} };
+    }
+
+    function loadProdStore() {
+      try {
+        var raw = localStorage.getItem(PROD_STORAGE_KEY);
+        if (!raw) return { outbound: emptyBucket(), bagging: emptyBucket() };
+        var parsed = JSON.parse(raw);
+        return {
+          outbound: (parsed && parsed.outbound && typeof parsed.outbound === 'object') ? Object.assign(emptyBucket(), parsed.outbound) : emptyBucket(),
+          bagging: (parsed && parsed.bagging && typeof parsed.bagging === 'object') ? Object.assign(emptyBucket(), parsed.bagging) : emptyBucket()
+        };
+      } catch (e) {
+        return { outbound: emptyBucket(), bagging: emptyBucket() };
+      }
+    }
+
+    function canEditProductivity_() {
+      if (typeof canPerformAction === 'function') return !!canPerformAction();
+      return (typeof currentRole !== 'undefined' && currentRole !== 'TAMU');
+    }
+
+    function saveProdStore(store, fromCloud) {
+      try {
+        localStorage.setItem(PROD_STORAGE_KEY, JSON.stringify(store));
+      } catch (e) {}
+      if (!fromCloud && canEditProductivity_() && typeof scheduleCloudSync === 'function') {
+        scheduleCloudSync(['productivityData']);
+      }
+    }
+
+    window.getProductivityStore = function() {
+      return loadProdStore();
+    };
+
+    window.setProductivityStore = function(nextStore, fromCloud) {
+      var clean = {
+        outbound: (nextStore && nextStore.outbound && typeof nextStore.outbound === 'object') ? Object.assign(emptyBucket(), nextStore.outbound) : emptyBucket(),
+        bagging: (nextStore && nextStore.bagging && typeof nextStore.bagging === 'object') ? Object.assign(emptyBucket(), nextStore.bagging) : emptyBucket()
+      };
+      saveProdStore(clean, fromCloud !== false);
+    };
+
+    function summarizeBucketForAi_(bucket) {
+      var hrs = sortHoursDesc_(bucket && bucket.hours ? bucket.hours : []);
+      var items = (bucket && bucket.items && typeof bucket.items === 'object') ? bucket.items : {};
+      var teamSet = getTeamOpsSet_();
+      var ops = [];
+      var hourTotals = {};
+      hrs.forEach(function(h) { hourTotals[h] = 0; });
+      var grandTotal = 0;
+      var totalManHours = 0;
+
+      Object.keys(items).forEach(function(k) {
+        var it = items[k];
+        if (!it) return;
+        var total = 0;
+        var jamAktif = 0;
+        var hMap = {};
+        hrs.forEach(function(h) {
+          var v = (it.hourly && it.hourly[h] != null) ? Number(it.hourly[h]) : 0;
+          if (isNaN(v)) v = 0;
+          if (v > 0) {
+            hMap[h] = v;
+            jamAktif++;
+          }
+          total += v;
+          hourTotals[h] += v;
+        });
+        if (total <= 0) return;
+        grandTotal += total;
+        totalManHours += jamAktif;
+        ops.push({
+          opsId: it.opsId,
+          nama: it.nama,
+          timB: !it.isEmail && !!teamSet[String(it.opsId || '').trim().toLowerCase()],
+          total: total,
+          jamAktif: jamAktif,
+          avgPerJam: jamAktif > 0 ? Math.round(total / jamAktif) : 0,
+          perJam: hMap
+        });
+      });
+
+      ops.sort(function(a, b) {
+        if (b.total !== a.total) return b.total - a.total;
+        return b.avgPerJam - a.avgPerJam;
+      });
+      ops.forEach(function(o, i) { o.rank = i + 1; });
+
+      var peakHour = '-';
+      var peakVal = 0;
+      hrs.forEach(function(h) {
+        if (hourTotals[h] > peakVal) {
+          peakVal = hourTotals[h];
+          peakHour = h;
+        }
+      });
+
+      return {
+        updatedAt: (bucket && bucket.updatedAt) || '',
+        hours: hrs,
+        totalOperator: ops.length,
+        totalOutput: grandTotal,
+        overallAvgPerHour: totalManHours > 0 ? Math.round(grandTotal / totalManHours) : 0,
+        peakHour: peakHour,
+        peakVal: peakVal,
+        hourTotals: hourTotals,
+        operators: ops
+      };
+    }
+
+    window.buildProductivityAiSummary_ = function() {
+      var store = loadProdStore();
+      return {
+        outbound: summarizeBucketForAi_(store.outbound),
+        bagging: summarizeBucketForAi_(store.bagging)
+      };
+    };
+
+    function escHtml_(s) {
+      return String(s == null ? '' : s)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    function normHour_(h) {
+      var m = String(h || '').trim().match(/^(\d{1,2}):(\d{2})$/);
+      if (!m) return '';
+      var hh = parseInt(m[1], 10);
+      if (isNaN(hh) || hh < 0 || hh > 23) return '';
+      return (hh < 10 ? '0' : '') + hh + ':00';
+    }
+
+    function hourToNum_(h) {
+      var m = String(h || '').match(/^(\d{2}):/);
+      return m ? parseInt(m[1], 10) : -1;
+    }
+
+    function sortHoursDesc_(arr) {
+      var uniq = {};
+      (arr || []).forEach(function(h) {
+        var nh = normHour_(h);
+        if (nh) uniq[nh] = true;
+      });
+      return Object.keys(uniq).sort(function(a, b) {
+        return hourToNum_(b) - hourToNum_(a);
+      });
+    }
+
+    function isIntToken_(s) {
+      return /^\d[\d,\.]*$/.test(String(s || '').trim());
+    }
+
+    function toInt_(s) {
+      var cleaned = String(s || '').replace(/[^\d]/g, '');
+      return cleaned ? parseInt(cleaned, 10) : 0;
+    }
+
+    function cleanOperatorName_(name) {
+      return String(name || '')
+        .replace(/\s*(Top\s*[1-9]\d*)$/i, '')
+        .replace(/\s+/g, ' ')
+        .trim();
+    }
+
+    function parseOperatorHeader_(line) {
+      var t = String(line || '').trim();
+      if (!t) return null;
+      // Format 1: [Ops123456]Nama (optional Top1..Top5)
+      var mOps = t.match(/^\[([A-Za-z0-9_-]+)\]\s*(.+)$/);
+      if (mOps) {
+        var opsId = mOps[1].trim();
+        var nama = cleanOperatorName_(mOps[2]);
+        if (!nama) nama = opsId;
+        return { key: 'ops:' + opsId.toLowerCase(), opsId: opsId, nama: nama, isEmail: false };
+      }
+      // Format 2: email-only operator (e.g. ugbm_sugiarto.sugiarto@spx-external.com)
+      if (/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(t)) {
+        var em = t.toLowerCase();
+        var shortName = t.split('@')[0].replace(/[._]+/g, ' ').trim();
+        return { key: 'email:' + em, opsId: t, nama: shortName || t, isEmail: true };
+      }
+      return null;
+    }
+
+    function parseProductivityRaw_(rawText) {
+      var text = String(rawText || '').replace(/\r/g, '');
+      var lines = text.split('\n').map(function(l) { return l.trim(); });
+      var updatedAt = '';
+      var mUpd = text.match(/Updated\s+at\s+(\d{1,2}:\d{2}:\d{2})/i);
+      if (mUpd) updatedAt = mUpd[1];
+
+      // Detect hour header sequence (consecutive HH:00 tokens, >= 2)
+      var hours = [];
+      var hdrEndIdx = -1;
+      for (var i = 0; i < lines.length; i++) {
+        // Tab-separated header row fallback
+        if (lines[i].indexOf('\t') !== -1 && /\b\d{1,2}:00\b/.test(lines[i])) {
+          var cols = lines[i].split('\t').map(normHour_).filter(Boolean);
+          if (cols.length >= 2) {
+            hours = cols;
+            hdrEndIdx = i;
+            break;
+          }
+        }
+        var nh = normHour_(lines[i]);
+        if (nh) {
+          var run = [nh];
+          var j = i + 1;
+          while (j < lines.length) {
+            var nh2 = normHour_(lines[j]);
+            if (nh2) {
+              run.push(nh2);
+              j++;
+            } else {
+              break;
+            }
+          }
+          if (run.length >= 2) {
+            hours = run;
+            hdrEndIdx = j - 1;
+            break;
+          }
+        }
+      }
+
+      var items = {};
+      var parsedCount = 0;
+      var numHours = hours.length;
+
+      function upsertRow_(op, totalVal, hVals) {
+        var hMap = {};
+        for (var k = 0; k < numHours; k++) {
+          hMap[hours[k]] = (hVals[k] != null && !isNaN(hVals[k])) ? hVals[k] : 0;
+        }
+        var rowTotal = totalVal;
+        if (rowTotal == null || isNaN(rowTotal)) {
+          rowTotal = 0;
+          Object.keys(hMap).forEach(function(hk) { rowTotal += hMap[hk]; });
+        }
+        items[op.key] = {
+          key: op.key,
+          opsId: op.opsId,
+          nama: op.nama,
+          isEmail: !!op.isEmail,
+          hourly: hMap,
+          rawTotal: rowTotal
+        };
+        parsedCount++;
+      }
+
+      // Pass 1: TSV single-line rows if present
+      if (numHours >= 2) {
+        for (var tIdx = hdrEndIdx + 1; tIdx < lines.length; tIdx++) {
+          var rawLine = lines[tIdx];
+          if (rawLine.indexOf('\t') === -1) continue;
+          var parts = rawLine.split('\t').map(function(p) { return p.trim(); });
+          var opTsv = parseOperatorHeader_(parts[0]);
+          if (!opTsv) continue;
+          var nums = parts.slice(1).filter(isIntToken_).map(toInt_);
+          if (nums.length >= numHours + 1) {
+            upsertRow_(opTsv, nums[0], nums.slice(1, 1 + numHours));
+          } else if (nums.length === numHours) {
+            upsertRow_(opTsv, null, nums);
+          }
+        }
+      }
+
+      // Pass 2: Standard SPX multi-line copy-paste
+      var startIdx = (hdrEndIdx >= 0) ? hdrEndIdx + 1 : 0;
+      var idx = startIdx;
+      while (idx < lines.length) {
+        var line = lines[idx];
+        if (!line) { idx++; continue; }
+        var op = parseOperatorHeader_(line);
+        if (!op) { idx++; continue; }
+
+        // Look ahead for optional TopN / Event line, then (numHours + 1) integer lines
+        var p = idx + 1;
+        while (p < lines.length) {
+          var peek = lines[p];
+          if (!peek || /^Top\s*[1-9]\d*$/i.test(peek) || /^IDO\d+EVENT\d+/i.test(peek)) {
+            p++;
+            continue;
+          }
+          break;
+        }
+        var collected = [];
+        var q = p;
+        while (q < lines.length && collected.length < (numHours > 0 ? numHours + 1 : 13)) {
+          var tk = lines[q];
+          if (!tk) { q++; continue; }
+          if (parseOperatorHeader_(tk)) break;
+          if (!isIntToken_(tk)) break;
+          collected.push(toInt_(tk));
+          q++;
+        }
+
+        if (numHours >= 2 && collected.length >= numHours + 1) {
+          upsertRow_(op, collected[0], collected.slice(1, 1 + numHours));
+          idx = q;
+          continue;
+        } else if (numHours >= 2 && collected.length === numHours) {
+          upsertRow_(op, null, collected);
+          idx = q;
+          continue;
+        }
+        idx++;
+      }
+
+      return {
+        hours: sortHoursDesc_(hours),
+        updatedAt: updatedAt,
+        items: items,
+        count: parsedCount
+      };
+    }
+
+    window.parseProductivityRaw_ = parseProductivityRaw_;
+
+    function getTeamOpsSet_() {
+      var set = {};
+      try {
+        if (Array.isArray(members)) {
+          members.forEach(function(m) {
+            if (m && m.id) set[String(m.id).trim().toLowerCase()] = true;
+          });
+        }
+      } catch (e) {}
+      return set;
+    }
+
+    function populateHourSelects_(hours) {
+      var selStart = document.getElementById('prodHourStart');
+      var selEnd = document.getElementById('prodHourEnd');
+      if (!selStart || !selEnd) return;
+      var asc = (hours || []).slice().sort(function(a, b) {
+        return hourToNum_(a) - hourToNum_(b);
+      });
+      var prevS = selStart.value;
+      var prevE = selEnd.value;
+      var optHtml = '<option value="">Semua</option>' + asc.map(function(h) {
+        return '<option value="' + h + '">' + h + '</option>';
+      }).join('');
+      selStart.innerHTML = optHtml;
+      selEnd.innerHTML = optHtml;
+      if (prevS && asc.indexOf(prevS) !== -1) selStart.value = prevS;
+      if (prevE && asc.indexOf(prevE) !== -1) selEnd.value = prevE;
+    }
+
+    function getActiveHours_(allHours) {
+      var desc = sortHoursDesc_(allHours);
+      if (!desc.length) return [];
+      var preset = window.prodShiftPreset || 'all';
+      var startH = '';
+      var endH = '';
+      if (preset === 's1') { startH = '00:00'; endH = '09:00'; }
+      else if (preset === 's2') { startH = '08:00'; endH = '17:00'; }
+      else if (preset === 's3') { startH = '15:00'; endH = '23:00'; }
+      else {
+        var elS = document.getElementById('prodHourStart');
+        var elE = document.getElementById('prodHourEnd');
+        startH = elS ? elS.value : '';
+        endH = elE ? elE.value : '';
+      }
+      if (!startH && !endH) return desc;
+      var sNum = startH ? hourToNum_(startH) : 0;
+      var eNum = endH ? hourToNum_(endH) : 23;
+      return desc.filter(function(h) {
+        var hn = hourToNum_(h);
+        if (sNum <= eNum) return hn >= sNum && hn <= eNum;
+        return hn >= sNum || hn <= eNum;
+      });
+    }
+
+    function getWindowLabel_(activeHours) {
+      var preset = window.prodShiftPreset || 'all';
+      if (preset === 's1') return 'Shift 1 (00:01–09:00)';
+      if (preset === 's2') return 'Shift 2 (08:00–17:00)';
+      if (preset === 's3') return 'Shift 3 (15:00–23:59)';
+      var elS = document.getElementById('prodHourStart');
+      var elE = document.getElementById('prodHourEnd');
+      var s = elS ? elS.value : '';
+      var e = elE ? elE.value : '';
+      if (s || e) return (s || '00:00') + ' – ' + (e || '23:00');
+      if (activeHours && activeHours.length) {
+        var asc = activeHours.slice().sort(function(a, b) { return hourToNum_(a) - hourToNum_(b); });
+        return 'Semua Jam (' + asc[0] + '–' + asc[asc.length - 1] + ')';
+      }
+      return 'Semua Jam';
+    }
+
+    function buildFilteredData_() {
+      var store = loadProdStore();
+      var tab = window.prodActiveTab === 'bagging' ? 'bagging' : 'outbound';
+      var bucket = store[tab] || emptyBucket();
+      var allHours = sortHoursDesc_(bucket.hours);
+      var activeHours = getActiveHours_(allHours);
+      var teamSet = getTeamOpsSet_();
+      var teamOnlyEl = document.getElementById('prodTeamOnly');
+      var teamOnly = !!(teamOnlyEl && teamOnlyEl.checked);
+      var qEl = document.getElementById('prodSearchInput');
+      var q = qEl ? String(qEl.value || '').trim().toLowerCase() : '';
+
+      var rows = [];
+      var teamDetected = 0;
+      Object.keys(bucket.items || {}).forEach(function(k) {
+        var it = bucket.items[k];
+        if (!it) return;
+        var isTeamB = !it.isEmail && !!teamSet[String(it.opsId || '').trim().toLowerCase()];
+        if (teamOnly && !isTeamB) return;
+        if (q) {
+          var hay = (String(it.nama || '') + ' ' + String(it.opsId || '')).toLowerCase();
+          if (hay.indexOf(q) === -1) return;
+        }
+        var total = 0;
+        var activeHrsCount = 0;
+        var hMap = {};
+        activeHours.forEach(function(h) {
+          var v = (it.hourly && it.hourly[h] != null) ? Number(it.hourly[h]) : 0;
+          if (isNaN(v)) v = 0;
+          hMap[h] = v;
+          total += v;
+          if (v > 0) activeHrsCount++;
+        });
+        if (total <= 0) return;
+        if (isTeamB) teamDetected++;
+        rows.push({
+          key: it.key,
+          opsId: it.opsId,
+          nama: it.nama,
+          isEmail: !!it.isEmail,
+          isTeamB: isTeamB,
+          total: total,
+          jamAktif: activeHrsCount,
+          avgPerHour: activeHrsCount > 0 ? Math.round(total / activeHrsCount) : 0,
+          hourly: hMap
+        });
+      });
+
+      rows.sort(function(a, b) {
+        if (b.total !== a.total) return b.total - a.total;
+        return b.avgPerHour - a.avgPerHour;
+      });
+
+      var hourTotals = {};
+      activeHours.forEach(function(h) { hourTotals[h] = 0; });
+      var grandTotal = 0;
+      var totalManHours = 0;
+      rows.forEach(function(r) {
+        grandTotal += r.total;
+        totalManHours += r.jamAktif;
+        activeHours.forEach(function(h) { hourTotals[h] += r.hourly[h]; });
+      });
+
+      var peakHour = '-';
+      var peakVal = 0;
+      activeHours.forEach(function(h) {
+        if (hourTotals[h] > peakVal) {
+          peakVal = hourTotals[h];
+          peakHour = h;
+        }
+      });
+
+      return {
+        tab: tab,
+        updatedAt: bucket.updatedAt || '',
+        allHours: allHours,
+        activeHours: activeHours,
+        rows: rows,
+        grandTotal: grandTotal,
+        totalManHours: totalManHours,
+        overallAvg: totalManHours > 0 ? Math.round(grandTotal / totalManHours) : 0,
+        hourTotals: hourTotals,
+        peakHour: peakHour,
+        peakVal: peakVal,
+        teamDetected: teamDetected,
+        storedCount: Object.keys(bucket.items || {}).length
+      };
+    }
+
+    window.switchProductivityTab = function(tab) {
+      window.prodActiveTab = (tab === 'bagging') ? 'bagging' : 'outbound';
+      var bOut = document.getElementById('prodTabOutbound');
+      var bBag = document.getElementById('prodTabBagging');
+      if (bOut) bOut.classList.toggle('active', window.prodActiveTab === 'outbound');
+      if (bBag) bBag.classList.toggle('active', window.prodActiveTab === 'bagging');
+      var titleEl = document.getElementById('prodPasteTitle');
+      if (titleEl) titleEl.textContent = 'Input Data Productivity ' + (window.prodActiveTab === 'bagging' ? 'Bagging' : 'Outbound');
+      var stEl = document.getElementById('prodParseStatus');
+      if (stEl) stEl.textContent = '';
+      renderProductivity();
+    };
+
+    window.setProductivityShift = function(preset) {
+      window.prodShiftPreset = preset || 'all';
+      document.querySelectorAll('.prod-shift-btn').forEach(function(btn) {
+        btn.classList.toggle('active', btn.getAttribute('data-shift') === window.prodShiftPreset);
+      });
+      if (preset !== 'custom') {
+        var elS = document.getElementById('prodHourStart');
+        var elE = document.getElementById('prodHourEnd');
+        if (elS) elS.value = '';
+        if (elE) elE.value = '';
+      }
+      renderProductivity();
+    };
+
+    window.onProductivityHourChange = function() {
+      var elS = document.getElementById('prodHourStart');
+      var elE = document.getElementById('prodHourEnd');
+      var hasVal = (elS && elS.value) || (elE && elE.value);
+      window.prodShiftPreset = hasVal ? 'custom' : 'all';
+      document.querySelectorAll('.prod-shift-btn').forEach(function(btn) {
+        btn.classList.toggle('active', !hasVal && btn.getAttribute('data-shift') === 'all');
+      });
+      renderProductivity();
+    };
+
+    window.applyProductivityPaste = function(mode) {
+      if (!canEditProductivity_()) {
+        if (typeof showPillToast === 'function') showPillToast('Aksi update hanya untuk Team Lead dan PIC', 'warn');
+        return;
+      }
+      var ta = document.getElementById('prodRawInput');
+      var stEl = document.getElementById('prodParseStatus');
+      var raw = ta ? ta.value : '';
+      if (!raw || !raw.trim()) {
+        if (typeof showPillToast === 'function') showPillToast('Paste data mentah terlebih dahulu', 'warn');
+        return;
+      }
+      var parsed = parseProductivityRaw_(raw);
+      if (!parsed.count || !parsed.hours.length) {
+        if (stEl) stEl.textContent = 'Format tidak dikenali. Pastikan header jam (mis. 14:00) ikut ter-copy.';
+        if (typeof showPillToast === 'function') showPillToast('Data belum terbaca, cek header jam saat copy', 'warn');
+        return;
+      }
+      var store = loadProdStore();
+      var tab = window.prodActiveTab === 'bagging' ? 'bagging' : 'outbound';
+      if (mode === 'replace') {
+        store[tab] = {
+          hours: parsed.hours,
+          updatedAt: parsed.updatedAt || '',
+          items: parsed.items
+        };
+      } else {
+        var cur = store[tab] || emptyBucket();
+        var mergedHours = sortHoursDesc_((cur.hours || []).concat(parsed.hours));
+        var mergedItems = Object.assign({}, cur.items || {});
+        Object.keys(parsed.items).forEach(function(k) {
+          var next = parsed.items[k];
+          var prev = mergedItems[k];
+          if (prev) {
+            mergedItems[k] = {
+              key: next.key,
+              opsId: next.opsId,
+              nama: next.nama,
+              isEmail: next.isEmail,
+              hourly: Object.assign({}, prev.hourly || {}, next.hourly || {}),
+              rawTotal: next.rawTotal
+            };
+          } else {
+            mergedItems[k] = next;
+          }
+        });
+        store[tab] = {
+          hours: mergedHours,
+          updatedAt: parsed.updatedAt || cur.updatedAt || '',
+          items: mergedItems
+        };
+      }
+      saveProdStore(store);
+      if (ta) ta.value = '';
+      var totalStored = Object.keys(store[tab].items).length;
+      var msg = (mode === 'replace' ? 'Data diganti: ' : 'Ditambahkan: ') + parsed.count + ' operator (Total tersimpan: ' + totalStored + ')';
+      if (stEl) stEl.textContent = msg;
+      if (typeof showPillToast === 'function') showPillToast(msg, 'ok');
+      renderProductivity();
+    };
+
+    window.clearProductivityData = function() {
+      if (!canEditProductivity_()) {
+        if (typeof showPillToast === 'function') showPillToast('Aksi hapus hanya untuk Team Lead dan PIC', 'warn');
+        return;
+      }
+      var tab = window.prodActiveTab === 'bagging' ? 'bagging' : 'outbound';
+      var label = tab === 'bagging' ? 'Bagging' : 'Outbound';
+      if (!confirm('Hapus semua data Productivity ' + label + ' yang tersimpan?')) return;
+      var store = loadProdStore();
+      store[tab] = emptyBucket();
+      saveProdStore(store);
+      var stEl = document.getElementById('prodParseStatus');
+      if (stEl) stEl.textContent = 'Data ' + label + ' dibersihkan.';
+      if (typeof showPillToast === 'function') showPillToast('Data ' + label + ' dihapus', 'ok');
+      renderProductivity();
+    };
+
+    window.renderProductivity = function() {
+      var edCard = document.getElementById('prodEditorCard');
+      var roBanner = document.getElementById('prodReadonlyBanner');
+      var canEd = canEditProductivity_();
+      if (edCard) edCard.style.display = canEd ? 'flex' : 'none';
+      if (roBanner) roBanner.style.display = canEd ? 'none' : 'block';
+      var store = loadProdStore();
+      var tab = window.prodActiveTab === 'bagging' ? 'bagging' : 'outbound';
+      var bucket = store[tab] || emptyBucket();
+      populateHourSelects_(bucket.hours || []);
+
+      var d = buildFilteredData_();
+      var badge = document.getElementById('prodCountBadge');
+      if (badge) badge.textContent = d.rows.length + ' Operator' + (d.storedCount !== d.rows.length ? ' / ' + d.storedCount : '');
+      var updEl = document.getElementById('prodUpdatedMeta');
+      if (updEl) updEl.textContent = d.updatedAt ? ('Update SPX ' + d.updatedAt) : (d.storedCount ? 'Data lokal tersimpan' : 'Belum ada data');
+
+      var kpiTotal = document.getElementById('prodKpiTotal');
+      var kpiWin = document.getElementById('prodKpiWindow');
+      var kpiOps = document.getElementById('prodKpiOps');
+      var kpiTeam = document.getElementById('prodKpiTeam');
+      var kpiAvg = document.getElementById('prodKpiAvg');
+      var kpiPeak = document.getElementById('prodKpiPeak');
+      var kpiPeakVal = document.getElementById('prodKpiPeakVal');
+      if (kpiTotal) kpiTotal.textContent = d.grandTotal.toLocaleString('id-ID');
+      if (kpiWin) kpiWin.textContent = getWindowLabel_(d.activeHours);
+      if (kpiOps) kpiOps.textContent = d.rows.length.toLocaleString('id-ID');
+      if (kpiTeam) kpiTeam.textContent = d.teamDetected + ' Tim B terdeteksi';
+      if (kpiAvg) kpiAvg.textContent = d.overallAvg.toLocaleString('id-ID');
+      if (kpiPeak) kpiPeak.textContent = d.peakHour;
+      if (kpiPeakVal) kpiPeakVal.textContent = d.peakVal.toLocaleString('id-ID') + ' output';
+
+      var wrap = document.getElementById('prodTableWrap');
+      if (!wrap) return;
+      if (!d.storedCount) {
+        wrap.innerHTML = '<div style="padding:28px 16px; text-align:center; color:var(--muted); font-size:13px;">Belum ada data Productivity <strong>' + (tab === 'bagging' ? 'Bagging' : 'Outbound') + '</strong>. Paste data mentah di atas lalu klik <strong>+ Tambah Paste</strong>.</div>';
+        return;
+      }
+      if (!d.rows.length) {
+        wrap.innerHTML = '<div style="padding:28px 16px; text-align:center; color:var(--muted); font-size:13px;">Tidak ada operator yang cocok dengan filter jam / Tim B / pencarian saat ini.</div>';
+        return;
+      }
+
+      var thead = '<thead><tr><th>Rank</th><th>Operator</th><th>Total</th><th>Jam Aktif</th><th>Rata-rata/Jam</th>';
+      d.activeHours.forEach(function(h) { thead += '<th>' + h + '</th>'; });
+      thead += '</tr></thead>';
+
+      var totalRow = '<tr class="prod-total-row"><td>-</td><td>Total (' + d.rows.length + ' Operator)</td><td>' + d.grandTotal.toLocaleString('id-ID') + '</td><td>-</td><td>' + d.overallAvg.toLocaleString('id-ID') + '</td>';
+      d.activeHours.forEach(function(h) {
+        var v = d.hourTotals[h] || 0;
+        totalRow += '<td>' + (v > 0 ? v.toLocaleString('id-ID') : '<span class="prod-val-zero">0</span>') + '</td>';
+      });
+      totalRow += '</tr>';
+
+      var bodyRows = d.rows.map(function(r, idx) {
+        var rank = idx + 1;
+        var rankCls = rank <= 3 ? 'prod-rank-top' : '';
+        var opHtml = '<div class="prod-op-name">' + escHtml_(r.nama) + (r.isTeamB ? '<span class="prod-team-badge">Tim B</span>' : '') + '</div>'
+          + '<div class="prod-op-sub">' + escHtml_(r.opsId) + '</div>';
+        var tr = '<tr><td class="' + rankCls + '">' + rank + '</td><td>' + opHtml + '</td>'
+          + '<td style="font-weight:800;">' + r.total.toLocaleString('id-ID') + '</td>'
+          + '<td>' + r.jamAktif + '</td>'
+          + '<td>' + r.avgPerHour.toLocaleString('id-ID') + '</td>';
+        d.activeHours.forEach(function(h) {
+          var v = r.hourly[h] || 0;
+          tr += '<td>' + (v > 0 ? v.toLocaleString('id-ID') : '<span class="prod-val-zero">0</span>') + '</td>';
+        });
+        tr += '</tr>';
+        return tr;
+      }).join('');
+
+      wrap.innerHTML = '<table class="prod-table">' + thead + '<tbody>' + totalRow + bodyRows + '</tbody></table>';
+    };
+
+    function buildExportMatrix_(d) {
+      var header = ['Rank', 'Operator', 'Ops ID / Email', 'Total', 'Jam Aktif', 'Rata-rata/Jam'].concat(d.activeHours);
+      var totalLine = ['', 'Total (' + d.rows.length + ' Operator)', '', d.grandTotal, '-', d.overallAvg].concat(d.activeHours.map(function(h) { return d.hourTotals[h] || 0; }));
+      var lines = [header, totalLine];
+      d.rows.forEach(function(r, idx) {
+        lines.push([idx + 1, r.nama, r.opsId, r.total, r.jamAktif, r.avgPerHour].concat(d.activeHours.map(function(h) { return r.hourly[h] || 0; })));
+      });
+      return lines;
+    }
+
+    window.copyProductivityTable = function() {
+      var d = buildFilteredData_();
+      if (!d.rows.length) {
+        if (typeof showPillToast === 'function') showPillToast('Belum ada data untuk disalin', 'warn');
+        return;
+      }
+      var tsv = buildExportMatrix_(d).map(function(row) { return row.join('\t'); }).join('\n');
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(tsv).then(function() {
+          if (typeof showPillToast === 'function') showPillToast('Tabel disalin ke clipboard', 'ok');
+        }).catch(function() {
+          if (typeof showPillToast === 'function') showPillToast('Gagal menyalin otomatis', 'warn');
+        });
+      }
+    };
+
+    window.exportProductivityCsv = function() {
+      var d = buildFilteredData_();
+      if (!d.rows.length) {
+        if (typeof showPillToast === 'function') showPillToast('Belum ada data untuk diunduh', 'warn');
+        return;
+      }
+      var csv = buildExportMatrix_(d).map(function(row) {
+        return row.map(function(cell) {
+          var s = String(cell == null ? '' : cell);
+          if (/[",\n]/.test(s)) return '"' + s.replace(/"/g, '""') + '"';
+          return s;
+        }).join(',');
+      }).join('\n');
+      var blob = new Blob(['\uFEFF' + csv], { type: 'text/csv;charset=utf-8;' });
+      var url = URL.createObjectURL(blob);
+      var a = document.createElement('a');
+      a.href = url;
+      a.download = 'productivity_' + d.tab + '.csv';
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+      if (typeof showPillToast === 'function') showPillToast('CSV diunduh', 'ok');
+    };
+  })();
+  </script>
+  <script>
+  (function() {
+    var SB_GROUPS_KEY = 'otb_sb_groups_v1';
+    var SB_RAIL_KEY = 'otb_sb_collapsed_v1';
+
+    function loadSbGroups() {
+      try {
+        var raw = localStorage.getItem(SB_GROUPS_KEY);
+        if (raw) return JSON.parse(raw);
+      } catch (e) {}
+      return { operasional: true, jadwal: false, pic: false };
+    }
+
+    function saveSbGroups(map) {
+      try { localStorage.setItem(SB_GROUPS_KEY, JSON.stringify(map)); } catch (e) {}
+    }
+
+    window.applySbGroups = function() {
+      var map = loadSbGroups();
+      document.querySelectorAll('.sb-nav .sb-group-lbl.sb-acc-btn').forEach(function(btn) {
+        var key = btn.getAttribute('data-acc');
+        var isOpen = map[key] !== false;
+        btn.classList.toggle('is-collapsed', !isOpen);
+        var sib = btn.nextElementSibling;
+        while (sib && !sib.classList.contains('sb-group-lbl')) {
+          if (sib.classList.contains('nav-pill')) {
+            sib.classList.toggle('sb-group-hidden', !isOpen);
+            if (!sib.getAttribute('title')) {
+              var lbl = sib.querySelector('span');
+              if (lbl) sib.setAttribute('title', lbl.textContent.trim());
+            }
+          }
+          sib = sib.nextElementSibling;
+        }
+      });
+    };
+
+    window.toggleSbGroup = function(key) {
+      var map = loadSbGroups();
+      map[key] = !(map[key] !== false);
+      saveSbGroups(map);
+      window.applySbGroups();
+    };
+
+    window.toggleSidebarRail = function() {
+      var sb = document.getElementById('appSidebar');
+      if (!sb) return;
+      var next = !sb.classList.contains('is-rail');
+      sb.classList.toggle('is-rail', next);
+      try { localStorage.setItem(SB_RAIL_KEY, next ? '1' : '0'); } catch (e) {}
+    };
+
+    // Init on load
+    try {
+      var sb = document.getElementById('appSidebar');
+      if (sb && localStorage.getItem(SB_RAIL_KEY) === '1') {
+        sb.classList.add('is-rail');
+      }
+    } catch (e) {}
+    window.applySbGroups();
   })();
   </script>
 </body>
