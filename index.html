@@ -3747,6 +3747,16 @@
   }
 
   </style>
+  <script>
+  window.matchesMultiSearch = function(haystack, rawQuery) {
+    var q = String(rawQuery || '').trim().toLowerCase();
+    if (!q) return true;
+    var terms = q.split(/[,;|]+/).map(function(s) { return s.trim(); }).filter(Boolean);
+    if (!terms.length) return true;
+    var h = String(haystack || '').toLowerCase();
+    return terms.some(function(t) { return h.indexOf(t) !== -1; });
+  };
+  </script>
 </head>
 <body class="role-pic">
   <svg width="0" height="0" style="position:absolute; pointer-events:none;" aria-hidden="true">
@@ -3997,7 +4007,7 @@
           </div>
           <div class="tools-right">
             <button type="button" class="btn btn-ghost btn-sm" id="btnPrio" onclick="togglePrio()">Prioritas: Aktif</button>
-            <input type="text" id="searchBox" class="field" style="width:205px; font-size:12.5px;" placeholder="Cari nama atau OPS ID…" oninput="renderTable()">
+            <input type="text" id="searchBox" class="field" style="width:205px; font-size:12.5px;" placeholder="Cari nama / OPS ID… (pisah koma)" oninput="renderTable()">
           </div>
         </div>
 
@@ -4085,7 +4095,7 @@
           <button type="button" class="btn btn-ghost btn-sm" onclick="openGatesModal()">Gate Outbound</button>
         </div>
         <div class="filter-right">
-          <input type="text" id="fSearch" class="field" style="width:195px;" placeholder="Cari rute, COT, ETD, slot…" oninput="renderSchedules()">
+          <input type="text" id="fSearch" class="field" style="width:195px;" placeholder="Cari rute, COT, slot… (pisah koma)" oninput="renderSchedules()">
           <button type="button" class="btn btn-ok btn-sm" onclick="schExportHDScreenshot(this)">Unduh HD</button>
           <button type="button" class="btn btn-primary btn-sm" onclick="openPasteModal()">Paste Data</button>
           <button type="button" class="btn btn-ghost btn-sm" onclick="exportScheduleA4Pdf(this)">Unduh PDF A4</button>
@@ -4139,7 +4149,7 @@
       <section class="glass-card mon-toolbar">
         <div class="mon-toolbar-row">
           <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
-            <input type="text" id="monSearchInput" class="field" style="width:225px;" placeholder="Cari rute atau hub tujuan…" oninput="monFilterTable()">
+            <input type="text" id="monSearchInput" class="field" style="width:225px;" placeholder="Cari rute / hub tujuan… (pisah koma)" oninput="monFilterTable()">
             <span class="badge b-off mono">Rute: <strong id="monTotalRoutesCount" style="color:var(--ink);">0</strong></span>
           </div>
           <div style="display:flex; align-items:center; gap:7px; flex-wrap:wrap;">
@@ -4340,7 +4350,7 @@
               <span class="badge b-off" id="bujasCountBadge">0 Data</span>
             </div>
             <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
-              <input type="text" id="bujasSearchInput" class="field" style="width:210px;" placeholder="Cari judul, kategori, atau catatan…" oninput="renderBujas()">
+              <input type="text" id="bujasSearchInput" class="field" style="width:210px;" placeholder="Cari judul, kategori… (pisah koma)" oninput="renderBujas()">
               <button type="button" class="btn btn-primary btn-sm" onclick="openBujasModal()">+ Tambah Data</button>
             </div>
           </div>
@@ -4362,26 +4372,14 @@
               <span id="prodUpdatedMeta" style="font-size:11.5px; color:var(--muted);">Belum ada data</span>
             </div>
             <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
+              <button type="button" id="prodPasteOpenBtn" class="btn btn-primary btn-sm" onclick="openProdPasteModal()">Paste Data</button>
               <button type="button" class="btn btn-ok btn-sm" onclick="downloadProductivityHD(this)">Unduh HD</button>
-              <button type="button" class="btn btn-ghost btn-sm" onclick="exportProductivityCsv()">Unduh CSV</button>
+              <button type="button" class="btn btn-ghost btn-sm" onclick="exportProductivityCsv(this)">Unduh CSV</button>
             </div>
           </div>
 
           <div id="prodReadonlyBanner" style="display:none; font-size:12px; color:var(--muted); background:var(--surface-2, rgba(15,23,42,0.04)); border:1px solid var(--border, rgba(15,23,42,0.08)); border-radius:10px; padding:8px 12px;">
             Mode baca saja. Update / paste data Productivity hanya dapat dilakukan oleh <strong>Team Lead</strong> atau <strong>PIC</strong>.
-          </div>
-          <div id="prodEditorCard" style="background:var(--surface-2, rgba(15,23,42,0.03)); border:1px solid var(--border, rgba(15,23,42,0.08)); border-radius:12px; padding:12px; display:flex; flex-direction:column; gap:8px;">
-            <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; flex-wrap:wrap;">
-              <strong style="font-size:13px;" id="prodPasteTitle">Input Data Productivity Outbound</strong>
-              <span style="font-size:11px; color:var(--muted);">Dukung multi-paste bertahap (halaman 1, 2, 3…). Duplikat digabung otomatis berdasarkan Ops ID / Email.</span>
-            </div>
-            <textarea id="prodRawInput" class="field prod-paste-box" placeholder="Paste data mentah dari SPX Dashboard /Productivity di sini…"></textarea>
-            <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
-              <button type="button" class="btn btn-primary btn-sm" onclick="applyProductivityPaste('merge')">+ Tambah Paste</button>
-              <button type="button" class="btn btn-ghost btn-sm" onclick="applyProductivityPaste('replace')">Ganti Data</button>
-              <button type="button" class="btn btn-ghost btn-sm" style="color:var(--danger);" onclick="clearProductivityData()">Hapus Data</button>
-              <span id="prodParseStatus" style="font-size:11.5px; color:var(--muted); margin-left:auto;"></span>
-            </div>
           </div>
 
           <div class="prod-kpi-grid">
@@ -4429,7 +4427,7 @@
                 <input type="checkbox" id="prodTeamOnly" onchange="renderProductivity()">
                 <span>Hanya Tim B</span>
               </label>
-              <input type="text" id="prodSearchInput" class="field" style="flex:1; min-width:170px; max-width:260px; padding:6px 10px; font-size:12px;" placeholder="Cari nama, Ops ID, atau email…" oninput="renderProductivity()">
+              <input type="text" id="prodSearchInput" class="field" style="flex:1; min-width:170px; max-width:260px; padding:6px 10px; font-size:12px;" placeholder="Cari banyak nama/ID (pisah koma, mis. farel, jefri)…" oninput="renderProductivity()">
             </div>
           </div>
 
@@ -4803,7 +4801,7 @@
               <option value="Shift 2 (Pagi)">Shift 2 (Pagi)</option>
               <option value="Shift 3 (Sore)">Shift 3 (Sore)</option>
             </select>
-            <input type="text" id="gateSearchInput" class="field" style="width:190px;" placeholder="Cari gate, rute, loader…" oninput="renderGatesGrid()">
+            <input type="text" id="gateSearchInput" class="field" style="width:190px;" placeholder="Cari gate, rute, loader… (pisah koma)" oninput="renderGatesGrid()">
           </div>
           <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
             <button type="button" class="btn btn-ok btn-sm" onclick="randomizeGateLoaders()">Acak Pemilik Shift</button>
@@ -6606,7 +6604,7 @@
     ).join('');
 
     const list = bujasItems
-      .filter(x => (bujasCatFilter === 'ALL' || x.kategori === bujasCatFilter) && (!q || (x.judul + ' ' + x.kategori + ' ' + x.catatan + ' ' + x.url).toLowerCase().includes(q)))
+      .filter(x => (bujasCatFilter === 'ALL' || x.kategori === bujasCatFilter) && matchesMultiSearch(x.judul + ' ' + x.kategori + ' ' + x.catatan + ' ' + x.url, q))
       .sort((a, b) => (b.pinned ? 1 : 0) - (a.pinned ? 1 : 0));
 
     document.getElementById('bujasCountBadge').textContent = `${list.length} Data`;
@@ -6880,7 +6878,7 @@
   }
   function renderBulkList() {
     const q = document.getElementById('bulkSearch').value.trim().toLowerCase();
-    const list = members.filter(m => !q || m.nama.toLowerCase().includes(q) || m.id.toLowerCase().includes(q));
+    const list = members.filter(m => matchesMultiSearch(m.nama + ' ' + m.id, q));
     document.getElementById('bulkCountBadge').textContent = `${bulkSelected.size} Dipilih`;
     document.getElementById('bulkList').innerHTML = list.map(m => {
       const locked = bulkTab === 'istirahat' && String(m.att || 'Hadir').toLowerCase() !== 'hadir';
@@ -7433,7 +7431,7 @@
     let list = hadirList.filter(m => {
       if (roleFilter !== 'ALL' && m.role !== roleFilter) return false;
       if (breakFilter !== 'all' && m.status !== breakFilter) return false;
-      if (q && !m.nama.toLowerCase().includes(q) && !m.id.toLowerCase().includes(q)) return false;
+      if (q && !matchesMultiSearch(m.nama + ' ' + m.id, q)) return false;
       return true;
     });
 
@@ -8566,7 +8564,7 @@
     const list = gates.map((g, idx) => ({ g, idx })).filter(({ g }) => {
       if (!q) return true;
       const owners = (g.ownersByShift && g.ownersByShift[shift]) || [];
-      return (`gate ${g.id} ` + (g.routes || []).join(' ') + ' ' + owners.join(' ')).toLowerCase().includes(q);
+      return matchesMultiSearch(`gate ${g.id} ` + (g.routes || []).join(' ') + ' ' + owners.join(' '), q);
     });
     const teamRouteCounts = {};
     gates.forEach(g => {
@@ -9075,7 +9073,7 @@
       if (cot === 'NO_COT' && i.hasCot) return false;
       if (st === 'ON' && !activeNow) return false;
       if (st === 'OFF' && activeNow) return false;
-      if (q && !(i.route + ' ' + i.cot + ' ' + i.etdOrigin + ' ' + i.slot + ' ' + i.activeDay).toLowerCase().includes(q)) return false;
+      if (q && !matchesMultiSearch(i.route + ' ' + i.cot + ' ' + i.etdOrigin + ' ' + i.slot + ' ' + i.activeDay, q)) return false;
       return true;
     });
 
@@ -9571,7 +9569,7 @@
       const txt = tr.textContent.toLowerCase();
       const totalAdo = parseInt(tr.getAttribute('data-total-ado') || '0', 10);
       const act = (tr.getAttribute('data-action') || '').toLowerCase();
-      let ok = !q || txt.includes(q);
+      let ok = matchesMultiSearch(txt, q);
       if (ok && monQuickFilter === 'critical') { let _cl = 6500; try { _cl = (typeof adminConfig !== 'undefined' && adminConfig && Number(adminConfig.critAdo)) || 6500; } catch (e) {} ok = totalAdo > _cl; }
       else if (ok && monQuickFilter !== 'all') ok = act === monQuickFilter;
       tr.style.display = ok ? '' : 'none';
@@ -11925,7 +11923,7 @@
 
   function renderAnggota() {
     const q = (document.getElementById('anggotaSearch').value || '').trim().toLowerCase();
-    const list = members.map((m, idx) => ({ m, idx })).filter(({ m }) => !q || (m.nama + ' ' + m.id + ' ' + m.role).toLowerCase().includes(q));
+    const list = members.map((m, idx) => ({ m, idx })).filter(({ m }) => matchesMultiSearch(m.nama + ' ' + m.id + ' ' + m.role, q));
     document.getElementById('totalAnggotaBadge').textContent = `${members.length} Anggota`;
 
     document.getElementById('tbodyAnggota').innerHTML = list.map(({ m, idx }) => `
@@ -12462,7 +12460,7 @@
         </div>`;
     } else {
       const q = auditSearchQuery.trim().toLowerCase();
-      const filteredLogs = auditLogs.filter(l => !q || (l.actor + ' ' + l.category + ' ' + l.action).toLowerCase().includes(q));
+      const filteredLogs = auditLogs.filter(l => matchesMultiSearch(l.actor + ' ' + l.category + ' ' + l.action, q));
       c.innerHTML = `
         <div style="display:flex; align-items:center; justify-content:space-between; gap:10px; flex-wrap:wrap;">
           <div style="display:flex; align-items:center; gap:8px;">
@@ -17258,7 +17256,7 @@ ${top3}`, action: null };
         if (teamOnly && !isTeamB) return;
         if (q) {
           var hay = (String(it.nama || '') + ' ' + String(it.opsId || '')).toLowerCase();
-          if (hay.indexOf(q) === -1) return;
+          if (!matchesMultiSearch(hay, q)) return;
         }
         var total = 0;
         var activeHrsCount = 0;
@@ -17326,6 +17324,24 @@ ${top3}`, action: null };
       };
     }
 
+    window.openProdPasteModal = function() {
+      if (!canEditProductivity_()) {
+        if (typeof showPillToast === 'function') showPillToast('Aksi ini khusus Team Lead & PIC', 'warn');
+        return;
+      }
+      var titleEl = document.getElementById('prodPasteTitle');
+      if (titleEl) titleEl.textContent = 'Paste Data Productivity ' + (window.prodActiveTab === 'bagging' ? 'Bagging' : 'Outbound');
+      var m = document.getElementById('prodPasteModal');
+      if (m) m.classList.add('open');
+      var ta = document.getElementById('prodRawInput');
+      if (ta) setTimeout(function() { ta.focus(); }, 60);
+    };
+
+    window.closeProdPasteModal = function() {
+      var m = document.getElementById('prodPasteModal');
+      if (m) m.classList.remove('open');
+    };
+
     window.switchProductivityTab = function(tab) {
       window.prodActiveTab = (tab === 'bagging') ? 'bagging' : 'outbound';
       var bOut = document.getElementById('prodTabOutbound');
@@ -17333,7 +17349,7 @@ ${top3}`, action: null };
       if (bOut) bOut.classList.toggle('active', window.prodActiveTab === 'outbound');
       if (bBag) bBag.classList.toggle('active', window.prodActiveTab === 'bagging');
       var titleEl = document.getElementById('prodPasteTitle');
-      if (titleEl) titleEl.textContent = 'Input Data Productivity ' + (window.prodActiveTab === 'bagging' ? 'Bagging' : 'Outbound');
+      if (titleEl) titleEl.textContent = 'Paste Data Productivity ' + (window.prodActiveTab === 'bagging' ? 'Bagging' : 'Outbound');
       var stEl = document.getElementById('prodParseStatus');
       if (stEl) stEl.textContent = '';
       renderProductivity();
@@ -17443,10 +17459,10 @@ ${top3}`, action: null };
     };
 
     window.renderProductivity = function() {
-      var edCard = document.getElementById('prodEditorCard');
+      var pasteBtn = document.getElementById('prodPasteOpenBtn');
       var roBanner = document.getElementById('prodReadonlyBanner');
       var canEd = canEditProductivity_();
-      if (edCard) edCard.style.display = canEd ? 'flex' : 'none';
+      if (pasteBtn) pasteBtn.style.display = canEd ? '' : 'none';
       if (roBanner) roBanner.style.display = canEd ? 'none' : 'block';
       var store = loadProdStore();
       var tab = window.prodActiveTab === 'bagging' ? 'bagging' : 'outbound';
@@ -17632,26 +17648,43 @@ ${top3}`, action: null };
     }
 
     window.downloadProductivityHD = async function(btn) {
-      var origTxt = btn ? btn.textContent : '';
-      if (btn) { btn.disabled = true; btn.textContent = 'Render HD…'; }
+      if (typeof window.html2canvas !== 'function') {
+        if (typeof showPillToast === 'function') showPillToast('Library gambar HD sedang dimuat, coba sesaat lagi', 'info');
+        return;
+      }
+      var dCheck = buildFilteredData_();
+      if (!dCheck.rows.length) {
+        if (typeof showPillToast === 'function') showPillToast('Belum ada data untuk diunduh', 'info');
+        return;
+      }
+      if (typeof setBtnDownloading === 'function') setBtnDownloading(btn, true, 'Mengunduh HD...');
+      if (typeof showPillToast === 'function') showPillToast('Menyiapkan unduhan gambar Ultra HD...', 'loading');
       try {
         var res = await renderProductivityHdCanvas_();
         if (!res) return;
-        downloadCanvasPng_(res.canvas, 'productivity_' + res.tab + '_hd.png');
-        if (typeof showPillToast === 'function') showPillToast('Unduh HD berhasil (' + res.canvas.width + 'x' + res.canvas.height + 'px)', 'download');
+        var fn = 'Productivity-' + (res.tab === 'bagging' ? 'Bagging' : 'Outbound') + '_UHD_' + (typeof todayIsoStr === 'function' ? todayIsoStr() : 'export') + '.png';
+        if (typeof triggerCanvasBlobDownload === 'function') {
+          triggerCanvasBlobDownload(res.canvas, fn, function() {
+            if (typeof showPillToast === 'function') showPillToast('Unduh HD berhasil (' + res.canvas.width + 'x' + res.canvas.height + 'px)', 'download');
+          });
+        } else {
+          downloadCanvasPng_(res.canvas, fn);
+          if (typeof showPillToast === 'function') showPillToast('Unduh HD berhasil (' + res.canvas.width + 'x' + res.canvas.height + 'px)', 'download');
+        }
       } catch (err) {
         if (typeof showPillToast === 'function') showPillToast('Gagal membuat gambar HD', 'warn');
       } finally {
-        if (btn) { btn.disabled = false; btn.textContent = origTxt || 'Unduh HD'; }
+        if (typeof setBtnDownloading === 'function') setBtnDownloading(btn, false);
       }
     };
 
-    window.exportProductivityCsv = function() {
+    window.exportProductivityCsv = function(btn) {
       var d = buildFilteredData_();
       if (!d.rows.length) {
         if (typeof showPillToast === 'function') showPillToast('Belum ada data untuk diunduh', 'warn');
         return;
       }
+      if (typeof setBtnDownloading === 'function') setBtnDownloading(btn, true, 'Mengunduh...');
       var csv = buildExportMatrix_(d).map(function(row) {
         return row.map(function(cell) {
           var s = String(cell == null ? '' : cell);
@@ -17668,7 +17701,8 @@ ${top3}`, action: null };
       a.click();
       document.body.removeChild(a);
       URL.revokeObjectURL(url);
-      if (typeof showPillToast === 'function') showPillToast('CSV diunduh', 'ok');
+      if (typeof showPillToast === 'function') showPillToast('Unduh CSV berhasil', 'download');
+      if (typeof setBtnDownloading === 'function') setTimeout(function() { setBtnDownloading(btn, false); }, 450);
     };
   })();
   </script>
@@ -17734,5 +17768,30 @@ ${top3}`, action: null };
     window.applySbGroups();
   })();
   </script>
+  <div class="modal-backdrop" id="prodPasteModal" onclick="if(event.target===this) closeProdPasteModal()">
+    <div class="modal-sheet" style="max-width:640px;">
+      <div class="modal-head">
+        <div>
+          <strong id="prodPasteTitle" style="font-size:15px;">Paste Data Productivity Outbound</strong>
+          <div style="font-size:11.5px; color:var(--muted); margin-top:2px;">Dukung multi-paste bertahap (halaman 1, 2, 3…). Duplikat digabung otomatis berdasarkan Ops ID / Email.</div>
+        </div>
+        <button type="button" class="icon-btn" style="width:32px; height:32px;" onclick="closeProdPasteModal()" aria-label="Tutup">
+          <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+        </button>
+      </div>
+      <div class="modal-body" style="display:flex; flex-direction:column; gap:10px;">
+        <textarea id="prodRawInput" class="field prod-paste-box" style="min-height:190px;" placeholder="Paste data mentah dari SPX Dashboard /Productivity di sini…"></textarea>
+        <div id="prodParseStatus" style="font-size:11.5px; color:var(--muted); min-height:16px;"></div>
+      </div>
+      <div class="modal-foot" style="display:flex; align-items:center; justify-content:space-between; gap:8px; flex-wrap:wrap; padding:12px 18px; border-top:1px solid var(--border);">
+        <button type="button" class="btn btn-ghost btn-sm" style="color:var(--danger);" onclick="clearProductivityData()">Hapus Data</button>
+        <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+          <button type="button" class="btn btn-ghost btn-sm" onclick="closeProdPasteModal()">Tutup</button>
+          <button type="button" class="btn btn-ghost btn-sm" onclick="applyProductivityPaste('replace')">Ganti Data</button>
+          <button type="button" class="btn btn-primary btn-sm" onclick="applyProductivityPaste('merge')">+ Tambah Paste</button>
+        </div>
+      </div>
+    </div>
+  </div>
 </body>
 </html>
