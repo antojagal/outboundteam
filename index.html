@@ -17009,26 +17009,53 @@ ${top3}`, action: null };
         .replace(/"/g, '&quot;');
     }
 
+    function isHourCol_(s) {
+      return /^\d{1,2}:\d{2}$/.test(String(s || '').trim());
+    }
+
+    function isDateCol_(s) {
+      var t = String(s || '').trim();
+      if (/^\d{4}[-\/]\d{1,2}[-\/]\d{1,2}$/.test(t)) return true;
+      if (/^\d{1,2}[-\/]\d{1,2}(?:[-\/]\d{2,4})?$/.test(t)) return true;
+      if (/^\d{1,2}\s+[A-Za-z]{3,9}(?:\s+\d{2,4})?$/.test(t)) return true;
+      if (/^[A-Za-z]{3,9}\s+\d{1,2}(?:,?\s+\d{2,4})?$/.test(t)) return true;
+      return false;
+    }
+
     function normHour_(h) {
-      var m = String(h || '').trim().match(/^(\d{1,2}):(\d{2})$/);
-      if (!m) return '';
-      var hh = parseInt(m[1], 10);
-      if (isNaN(hh) || hh < 0 || hh > 23) return '';
-      return (hh < 10 ? '0' : '') + hh + ':00';
+      var t = String(h || '').trim();
+      var m = t.match(/^(\d{1,2}):(\d{2})$/);
+      if (m) {
+        var hh = parseInt(m[1], 10);
+        if (isNaN(hh) || hh < 0 || hh > 23) return '';
+        return (hh < 10 ? '0' : '') + hh + ':00';
+      }
+      if (isDateCol_(t)) return t.replace(/\s+/g, ' ');
+      return '';
     }
 
     function hourToNum_(h) {
-      var m = String(h || '').match(/^(\d{2}):/);
-      return m ? parseInt(m[1], 10) : -1;
+      var t = String(h || '').trim();
+      var m = t.match(/^(\d{2}):/);
+      if (m) return parseInt(m[1], 10);
+      var iso = t.match(/^(\d{4})[-\/](\d{1,2})[-\/](\d{1,2})$/);
+      if (iso) return parseInt(iso[1] + String(iso[2]).padStart(2, '0') + String(iso[3]).padStart(2, '0'), 10);
+      var md = t.match(/^(\d{1,2})[-\/](\d{1,2})$/);
+      if (md) return parseInt(md[1], 10) * 100 + parseInt(md[2], 10);
+      return -1;
     }
 
     function sortHoursDesc_(arr) {
       var uniq = {};
+      var order = [];
       (arr || []).forEach(function(h) {
         var nh = normHour_(h);
-        if (nh) uniq[nh] = true;
+        if (nh && !uniq[nh]) { uniq[nh] = true; order.push(nh); }
       });
-      return Object.keys(uniq).sort(function(a, b) {
+      if (!order.length) return [];
+      var allSortable = order.every(function(x) { return hourToNum_(x) >= 0; });
+      if (!allSortable) return order;
+      return order.sort(function(a, b) {
         return hourToNum_(b) - hourToNum_(a);
       });
     }
@@ -17080,8 +17107,8 @@ ${top3}`, action: null };
       var hours = [];
       var hdrEndIdx = -1;
       for (var i = 0; i < lines.length; i++) {
-        // Tab-separated header row fallback
-        if (lines[i].indexOf('\t') !== -1 && /\b\d{1,2}:00\b/.test(lines[i])) {
+        // Tab-separated header row fallback (supports both HH:00 hours and dates like 2026-12-21 / 21 Dec)
+        if (lines[i].indexOf('\t') !== -1) {
           var cols = lines[i].split('\t').map(normHour_).filter(Boolean);
           if (cols.length >= 2) {
             hours = cols;
@@ -17374,6 +17401,129 @@ ${top3}`, action: null };
       };
     }
 
+    var _prodStaging = { hours: [], updatedAt: '', items: {}, count: 0 };
+
+    function renderProdStagingPreview_() {
+      var dz = document.getElementById('prodPasteDropzone');
+      var rb = document.getElementById('prodPasteReadyBar');
+      var sb = document.getElementById('prodPasteStatsBadge');
+      var pw = document.getElementById('prodPastePreviewWrap');
+      var bApply = document.getElementById('prodBtnApply');
+      var bRep = document.getElementById('prodBtnReplace');
+      var count = Object.keys(_prodStaging.items || {}).length;
+      var hasData = count > 0 && _prodStaging.hours.length > 0;
+      if (dz) dz.style.display = hasData ? 'none' : '';
+      if (rb) rb.style.display = hasData ? 'flex' : 'none';
+      if (bApply) bApply.disabled = !hasData;
+      if (bRep) bRep.disabled = !hasData;
+      if (sb) sb.textContent = count + ' Operator • ' + _prodStaging.hours.length + ' Kolom';
+      if (!pw) return;
+      if (!hasData) {
+        pw.innerHTML = '<div style="padding:22px; text-align:center; color:var(--ink-muted); font-size:12.5px;">Belum ada data untuk dipratinjau.</div>';
+        return;
+      }
+      var previewCols = _prodStaging.hours.slice(0, 6);
+      var rows = Object.keys(_prodStaging.items).map(function(k) { return _prodStaging.items[k]; }).slice(0, 8);
+      var th = '<th style="text-align:left;padding:6px 8px;">Operator</th><th style="text-align:right;padding:6px 8px;">Total</th>'
+        + previewCols.map(function(h) { return '<th style="text-align:right;padding:6px 8px;">' + escHtml_(h) + '</th>'; }).join('');
+      var trs = rows.map(function(r) {
+        var tot = 0;
+        _prodStaging.hours.forEach(function(h) { tot += (r.hourly && r.hourly[h]) ? Number(r.hourly[h]) : 0; });
+        return '<tr><td style="padding:5px 8px;border-top:1px solid var(--border);font-weight:600;">' + escHtml_(r.nama) + ' <span style="font-size:10px;color:var(--muted);">' + escHtml_(r.opsId) + '</span></td>'
+          + '<td style="padding:5px 8px;border-top:1px solid var(--border);text-align:right;font-weight:700;">' + tot.toLocaleString('id-ID') + '</td>'
+          + previewCols.map(function(h) { return '<td style="padding:5px 8px;border-top:1px solid var(--border);text-align:right;">' + ((r.hourly && r.hourly[h]) ? Number(r.hourly[h]).toLocaleString('id-ID') : '0') + '</td>'; }).join('')
+          + '</tr>';
+      }).join('');
+      var moreNote = count > 8 ? '<div style="padding:6px 8px;font-size:11px;color:var(--muted);text-align:center;">+ ' + (count - 8) + ' operator lainnya…</div>' : '';
+      pw.innerHTML = '<div style="overflow-x:auto;"><table style="width:100%;border-collapse:collapse;font-size:11.5px;"><thead><tr style="background:var(--surface-2);">' + th + '</tr></thead><tbody>' + trs + '</tbody></table></div>' + moreNote;
+    }
+
+    window.prodClearStaging = function() {
+      _prodStaging = { hours: [], updatedAt: '', items: {}, count: 0 };
+      var ta = document.getElementById('prodRawInput');
+      var st = document.getElementById('prodParseStatus');
+      if (ta) ta.value = '';
+      if (st) st.textContent = '';
+      renderProdStagingPreview_();
+      if (ta) setTimeout(function() { ta.focus(); }, 40);
+    };
+
+    window.prodHandlePasteInput = function() {
+      var ta = document.getElementById('prodRawInput');
+      var st = document.getElementById('prodParseStatus');
+      var raw = ta ? ta.value : '';
+      if (!raw || !raw.trim()) return;
+      var parsed = parseProductivityRaw_(raw);
+      if (!parsed.count || !parsed.hours.length) {
+        if (st) st.textContent = 'Format belum terbaca. Pastikan kolom jam (mis. 14:00) atau tanggal (mis. 2026-12-21) ikut ter-copy.';
+        return;
+      }
+      _prodStaging.hours = sortHoursDesc_(_prodStaging.hours.concat(parsed.hours));
+      if (parsed.updatedAt) _prodStaging.updatedAt = parsed.updatedAt;
+      Object.keys(parsed.items).forEach(function(k) {
+        var next = parsed.items[k];
+        var prev = _prodStaging.items[k];
+        if (prev) {
+          _prodStaging.items[k] = {
+            key: next.key, opsId: next.opsId, nama: next.nama, isEmail: next.isEmail,
+            hourly: Object.assign({}, prev.hourly || {}, next.hourly || {}), rawTotal: next.rawTotal
+          };
+        } else {
+          _prodStaging.items[k] = next;
+        }
+      });
+      _prodStaging.count = Object.keys(_prodStaging.items).length;
+      if (ta) ta.value = '';
+      if (st) st.textContent = 'Berhasil membaca +' + parsed.count + ' operator (total siap: ' + _prodStaging.count + '). Tekan Ctrl+V lagi untuk halaman berikutnya.';
+      renderProdStagingPreview_();
+    };
+
+    window.prodCommitStaging = function(mode) {
+      if (!canEditProductivity_()) {
+        if (typeof showPillToast === 'function') showPillToast('Aksi update hanya untuk Team Lead dan PIC', 'warn');
+        return;
+      }
+      var count = Object.keys(_prodStaging.items || {}).length;
+      if (!count || !_prodStaging.hours.length) return;
+      var store = loadProdStore();
+      var tab = window.prodActiveTab === 'bagging' ? 'bagging' : 'outbound';
+      if (mode === 'replace') {
+        store[tab] = { hours: _prodStaging.hours.slice(), updatedAt: _prodStaging.updatedAt || '', items: Object.assign({}, _prodStaging.items) };
+      } else {
+        var cur = store[tab] || emptyBucket();
+        var mergedHours = sortHoursDesc_((cur.hours || []).concat(_prodStaging.hours));
+        var mergedItems = Object.assign({}, cur.items || {});
+        Object.keys(_prodStaging.items).forEach(function(k) {
+          var next = _prodStaging.items[k];
+          var prev = mergedItems[k];
+          mergedItems[k] = prev
+            ? { key: next.key, opsId: next.opsId, nama: next.nama, isEmail: next.isEmail, hourly: Object.assign({}, prev.hourly || {}, next.hourly || {}), rawTotal: next.rawTotal }
+            : next;
+        });
+        store[tab] = { hours: mergedHours, updatedAt: _prodStaging.updatedAt || cur.updatedAt || '', items: mergedItems };
+      }
+      saveProdStore(store);
+      var totalStored = Object.keys(store[tab].items).length;
+      var msg = (mode === 'replace' ? 'Data diganti: ' : 'Ditambahkan: ') + count + ' operator (Total tersimpan: ' + totalStored + ')';
+      window.prodClearStaging();
+      window.closeProdPasteModal();
+      if (typeof showPillToast === 'function') showPillToast(msg, 'ok');
+      renderProductivity();
+    };
+
+    // Allow Ctrl+V directly inside modal even when textarea is hidden after page 1
+    document.addEventListener('paste', function(ev) {
+      var m = document.getElementById('prodPasteModal');
+      if (!m || !m.classList.contains('open')) return;
+      var dz = document.getElementById('prodPasteDropzone');
+      if (dz && dz.style.display !== 'none') return;
+      var txt = (ev.clipboardData || window.clipboardData).getData('text');
+      if (!txt) return;
+      ev.preventDefault();
+      var ta = document.getElementById('prodRawInput');
+      if (ta) { ta.value = txt; window.prodHandlePasteInput(); }
+    });
+
     window.openProdPasteModal = function() {
       if (!canEditProductivity_()) {
         if (typeof showPillToast === 'function') showPillToast('Aksi ini khusus Team Lead & PIC', 'warn');
@@ -17381,10 +17531,12 @@ ${top3}`, action: null };
       }
       var titleEl = document.getElementById('prodPasteTitle');
       if (titleEl) titleEl.textContent = 'Paste Data Productivity ' + (window.prodActiveTab === 'bagging' ? 'Bagging' : 'Outbound');
+      renderProdStagingPreview_();
       var m = document.getElementById('prodPasteModal');
       if (m) m.classList.add('open');
       var ta = document.getElementById('prodRawInput');
-      if (ta) setTimeout(function() { ta.focus(); }, 60);
+      var dz = document.getElementById('prodPasteDropzone');
+      if (ta && (!dz || dz.style.display !== 'none')) setTimeout(function() { ta.focus(); }, 60);
     };
 
     window.closeProdPasteModal = function() {
@@ -17444,7 +17596,7 @@ ${top3}`, action: null };
       }
       var parsed = parseProductivityRaw_(raw);
       if (!parsed.count || !parsed.hours.length) {
-        if (stEl) stEl.textContent = 'Format tidak dikenali. Pastikan header jam (mis. 14:00) ikut ter-copy.';
+        if (stEl) stEl.textContent = 'Format belum terbaca. Pastikan kolom jam (mis. 14:00) atau tanggal (mis. 2026-12-21) ikut ter-copy.';
         if (typeof showPillToast === 'function') showPillToast('Data belum terbaca, cek header jam saat copy', 'warn');
         return;
       }
@@ -17827,26 +17979,38 @@ ${top3}`, action: null };
   })();
   </script>
   <div class="modal-backdrop" id="prodPasteModal" onclick="if(event.target===this) closeProdPasteModal()">
-    <div class="modal-sheet" style="max-width:640px;">
+    <div class="modal-sheet">
       <div class="modal-head">
         <div>
-          <strong id="prodPasteTitle" style="font-size:15px;">Paste Data Productivity Outbound</strong>
-          <div style="font-size:11.5px; color:var(--muted); margin-top:2px;">Dukung multi-paste bertahap (halaman 1, 2, 3…). Duplikat digabung otomatis berdasarkan Ops ID / Email.</div>
+          <div id="prodPasteTitle" style="font-size:15.5px; font-weight:700;">Paste Data Productivity Outbound</div>
+          <div style="font-size:11.5px; color:var(--ink-muted);">Salin dari SPX Dashboard <strong>/Productivity</strong> (<strong>Last 12 Hours</strong> maupun <strong>Last 7 days</strong>) lalu tekan Ctrl+V.</div>
         </div>
         <button type="button" class="icon-btn" style="width:32px; height:32px;" onclick="closeProdPasteModal()" aria-label="Tutup">
-          <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+          <svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
         </button>
       </div>
-      <div class="modal-body" style="display:flex; flex-direction:column; gap:10px;">
-        <textarea id="prodRawInput" class="field prod-paste-box" style="min-height:190px;" placeholder="Paste data mentah dari SPX Dashboard /Productivity di sini…"></textarea>
-        <div id="prodParseStatus" style="font-size:11.5px; color:var(--muted); min-height:16px;"></div>
+      <div class="modal-body">
+        <div class="paste-dropzone" id="prodPasteDropzone">
+          <textarea id="prodRawInput" class="field paste-box" placeholder="Klik di sini lalu tekan Ctrl+V untuk menempel data Productivity (halaman 1, 2, 3…)…" oninput="prodHandlePasteInput()"></textarea>
+        </div>
+        <div class="paste-ready-bar" id="prodPasteReadyBar" style="display:none;">
+          <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+            <span class="badge b-on mono" id="prodPasteStatsBadge">0 Operator &bull; 0 Kolom</span>
+            <span style="font-size:12px; color:var(--ink-muted);" id="prodPasteReadyHint">Data siap (Ctrl+V lagi untuk tambah halaman)</span>
+          </div>
+          <button type="button" class="btn btn-ghost btn-sm" onclick="prodClearStaging()">Paste Ulang / Bersihkan</button>
+        </div>
+        <div class="paste-preview-box" id="prodPastePreviewWrap">
+          <div style="padding:22px; text-align:center; color:var(--ink-muted); font-size:12.5px;">Belum ada data untuk dipratinjau.</div>
+        </div>
+        <div id="prodParseStatus" style="font-size:11.5px; color:var(--muted); min-height:14px;"></div>
       </div>
-      <div class="modal-foot" style="display:flex; align-items:center; justify-content:space-between; gap:8px; flex-wrap:wrap; padding:12px 18px; border-top:1px solid var(--border);">
-        <button type="button" class="btn btn-ghost btn-sm" style="color:var(--danger);" onclick="clearProductivityData()">Hapus Data</button>
+      <div class="modal-foot" style="display:flex; align-items:center; justify-content:space-between; gap:8px; flex-wrap:wrap;">
+        <button type="button" class="btn btn-ghost btn-sm" style="color:var(--danger);" onclick="clearProductivityData()">Hapus Data Tersimpan</button>
         <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
-          <button type="button" class="btn btn-ghost btn-sm" onclick="closeProdPasteModal()">Tutup</button>
-          <button type="button" class="btn btn-ghost btn-sm" onclick="applyProductivityPaste('replace')">Ganti Data</button>
-          <button type="button" class="btn btn-primary btn-sm" onclick="applyProductivityPaste('merge')">+ Tambah Paste</button>
+          <button type="button" class="btn btn-ghost btn-sm" onclick="closeProdPasteModal()">Batal</button>
+          <button type="button" class="btn btn-ghost btn-sm" id="prodBtnReplace" disabled onclick="prodCommitStaging('replace')">Ganti Data</button>
+          <button type="button" class="btn btn-primary btn-sm" id="prodBtnApply" disabled onclick="prodCommitStaging('merge')">Terapkan (+ Tambah)</button>
         </div>
       </div>
     </div>
