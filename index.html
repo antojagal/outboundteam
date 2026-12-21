@@ -15146,15 +15146,17 @@ ${top3}`, action: null };
     _fotosFetchInFlight = true;
     try {
       let fMap = null;
-      const fEp = buildFirebaseEndpoint('outbound_team_b_media/fotos');
-      if (fEp && _activeCloudProvider === 'firebase') {
-        try {
-          const res = await fetch(fEp);
-          if (res.ok) fMap = await res.json();
-        } catch (e) {}
+      if (typeof fetchSupabaseFotos_ === 'function') {
+        fMap = await fetchSupabaseFotos_();
       }
       if (!fMap) {
-        fMap = await fetchSupabaseFotos_();
+        const fEp = buildFirebaseEndpoint('outbound_team_b_media/fotos');
+        if (fEp) {
+          try {
+            const res = await fetch(fEp);
+            if (res.ok) fMap = await res.json();
+          } catch (e) {}
+        }
       }
       if (fMap && typeof fMap === 'object') {
         _fotosLoadedFromCloud = true;
@@ -15200,8 +15202,17 @@ ${top3}`, action: null };
       _uploadedMediaHashes['e:' + evKey] = mediaSignature_(idbEv);
       return idbEv;
     }
+    if (typeof fetchSupabaseEvidence_ === 'function') {
+      const sbVal = await fetchSupabaseEvidence_(evKey);
+      if (sbVal) {
+        _mediaEvCache[evKey] = sbVal;
+        _uploadedMediaHashes['e:' + evKey] = mediaSignature_(sbVal);
+        idbPutMediaBatch_([['e:' + evKey, sbVal]]);
+        return sbVal;
+      }
+    }
     const eEp = buildFirebaseEndpoint('outbound_team_b_media/evidence/' + evKey);
-    if (eEp && _activeCloudProvider === 'firebase') {
+    if (eEp) {
       try {
         const res = await fetch(eEp);
         if (res.ok) {
@@ -15214,13 +15225,6 @@ ${top3}`, action: null };
           }
         }
       } catch (e) {}
-    }
-    const sbVal = await fetchSupabaseEvidence_(evKey);
-    if (sbVal) {
-      _mediaEvCache[evKey] = sbVal;
-      _uploadedMediaHashes['e:' + evKey] = mediaSignature_(sbVal);
-      idbPutMediaBatch_([['e:' + evKey, sbVal]]);
-      return sbVal;
     }
     return '';
   }
@@ -16145,16 +16149,23 @@ ${top3}`, action: null };
   }
 
   renderRecentOpsChips();
+  let _lastVisSyncMs = 0;
   setInterval(() => {
     if (typeof document === 'undefined' || document.hidden || _cloudSyncTimer || _cloudSyncInFlight || _cloudLoadInFlight) return;
     if (_hasPendingCloudSync) syncCloudState();
     else loadCloudState(false);
-  }, 5000);
+  }, 30000);
   if (typeof window !== 'undefined' && window.addEventListener) {
-    window.addEventListener('online', () => { if (_hasPendingCloudSync && !_cloudSyncInFlight) syncCloudState(); else loadCloudState(); });
+    window.addEventListener('online', () => { if (_hasPendingCloudSync && !_cloudSyncInFlight) syncCloudState(); else loadCloudState(false); });
   }
   if (typeof document !== 'undefined' && document.addEventListener) {
-    document.addEventListener('visibilitychange', () => { if (!document.hidden) { if (typeof checkAutoResetShift === 'function') checkAutoResetShift(); if (_hasPendingCloudSync && !_cloudSyncInFlight) syncCloudState(); else loadCloudState(); } });
+    document.addEventListener('visibilitychange', () => {
+      if (document.hidden) return;
+      if (typeof checkAutoResetShift === 'function') checkAutoResetShift();
+      const nowMs = Date.now();
+      if (_hasPendingCloudSync && !_cloudSyncInFlight) { _lastVisSyncMs = nowMs; syncCloudState(); }
+      else if (nowMs - _lastVisSyncMs >= 25000) { _lastVisSyncMs = nowMs; loadCloudState(false); }
+    });
   }
 
   window.addEventListener('DOMContentLoaded', () => {
