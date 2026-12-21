@@ -4873,7 +4873,7 @@
       if (!btn.dataset.origHtml) btn.dataset.origHtml = btn.innerHTML;
       btn.disabled = true;
       btn.classList.add('is-downloading');
-      btn.innerHTML = `<span class="btn-apple-dot"></span><span>${label || 'Menyiapkan...'}</span>`;
+      btn.innerHTML = `<span class="btn-apple-dot"></span><span>${esc(label || 'Menyiapkan...')}</span>`;
     } else {
       btn.disabled = false;
       btn.classList.remove('is-downloading');
@@ -5117,6 +5117,11 @@
     const gate = document.getElementById('loginGate');
     const btn = document.getElementById('loginSubmitBtn');
     if (!gate) return;
+    const isFinePointer = typeof window !== 'undefined' && window.matchMedia && window.matchMedia('(hover: hover) and (pointer: fine)').matches;
+    if (!isFinePointer) {
+      if (btn) btn.style.transform = '';
+      return;
+    }
     let targetX = 0, targetY = 0, targetScale = 1;
     let curX = 0, curY = 0, curScale = 1, rafId = null;
 
@@ -5141,6 +5146,7 @@
     }
 
     function handleMove(e) {
+      if (e && e.pointerType && e.pointerType !== 'mouse') return;
       const r = gate.getBoundingClientRect();
       gate.style.setProperty('--lmx', (e.clientX - r.left).toFixed(1) + 'px');
       gate.style.setProperty('--lmy', (e.clientY - r.top).toFixed(1) + 'px');
@@ -5345,8 +5351,10 @@
     const dkAv = document.getElementById('dockUserAv');
     if (tbAv && av) tbAv.innerHTML = av.innerHTML;
     if (dkAv && av) dkAv.innerHTML = av.innerHTML;
-    if (typeof saveRecentOpsId === 'function') saveRecentOpsId(found);
-    applyRole(found.role);
+    const loginBtn = document.getElementById('loginSubmitBtn');
+    if (loginBtn) loginBtn.style.transform = '';
+    try { if (typeof saveRecentOpsId === 'function') saveRecentOpsId(found); } catch (e) {}
+    try { applyRole(found.role); } catch (e) { console.error('applyRole error:', e); }
     const roleLbl = found.role + ' • ' + (sh.short === 'Off' ? 'Off Day' : sh.short);
     playLoginSuccessTransition({ nama: found.nama, roleLabel: roleLbl, foto: found.foto }, () => {
       // Sapaan login sudah ditampilkan oleh Dynamic Island agar tidak duplikat
@@ -8173,7 +8181,22 @@
     if (!g.ownersByShift) g.ownersByShift = {};
     g.ownersByShift[shift] = newOwners;
     editingGateIdx = null;
-    saveGatesState();
+    try { localStorage.setItem('otb_preview_gates_v1', JSON.stringify(gates)); } catch (e) {}
+    if (typeof buildFirebaseEndpoint === 'function' && typeof getCloudCfg === 'function' && getCloudCfg().firebaseUrl) {
+      fetch(buildFirebaseEndpoint(`outbound_team_b_state/gates/${idx}`), {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(g)
+      }).then(() => {
+        fetch(buildFirebaseEndpoint('outbound_team_b_state'), {
+          method: 'PATCH',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ updatedAt: new Date().toISOString() })
+        }).catch(() => {});
+      }).catch(() => { if (typeof scheduleCloudSync === 'function') scheduleCloudSync(['gates']); });
+    } else {
+      saveGatesState();
+    }
     renderGatesGrid();
     showPillToast(`Gate ${g.id} diperbarui`, 'ok');
   }
@@ -8985,7 +9008,8 @@
     monState.aggregatedData = sorted;
     document.getElementById('monTotalRoutesCount').textContent = sorted.length;
 
-    const critCount = sorted.filter(r => ((r.packed || 0) + (r.inFacility || 0)) > 6500).length;
+    const critLimit = (() => { try { return (typeof adminConfig !== 'undefined' && adminConfig && Number(adminConfig.critAdo)) || 6500; } catch (e) { return 6500; } })();
+    const critCount = sorted.filter(r => ((r.packed || 0) + (r.inFacility || 0)) > critLimit).length;
     const critBar = document.getElementById('monCriticalAlertBar');
     if (critCount > 0) {
       document.getElementById('monCriticalCount').textContent = critCount;
@@ -9028,7 +9052,7 @@
           return na - nb;
         }).map(j => `<span class="etd-chip ${monCalcEtdClass(j, false)}">${esc(j)}</span>`).join('');
       }
-      const alertHtml = totalADO > 6500 ? `<div style="margin-top:4px;"><span class="badge b-danger" style="font-size:10.5px;">Req on call / addhoc</span></div>` : '';
+      const alertHtml = totalADO > critLimit ? `<div style="margin-top:4px;"><span class="badge b-danger" style="font-size:10.5px;">Req on call / addhoc</span></div>` : '';
       let action = monActionStore.map[(row.route || '').trim()] || 'waiting truck';
       if (row.autoPreload) action = 'preload';
 
@@ -9041,7 +9065,7 @@
           <td class="col-center mono" style="font-weight:600;">${p > 0 ? p.toLocaleString('id-ID') : '-'}</td>
           <td class="col-center mono" style="font-weight:600;">${inf > 0 ? inf.toLocaleString('id-ID') : '-'}</td>
           <td class="col-center">
-            <div class="mono" style="font-weight:700; color:${totalADO > 6500 ? 'var(--danger)' : 'var(--accent)'};">${totalADO > 0 ? totalADO.toLocaleString('id-ID') : '-'}</div>
+            <div class="mono" style="font-weight:700; color:${totalADO > critLimit ? 'var(--danger)' : 'var(--accent)'};">${totalADO > 0 ? totalADO.toLocaleString('id-ID') : '-'}</div>
             ${alertHtml}
           </td>
           <td class="col-center" onclick="event.stopPropagation()">
@@ -9095,7 +9119,7 @@
       const totalAdo = parseInt(tr.getAttribute('data-total-ado') || '0', 10);
       const act = (tr.getAttribute('data-action') || '').toLowerCase();
       let ok = !q || txt.includes(q);
-      if (ok && monQuickFilter === 'critical') ok = totalAdo > 6500;
+      if (ok && monQuickFilter === 'critical') { let _cl = 6500; try { _cl = (typeof adminConfig !== 'undefined' && adminConfig && Number(adminConfig.critAdo)) || 6500; } catch (e) {} ok = totalAdo > _cl; }
       else if (ok && monQuickFilter !== 'all') ok = act === monQuickFilter;
       tr.style.display = ok ? '' : 'none';
       if (ok) visible++;
@@ -11477,7 +11501,7 @@
   function updateMemberPhotoPreview() {
     const box = document.getElementById('mPhotoPreview');
     const name = document.getElementById('mNama').value.trim() || '?';
-    if (draftMemberPhoto) box.innerHTML = `<img src="${draftMemberPhoto}" style="width:100%; height:100%; object-fit:cover;">`;
+    if (draftMemberPhoto) box.innerHTML = `<img src="${esc(draftMemberPhoto)}" style="width:100%; height:100%; object-fit:cover;">`;
     else box.textContent = name.split(/\s+/).slice(0, 2).map(p => p[0] || '').join('').toUpperCase() || '?';
   }
   function handleMemberPhotoChange(e) {
@@ -12926,7 +12950,7 @@
           const btn = document.createElement('button');
           btn.type = 'button';
           btn.className = 'ios-select-opt' + (idx === sel.selectedIndex ? ' active' : '');
-          btn.innerHTML = `<span>${opt.textContent}</span><span class="ios-select-check"><svg aria-hidden="true" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><polyline points="20 6 9 17 4 12"/></svg></span>`;
+          btn.innerHTML = `<span>${esc(opt.textContent)}</span><span class="ios-select-check"><svg aria-hidden="true" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><polyline points="20 6 9 17 4 12"/></svg></span>`;
           btn.onclick = function() {
             if (activeSelectEl) {
               activeSelectEl.value = opt.value;
@@ -14705,7 +14729,7 @@ ${top3}`, action: null };
     if (gemKey || fbUrl) {
       try {
         const res = await fetch(buildFirebaseEndpoint('outbound_team_b_config'), {
-          method: 'PUT',
+          method: 'PATCH',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
             geminiApiKey: gemKey,
@@ -16166,6 +16190,15 @@ ${top3}`, action: null };
   (function initPwaInstallAndSw() {
     if ('serviceWorker' in navigator && typeof location !== 'undefined' && /^https?:/.test(location.protocol)) {
       navigator.serviceWorker.register('./sw.js').catch(function() {});
+    window.addEventListener('offline', function() {
+      if (typeof showPillToast === 'function') showPillToast('Koneksi terputus (Mode Offline). Perubahan disimpan lokal sementara.', 'warn');
+    });
+    window.addEventListener('online', function() {
+      if (typeof showPillToast === 'function') showPillToast('Koneksi kembali online. Menyinkronkan data...', 'ok');
+      if (typeof syncCloudState === 'function' && typeof _hasPendingCloudSync !== 'undefined' && _hasPendingCloudSync) {
+        syncCloudState();
+      }
+    });
     }
     var deferredPrompt = null;
     var banner = document.getElementById('pwaInstallBanner');
