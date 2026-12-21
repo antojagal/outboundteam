@@ -4372,6 +4372,7 @@
               <span id="prodUpdatedMeta" style="font-size:11.5px; color:var(--muted);">Belum ada data</span>
             </div>
             <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
+              <button type="button" id="prodRosterOpenBtn" class="btn btn-ghost btn-sm" onclick="openProdRosterModal()">Daftar Tim B</button>
               <button type="button" id="prodPasteOpenBtn" class="btn btn-primary btn-sm" onclick="openProdPasteModal()">Paste Data</button>
               <button type="button" class="btn btn-ok btn-sm" onclick="downloadProductivityHD(this)">Unduh HD</button>
               <button type="button" class="btn btn-ghost btn-sm" onclick="exportProductivityCsv(this)">Unduh CSV</button>
@@ -6695,11 +6696,16 @@
   function deleteBujas(id) { if (!canPerformAction()) return showPillToast('Aksi ini khusus Team Lead & PIC', 'warn');
     const idx = bujasItems.findIndex(x => x.id === id);
     if (idx === -1) return;
-    const removed = bujasItems.splice(idx, 1)[0];
-    saveBujasToStorage();
-    renderBujas();
-    addAuditLog('Data Bujas', `Menghapus data kerja: ${removed.judul}`);
-    showPillToast('Data Bujas dihapus', 'info');
+    const targetItem = bujasItems[idx];
+    requestPinConfirm('Hapus Data Bujas', `Masukkan PIN Anda untuk menghapus "${targetItem.judul}".`, () => {
+      const iNow = bujasItems.findIndex(x => x.id === id);
+      if (iNow === -1) return;
+      const removed = bujasItems.splice(iNow, 1)[0];
+      saveBujasToStorage();
+      renderBujas();
+      addAuditLog('Data Bujas', `Menghapus data kerja: ${removed.judul}`);
+      showPillToast('Data Bujas dihapus', 'info');
+    });
   }
 
   function copyBujasUrl(url) {
@@ -8653,11 +8659,15 @@
   }
 
   function deleteGate(idx) { if (!canPerformAction()) return showPillToast('Aksi ini khusus Team Lead & PIC', 'warn');
-    const removed = gates.splice(idx, 1)[0];
-    editingGateIdx = null;
-    saveGatesState();
-    renderGatesGrid();
-    showPillToast(`Gate ${removed ? removed.id : ''} dihapus`, 'info');
+    const targetG = gates[idx];
+    if (!targetG) return;
+    requestPinConfirm('Hapus Gate', `Masukkan PIN Anda untuk menghapus Gate ${targetG.id || ''}.`, () => {
+      const removed = gates.splice(idx, 1)[0];
+      editingGateIdx = null;
+      saveGatesState();
+      renderGatesGrid();
+      showPillToast(`Gate ${removed ? removed.id : ''} dihapus`, 'info');
+    });
   }
 
   function addNewGatePrompt() { if (!canPerformAction()) return showPillToast('Aksi ini khusus Team Lead & PIC', 'warn');
@@ -10424,10 +10434,16 @@
     toast('success', `Email tujuan ${hub} ditambahkan.`);
   }
   function removeDestEmail(i) {
-    destEmailList.splice(i, 1);
-    renderEmailManager();
-    if (typeof saveLocalState === 'function') saveLocalState();
-    if (typeof scheduleCloudSync === 'function') scheduleCloudSync(['destEmailList']);
+    if (!canPerformAction()) return showPillToast('Aksi ini khusus Team Lead & PIC', 'warn');
+    const target = destEmailList[i];
+    if (!target) return;
+    requestPinConfirm('Hapus Email Tujuan', `Masukkan PIN Anda untuk menghapus ${target.email || target.label || 'email ini'}.`, () => {
+      destEmailList.splice(i, 1);
+      renderEmailManager();
+      if (typeof saveLocalState === 'function') saveLocalState();
+      if (typeof scheduleCloudSync === 'function') scheduleCloudSync(['destEmailList']);
+      showPillToast('Email tujuan dihapus', 'info');
+    });
   }
 
   function addCcEmail() {
@@ -10442,7 +10458,18 @@
     if (typeof scheduleCloudSync === 'function') scheduleCloudSync(['ccEmailList']);
     toast('success', 'CC Email ditambahkan.');
   }
-  function removeCcEmail(i) { ccEmailList.splice(i, 1); renderEmailManager(); if (typeof saveLocalState === 'function') saveLocalState(); if (typeof scheduleCloudSync === 'function') scheduleCloudSync(['ccEmailList']); }
+  function removeCcEmail(i) {
+    if (!canPerformAction()) return showPillToast('Aksi ini khusus Team Lead & PIC', 'warn');
+    const target = ccEmailList[i];
+    if (!target) return;
+    requestPinConfirm('Hapus CC Email', `Masukkan PIN Anda untuk menghapus ${target.email || target.nama || 'email CC ini'}.`, () => {
+      ccEmailList.splice(i, 1);
+      renderEmailManager();
+      if (typeof saveLocalState === 'function') saveLocalState();
+      if (typeof scheduleCloudSync === 'function') scheduleCloudSync(['ccEmailList']);
+      showPillToast('Email CC dihapus', 'info');
+    });
+  }
 
   function toggleBulkEmailBox(boxId) {
     const el = document.getElementById(boxId);
@@ -10542,21 +10569,27 @@
   }
 
   function clearAllDestEmails() {
+    if (!canPerformAction()) return showPillToast('Aksi ini khusus Team Lead & PIC', 'warn');
     if (!destEmailList.length) return;
-    destEmailList = [];
-    renderEmailManager();
-    if (typeof saveLocalState === 'function') saveLocalState();
-    if (typeof scheduleCloudSync === 'function') scheduleCloudSync(['destEmailList']);
-    toast('info', 'Daftar Email Tujuan dikosongkan.');
+    requestPinConfirm('Hapus Semua Email Tujuan', `Masukkan PIN Anda untuk mengosongkan ${destEmailList.length} email tujuan.`, () => {
+      destEmailList = [];
+      renderEmailManager();
+      if (typeof saveLocalState === 'function') saveLocalState();
+      if (typeof scheduleCloudSync === 'function') scheduleCloudSync(['destEmailList']);
+      toast('info', 'Daftar Email Tujuan dikosongkan.');
+    });
   }
 
   function clearAllCcEmails() {
+    if (!canPerformAction()) return showPillToast('Aksi ini khusus Team Lead & PIC', 'warn');
     if (!ccEmailList.length) return;
-    ccEmailList = [];
-    renderEmailManager();
-    if (typeof saveLocalState === 'function') saveLocalState();
-    if (typeof scheduleCloudSync === 'function') scheduleCloudSync(['ccEmailList']);
-    toast('info', 'Daftar CC Email dikosongkan.');
+    requestPinConfirm('Hapus Semua CC Email', `Masukkan PIN Anda untuk mengosongkan ${ccEmailList.length} email CC.`, () => {
+      ccEmailList = [];
+      renderEmailManager();
+      if (typeof saveLocalState === 'function') saveLocalState();
+      if (typeof scheduleCloudSync === 'function') scheduleCloudSync(['ccEmailList']);
+      toast('info', 'Daftar CC Email dikosongkan.');
+    });
   }
 
   // ===== PARSER REPORT 1:1 DARI KODE GS & HTML =====
@@ -12037,15 +12070,19 @@
   }
 
   function deleteMember(idx) { if (!canPerformAction()) return showPillToast('Aksi ini khusus Team Lead & PIC', 'warn');
-    const removed = members.splice(idx, 1)[0];
-    if (removed) addAuditLog('Anggota', `Menghapus anggota ${removed.nama} (${removed.id})`);
-    syncSidebarUserAvatar();
-    renderAnggota(); if (typeof renderTable === "function") renderTable();
-    renderRekap();
-    renderLeaderboard();
-    if (typeof saveLocalState === 'function') saveLocalState();
-    if (typeof scheduleCloudSync === 'function') scheduleCloudSync(['members', 'auditLogs']);
-    showPillToast(`${removed ? removed.nama : 'Anggota'} dihapus`, 'info');
+    const targetM = members[idx];
+    if (!targetM) return;
+    requestPinConfirm('Hapus Anggota Tim', `Masukkan PIN Anda untuk menghapus ${targetM.nama} (${targetM.id}).`, () => {
+      const removed = members.splice(idx, 1)[0];
+      if (removed) addAuditLog('Anggota', `Menghapus anggota ${removed.nama} (${removed.id})`);
+      syncSidebarUserAvatar();
+      renderAnggota(); if (typeof renderTable === "function") renderTable();
+      renderRekap();
+      renderLeaderboard();
+      if (typeof saveLocalState === 'function') saveLocalState();
+      if (typeof scheduleCloudSync === 'function') scheduleCloudSync(['members', 'auditLogs']);
+      showPillToast(`${removed ? removed.nama : 'Anggota'} dihapus`, 'info');
+    });
   }
 
   /* ===== 4. PERINGKAT (1:1 INDEX.HTML) ===== */
@@ -12853,6 +12890,7 @@
       ccEmailList: typeof ccEmailList !== 'undefined' ? ccEmailList : [],
       bpAssignments: typeof bpAssignments !== 'undefined' ? bpAssignments : {},
       productivityData: typeof getProductivityStore === 'function' ? getProductivityStore() : { outbound: { hours: [], updatedAt: '', items: {} }, bagging: { hours: [], updatedAt: '', items: {} } },
+      productivityTeamRoster: typeof getProdRoster === 'function' ? getProdRoster() : [],
       auditLogs: typeof auditLogs !== 'undefined' ? auditLogs : []
     };
   }
@@ -15776,6 +15814,9 @@ ${top3}`, action: null };
         bagging: decodeBucket(d.productivityData.bagging)
       }, true);
     }
+    if (Array.isArray(d.productivityTeamRoster) && typeof setProdRoster === 'function') {
+      setProdRoster(d.productivityTeamRoster, true);
+    }
     if (Array.isArray(d.schMasterData)) {
       schMasterData = d.schMasterData;
       try { localStorage.setItem('otb_preview_schedule_v1', JSON.stringify(schMasterData)); } catch (e) {}
@@ -17166,6 +17207,15 @@ ${top3}`, action: null };
     function getTeamOpsSet_() {
       var set = {};
       try {
+        if (typeof getProdRoster === 'function') {
+          var roster = getProdRoster();
+          if (Array.isArray(roster) && roster.length) {
+            roster.forEach(function(r) {
+              if (r && r.opsId) set[String(r.opsId).trim().toLowerCase()] = true;
+            });
+            return set;
+          }
+        }
         if (Array.isArray(members)) {
           members.forEach(function(m) {
             if (m && m.id) set[String(m.id).trim().toLowerCase()] = true;
@@ -17448,21 +17498,29 @@ ${top3}`, action: null };
       }
       var tab = window.prodActiveTab === 'bagging' ? 'bagging' : 'outbound';
       var label = tab === 'bagging' ? 'Bagging' : 'Outbound';
-      if (!confirm('Hapus semua data Productivity ' + label + ' yang tersimpan?')) return;
-      var store = loadProdStore();
-      store[tab] = emptyBucket();
-      saveProdStore(store);
-      var stEl = document.getElementById('prodParseStatus');
-      if (stEl) stEl.textContent = 'Data ' + label + ' dibersihkan.';
-      if (typeof showPillToast === 'function') showPillToast('Data ' + label + ' dihapus', 'ok');
-      renderProductivity();
+      var doClear = function() {
+        var store = loadProdStore();
+        store[tab] = emptyBucket();
+        saveProdStore(store);
+        var stEl = document.getElementById('prodParseStatus');
+        if (stEl) stEl.textContent = 'Data ' + label + ' dibersihkan.';
+        if (typeof showPillToast === 'function') showPillToast('Data ' + label + ' dihapus', 'ok');
+        renderProductivity();
+      };
+      if (typeof requestPinConfirm === 'function') {
+        requestPinConfirm('Hapus Data Productivity ' + label, 'Masukkan PIN Anda untuk menghapus seluruh data Productivity ' + label + '.', doClear);
+      } else {
+        doClear();
+      }
     };
 
     window.renderProductivity = function() {
       var pasteBtn = document.getElementById('prodPasteOpenBtn');
       var roBanner = document.getElementById('prodReadonlyBanner');
       var canEd = canEditProductivity_();
+      var rosterBtn = document.getElementById('prodRosterOpenBtn');
       if (pasteBtn) pasteBtn.style.display = canEd ? '' : 'none';
+      if (rosterBtn) rosterBtn.style.display = canEd ? '' : 'none';
       if (roBanner) roBanner.style.display = canEd ? 'none' : 'block';
       var store = loadProdStore();
       var tab = window.prodActiveTab === 'bagging' ? 'bagging' : 'outbound';
@@ -17793,5 +17851,343 @@ ${top3}`, action: null };
       </div>
     </div>
   </div>
+  <!-- UNIVERSAL PIN CONFIRMATION MODAL (ALL DELETE ACTIONS) -->
+  <div class="modal-backdrop" id="pinConfirmModal" style="z-index:9999;" onclick="if(event.target===this) closePinConfirmModal()">
+    <div class="modal-sheet" id="pinConfirmCard" style="max-width:380px;">
+      <div class="modal-head">
+        <strong id="pinConfirmTitle" style="font-size:15px;">Konfirmasi PIN Layar</strong>
+        <button type="button" class="icon-btn" style="width:30px; height:30px;" onclick="closePinConfirmModal()" aria-label="Tutup">
+          <svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+        </button>
+      </div>
+      <div class="modal-body" style="display:flex; flex-direction:column; gap:10px;">
+        <div id="pinConfirmDesc" style="font-size:12.5px; color:var(--muted); line-height:1.45;"></div>
+        <div id="pinConfirmInputWrap">
+          <input type="password" id="pinConfirmInput" class="field" style="width:100%; font-size:15px; letter-spacing:0.2em; text-align:center;" inputmode="numeric" maxlength="6" placeholder="••••" onkeydown="if(event.key==='Enter') submitPinConfirm()">
+        </div>
+        <div id="pinConfirmHint" style="font-size:11px; color:var(--muted);"></div>
+        <div id="pinConfirmErr" style="font-size:12px; color:var(--danger); font-weight:600; min-height:16px;"></div>
+      </div>
+      <div class="modal-foot" style="display:flex; align-items:center; justify-content:flex-end; gap:8px; padding:12px 18px; border-top:1px solid var(--border);">
+        <button type="button" class="btn btn-ghost btn-sm" onclick="closePinConfirmModal()">Batal</button>
+        <button type="button" class="btn btn-sm" style="background:var(--danger); color:#fff; border-color:var(--danger);" onclick="submitPinConfirm()">Konfirmasi Hapus</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- DAFTAR TIM B ROSTER MODAL (PRODUCTIVITY) -->
+  <div class="modal-backdrop" id="prodRosterModal" onclick="if(event.target===this) closeProdRosterModal()">
+    <div class="modal-sheet" style="max-width:720px;">
+      <div class="modal-head">
+        <div>
+          <strong style="font-size:15px;">Daftar Tim B (Filter Productivity)</strong>
+          <div style="font-size:11.5px; color:var(--muted); margin-top:2px;">Hanya nama / Ops ID pada daftar ini yang dihitung sebagai Tim B di tabel Productivity.</div>
+        </div>
+        <button type="button" class="icon-btn" style="width:32px; height:32px;" onclick="closeProdRosterModal()" aria-label="Tutup">
+          <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+        </button>
+      </div>
+      <div class="modal-body" style="display:flex; flex-direction:column; gap:12px; max-height:70vh; overflow-y:auto;">
+        <div style="background:var(--surface-2, rgba(15,23,42,0.03)); border:1px solid var(--border); border-radius:12px; padding:10px 12px; display:flex; flex-direction:column; gap:8px;">
+          <strong style="font-size:12.5px;">Paste Massal dari Spreadsheet / Excel</strong>
+          <textarea id="prodRosterBulkInput" class="field prod-paste-box" style="min-height:92px;" placeholder="Copy langsung tabel Excel / Sheets (Ops | Nama | Department | Tim | Divisi atau cukup Ops | Nama)…"></textarea>
+          <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+            <button type="button" class="btn btn-primary btn-sm" onclick="applyProdRosterBulk('merge')">+ Tambah / Gabung</button>
+            <button type="button" class="btn btn-ghost btn-sm" onclick="applyProdRosterBulk('replace')">Ganti Semua</button>
+            <span id="prodRosterBulkStatus" style="font-size:11.5px; color:var(--muted);"></span>
+          </div>
+        </div>
+
+        <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
+          <input type="text" id="prodRosterNewOps" class="field" style="width:140px; font-size:12px;" placeholder="Ops ID (Ops...)">
+          <input type="text" id="prodRosterNewNama" class="field" style="flex:1; min-width:160px; font-size:12px;" placeholder="Nama Lengkap">
+          <input type="text" id="prodRosterNewDiv" class="field" style="width:140px; font-size:12px;" placeholder="Divisi (opsional)">
+          <button type="button" class="btn btn-primary btn-sm" onclick="addProdRosterSingle()">+ Tambah</button>
+        </div>
+
+        <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; flex-wrap:wrap;">
+          <span class="badge b-off" id="prodRosterCountBadge">0 Orang</span>
+          <input type="text" id="prodRosterSearch" class="field" style="flex:1; max-width:260px; font-size:12px; padding:5px 10px;" placeholder="Cari nama / Ops ID… (pisah koma)" oninput="renderProdRosterList()">
+        </div>
+
+        <div id="prodRosterListWrap" style="border:1px solid var(--border); border-radius:10px; max-height:260px; overflow-y:auto;"></div>
+      </div>
+      <div class="modal-foot" style="display:flex; align-items:center; justify-content:space-between; gap:8px; flex-wrap:wrap; padding:12px 18px; border-top:1px solid var(--border);">
+        <button type="button" class="btn btn-ghost btn-sm" style="color:var(--danger);" onclick="clearProdRoster()">Hapus Semua Daftar</button>
+        <button type="button" class="btn btn-ghost btn-sm" onclick="closeProdRosterModal()">Tutup</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+  (function() {
+    // === UNIVERSAL PIN CONFIRMATION ===
+    var _pinConfirmCb = null;
+    var _pinConfirmNeedsWord = false;
+
+    function getActiveMemberObj_() {
+      try {
+        if (typeof members === 'undefined' || !Array.isArray(members)) return null;
+        var uid = String(typeof currentUserId !== 'undefined' ? currentUserId : '').trim().toLowerCase();
+        if (!uid) return null;
+        return members.find(function(m) { return m && String(m.id || '').trim().toLowerCase() === uid; }) || null;
+      } catch (e) { return null; }
+    }
+
+    function hasPinConfigured_(m) {
+      if (!m) return false;
+      if (m.pinHash && String(m.pinHash).startsWith('sha256:')) return true;
+      if (m.pin && String(m.pin).trim()) return true;
+      return false;
+    }
+
+    window.requestPinConfirm = function(title, desc, onVerified) {
+      var m = document.getElementById('pinConfirmModal');
+      if (!m) {
+        if (typeof onVerified === 'function') onVerified();
+        return;
+      }
+      var curMem = getActiveMemberObj_();
+      var hasPin = hasPinConfigured_(curMem);
+      _pinConfirmNeedsWord = !hasPin;
+      _pinConfirmCb = (typeof onVerified === 'function') ? onVerified : null;
+
+      var tEl = document.getElementById('pinConfirmTitle');
+      var dEl = document.getElementById('pinConfirmDesc');
+      var iEl = document.getElementById('pinConfirmInput');
+      var hEl = document.getElementById('pinConfirmHint');
+      var eEl = document.getElementById('pinConfirmErr');
+      if (tEl) tEl.textContent = title || 'Konfirmasi PIN Layar';
+      if (dEl) dEl.textContent = desc || 'Masukkan PIN Anda untuk melanjutkan penghapusan.';
+      if (eEl) eEl.textContent = '';
+      if (iEl) {
+        iEl.value = '';
+        if (hasPin) {
+          iEl.type = 'password';
+          iEl.setAttribute('inputmode', 'numeric');
+          iEl.setAttribute('maxlength', '6');
+          iEl.setAttribute('placeholder', '••••');
+        } else {
+          iEl.type = 'text';
+          iEl.setAttribute('inputmode', 'text');
+          iEl.setAttribute('maxlength', '10');
+          iEl.setAttribute('placeholder', 'Ketik HAPUS');
+        }
+      }
+      if (hEl) {
+        hEl.textContent = hasPin
+          ? ('Verifikasi memakai PIN akun ' + (curMem.nama || curMem.id) + '.')
+          : 'Akun ini belum mengatur PIN. Ketik HAPUS untuk konfirmasi (disarankan atur PIN di Profil).';
+      }
+      m.classList.add('open');
+      setTimeout(function() { if (iEl) iEl.focus(); }, 60);
+    };
+
+    window.closePinConfirmModal = function() {
+      var m = document.getElementById('pinConfirmModal');
+      if (m) m.classList.remove('open');
+      _pinConfirmCb = null;
+    };
+
+    window.submitPinConfirm = function() {
+      var iEl = document.getElementById('pinConfirmInput');
+      var eEl = document.getElementById('pinConfirmErr');
+      var card = document.getElementById('pinConfirmCard');
+      var val = String(iEl ? iEl.value : '').trim();
+      var ok = false;
+
+      if (_pinConfirmNeedsWord) {
+        ok = (val.toUpperCase() === 'HAPUS');
+        if (!ok && eEl) eEl.textContent = 'Ketik kata HAPUS untuk melanjutkan.';
+      } else {
+        var curMem = getActiveMemberObj_();
+        ok = (typeof verifyMemberPin === 'function') ? verifyMemberPin(val, curMem) : false;
+        if (!ok && eEl) eEl.textContent = 'PIN salah. Penghapusan dibatalkan.';
+      }
+
+      if (!ok) {
+        if (card) {
+          card.classList.remove('shake-error');
+          void card.offsetWidth;
+          card.classList.add('shake-error');
+        }
+        if (iEl) { iEl.select(); iEl.focus(); }
+        return;
+      }
+
+      var cb = _pinConfirmCb;
+      window.closePinConfirmModal();
+      if (typeof cb === 'function') cb();
+    };
+
+    // === FLEXIBLE DAFTAR TIM B ROSTER (PRODUCTIVITY) ===
+    var ROSTER_KEY = 'otb_prod_roster_v1';
+    var DEFAULT_PROD_ROSTER = [{"opsId": "Ops1706425", "nama": "RICARD MARTAHAN SIMANGUNSONG", "divisi": "Admin"}, {"opsId": "Ops2049717", "nama": "MUHAMMAD RANDY", "divisi": "EHA ADMIN"}, {"opsId": "Ops2126673", "nama": "Akbar hidayat", "divisi": "EHA OPERATOR"}, {"opsId": "Ops2126669", "nama": "TRYANDA SYAHPUTRA SIRAIT", "divisi": "EHA OPERATOR"}, {"opsId": "Ops2126681", "nama": "Wahyu ananda tanjung", "divisi": "EHA OPERATOR"}, {"opsId": "Ops2126668", "nama": "Imam Adi Prasetia", "divisi": "EHA OPERATOR"}, {"opsId": "Ops2126671", "nama": "Muhammad Gangsar Supandi", "divisi": "EHA OPERATOR"}, {"opsId": "Ops2126672", "nama": "MUHAMMAD FAIZ AZMI", "divisi": "EHA OPERATOR"}, {"opsId": "Ops2126670", "nama": "Nur Salam", "divisi": "EHA OPERATOR"}, {"opsId": "Ops1811512", "nama": "ANDRA RAHMANA", "divisi": "EHA OPERATOR"}, {"opsId": "Ops1811513", "nama": "MHD RIZKI PRATAMA", "divisi": "EHA OPERATOR"}, {"opsId": "Ops2126665", "nama": "GUNTUR PERDANA BARUS", "divisi": "EHA OPERATOR"}, {"opsId": "Ops1811511", "nama": "WAHYU SAPUTRA", "divisi": "EHA OPERATOR"}, {"opsId": "Ops2126657", "nama": "MUHAMMAD GHANA HAFIDZSA", "divisi": "EHA OPERATOR"}, {"opsId": "Ops841117", "nama": "GILANG PRATAMA", "divisi": "Operator Bagger"}, {"opsId": "Ops341137", "nama": "Ismail pulungan", "divisi": "Operator Bagger"}, {"opsId": "Ops841689", "nama": "FIRMANSYAH", "divisi": "Operator Bagger"}, {"opsId": "Ops786860", "nama": "Rahmat Syahputra", "divisi": "Operator Bagger"}, {"opsId": "Ops841105", "nama": "AZHARI HARAHAP", "divisi": "Operator Barhal"}, {"opsId": "Ops841039", "nama": "M. RAMADHAN", "divisi": "Operator Barhal"}, {"opsId": "Ops786875", "nama": "Yoga Sugama", "divisi": "Operator Bulky"}, {"opsId": "Ops786857", "nama": "Habib Ramadhan", "divisi": "Operator Bulky"}, {"opsId": "Ops286637", "nama": "Suhendri Ramadhani", "divisi": "Operator Inbound"}, {"opsId": "Ops787279", "nama": "Gunanda Zefri", "divisi": "Operator Inbound"}, {"opsId": "Ops787961", "nama": "Anugrah Suhadi Syahputra", "divisi": "Operator Inbound"}, {"opsId": "Ops787971", "nama": "Angga Triadi", "divisi": "Operator Inbound"}, {"opsId": "Ops643521", "nama": "DARKAHSI", "divisi": "Operator OutBound"}, {"opsId": "Ops787574", "nama": "Sonimin", "divisi": "Operator OutBound"}, {"opsId": "Ops787579", "nama": "Muhammad Arifan Siddiq", "divisi": "Operator OutBound"}, {"opsId": "Ops841108", "nama": "RIZKY MARBUN", "divisi": "Operator OutBound"}, {"opsId": "Ops841106", "nama": "ANDIKA FEBRIANO SIRAIT", "divisi": "Operator OutBound"}, {"opsId": "Ops493474", "nama": "MUHAMMAD FAUZI", "divisi": "Operator OutBound"}, {"opsId": "Ops787857", "nama": "Boby Andika", "divisi": "Operator OutBound"}, {"opsId": "Ops787978", "nama": "Restu Januari", "divisi": "Operator Secondary"}, {"opsId": "Ops841107", "nama": "BINTANG LAKSAMANA ANWAR", "divisi": "PIC BAGGER"}, {"opsId": "Ops57088", "nama": "M FAHRUL ROZI", "divisi": "PIC INBOUND"}, {"opsId": "Ops493476", "nama": "DILLY GUTAMA", "divisi": "PIC OUTBOUND"}, {"opsId": "Ops787742", "nama": "Medi Agusto", "divisi": "PIC RETURN"}, {"opsId": "Ops1121179", "nama": "JOSHUA SATRIAWAN / BAGGER", "divisi": "Reguler Bagger"}, {"opsId": "Ops1358378", "nama": "HARSYAH PRADANA / BAGGER", "divisi": "Reguler Bagger"}, {"opsId": "Ops1144627", "nama": "ZIKRI ARFANDA", "divisi": "Reguler Bagger"}, {"opsId": "Ops1141746", "nama": "Vanza ardiani / BAGGER", "divisi": "Reguler Bagger"}, {"opsId": "Ops766577", "nama": "HENDRO SUSILO / BAGGER", "divisi": "Reguler Bagger"}, {"opsId": "Ops1161413", "nama": "Satrio / BAGGER", "divisi": "Reguler Bagger"}, {"opsId": "Ops722922", "nama": "RADISTYA ADHANDA / BAGGER", "divisi": "Reguler Bagger"}, {"opsId": "Ops1610872", "nama": "AULIA RAHMAN SILANGIT / BAGGER", "divisi": "Reguler Bagger"}, {"opsId": "Ops1292295", "nama": "ARIANTO WIYOGA / BAGGER", "divisi": "Reguler Bagger"}, {"opsId": "Ops1949418", "nama": "MUHAMMAD NUH / BAGGER", "divisi": "Reguler Bagger"}, {"opsId": "Ops1125138", "nama": "RAGIL ALAMSYAH / BAGGER", "divisi": "Reguler Bagger"}, {"opsId": "Ops1583262", "nama": "CHAIRUL AZWAR/ BAGGER", "divisi": "Reguler Bagger"}, {"opsId": "Ops744990", "nama": "Noprianto / BAGGER", "divisi": "Reguler Bagger"}, {"opsId": "Ops1826253", "nama": "MUHAMAD RISKY SAPUTRA", "divisi": "Reguler Bagger"}, {"opsId": "Ops1343765", "nama": "Roderman pandiangan / BAGGER", "divisi": "Reguler Bagger"}, {"opsId": "Ops1768412", "nama": "Risky aulia", "divisi": "Reguler Bagger"}, {"opsId": "Ops1787469", "nama": "Susi Anita Sihite", "divisi": "Reguler Bagger"}, {"opsId": "Ops1832112", "nama": "Sari Melati Oktaviani", "divisi": "Reguler Bagger"}, {"opsId": "Ops1836047", "nama": "Dhea pradipta alhena", "divisi": "Reguler Bagger"}, {"opsId": "Ops1792196", "nama": "Rizki fadilah", "divisi": "Reguler Bagger"}, {"opsId": "Ops1393503", "nama": "Dodi Prayetno / BARHAL", "divisi": "Reguler barhal"}, {"opsId": "Ops1846937", "nama": "Muhammad Avareza / BARHAL", "divisi": "Reguler barhal"}, {"opsId": "OPS1765777", "nama": "MUHAMMAD ARIF / BULKY", "divisi": "Reguler Bulky"}, {"opsId": "Ops1966589", "nama": "SURYA RAHMAD / BULKY", "divisi": "Reguler Bulky"}, {"opsId": "Ops1214076", "nama": "DENI IRWANSYAH / BULKY", "divisi": "Reguler Bulky"}, {"opsId": "Ops1430671", "nama": "Pajar Mufti sembiring / BULKY", "divisi": "Reguler Bulky"}, {"opsId": "Ops1680604", "nama": "verich jonathan / BULKY", "divisi": "Reguler Bulky"}, {"opsId": "Ops1407243", "nama": "Riduan Arafi / BULKY", "divisi": "Reguler Bulky"}, {"opsId": "Ops2013511", "nama": "JUNAWAN / BULKY", "divisi": "Reguler Bulky"}, {"opsId": "Ops1485108", "nama": "AHMAD FADLLY PURBA / BULKY", "divisi": "Reguler Bulky"}, {"opsId": "Ops1958802", "nama": "Muhammad At-Tirmidzi", "divisi": "Reguler Bulky"}, {"opsId": "Ops601146", "nama": "BAGUS MUNAWAR", "divisi": "REGULER EHA"}, {"opsId": "Ops1726577", "nama": "FITRA HARIANDRI", "divisi": "REGULER EHA"}, {"opsId": "Ops1610868", "nama": "Januar Pratama Sinaga", "divisi": "REGULER EHA"}, {"opsId": "Ops1624553", "nama": "Rayhan Sultan Ramadhan hatta", "divisi": "REGULER EHA"}, {"opsId": "Ops2042043", "nama": "SYAIMA PUTRI RAMBE", "divisi": "REGULER EHA"}, {"opsId": "Ops1973254", "nama": "NOVIA AMANDA", "divisi": "REGULER EHA"}, {"opsId": "Ops1761243", "nama": "SANJUNG KASIANI", "divisi": "REGULER EHA"}, {"opsId": "Ops1761634", "nama": "MAULIDA KHAIRINA HATTA", "divisi": "REGULER EHA"}, {"opsId": "Ops1125134", "nama": "Rizky Rohansyah / INBOUND", "divisi": "Reguler Inbound"}, {"opsId": "Ops1849305", "nama": "HADI PRATAMA / INBOUND", "divisi": "Reguler Inbound"}, {"opsId": "Ops1351445", "nama": "Indra Gunawan / INBOUND", "divisi": "Reguler Inbound"}, {"opsId": "Ops1983418", "nama": "M RIAN WARISMAN SINAGA / INBOUND", "divisi": "Reguler Inbound"}, {"opsId": "Ops2165949", "nama": "MUHAMMAD REFALDI AFRIANSYAH/INBOUND", "divisi": "Reguler Inbound"}, {"opsId": "Ops1653877", "nama": "JAYA SAHPUTRA / OUTBOUND", "divisi": "Reguler Outbound"}, {"opsId": "Ops918220", "nama": "Anggara bidi fadilla / OUTBOUND", "divisi": "Reguler Outbound"}, {"opsId": "Ops1404774", "nama": "Jeksen Ernela Tarigan / OUTBOUND", "divisi": "Reguler Outbound"}, {"opsId": "Ops1150407", "nama": "JEKSON JONE SIMANUNGKALIT / RUNNER", "divisi": "Reguler Outbound"}, {"opsId": "Ops1361599", "nama": "TAMBERIK / OUTBOUND", "divisi": "Reguler Outbound"}, {"opsId": "Ops946317", "nama": "Iqbal Al Mutawakil / OUTBOUND", "divisi": "Reguler Outbound"}, {"opsId": "Ops1366950", "nama": "DEDEK JULIANSYAH", "divisi": "RETURN"}, {"opsId": "Ops2177026", "nama": "ZULVIKAR PANCA ANOM / OUTBOUND", "divisi": "Reguler Outbound"}, {"opsId": "Ops1501514", "nama": "MEIDY SYAHPUTRA / OUTBOUND", "divisi": "Reguler Outbound"}, {"opsId": "Ops2119652", "nama": "FANDI AHMAD / OUTBOUND", "divisi": "Reguler Outbound"}, {"opsId": "Ops964913", "nama": "IRWANSYAH / RUNNER", "divisi": "Reguler Outbound"}, {"opsId": "Ops2082089", "nama": "WISNU ARFANDY / OUTBOUND", "divisi": "Reguler Outbound"}, {"opsId": "Ops1064334", "nama": "M SYAHPUTRA GUNAWAN GINTING/OUTBOUND", "divisi": "Reguler Outbound"}, {"opsId": "Ops1822798", "nama": "IPUH UMAYIROH / BECAK", "divisi": "Reguler Runner"}, {"opsId": "Ops1605652", "nama": "MUHAMMAD RESTU / BECAK", "divisi": "Reguler Runner"}, {"opsId": "Ops1996793", "nama": "Gery pranco / BECAK", "divisi": "Reguler Runner"}, {"opsId": "Ops597173", "nama": "Caesar rivaldi / SECONDARY", "divisi": "Reguler Secondary"}, {"opsId": "Ops1653917", "nama": "DIO PRASASTRA / SECONDARY", "divisi": "Reguler Secondary"}, {"opsId": "Ops1083981", "nama": "Rizki aji wibowo / SECONDARY", "divisi": "Reguler Secondary"}, {"opsId": "Ops1474277", "nama": "Jefri Alrifa / SECONDARY", "divisi": "Reguler Secondary"}, {"opsId": "Ops1161453", "nama": "Jahfal Rozan / SECONDARY", "divisi": "Reguler Secondary"}, {"opsId": "Ops969227", "nama": "Robby Siregar / SECONDARY", "divisi": "Reguler Secondary"}, {"opsId": "Ops1430710", "nama": "Syarianto / SECONDARY", "divisi": "Reguler Secondary"}, {"opsId": "Ops864798", "nama": "LUCKY / SECONDARY", "divisi": "Reguler Secondary"}, {"opsId": "Ops1374827", "nama": "Ananda setiawan / SECONDARY", "divisi": "Reguler Secondary"}, {"opsId": "Ops1808975", "nama": "Angie Meisy Simanjuntak", "divisi": "Reguler Secondary"}, {"opsId": "Ops1783536", "nama": "CHRISTINA MELATI ASPLINA", "divisi": "Reguler Secondary"}, {"opsId": "Ops1772833", "nama": "ERTINI NAZARA", "divisi": "Reguler Secondary"}, {"opsId": "Ops1760769", "nama": "Christiana situmorang", "divisi": "Reguler Secondary"}, {"opsId": "Ops1787475", "nama": "INTAN DWI FADILLA", "divisi": "Reguler Secondary"}, {"opsId": "Ops773184", "nama": "Taufik Hidayat / BAGGER", "divisi": "RETURN"}, {"opsId": "Ops1097302", "nama": "DARMA SETIAWAN SEMBIRING", "divisi": "RETURN"}, {"opsId": "Ops1380740", "nama": "Athabiq Vickey", "divisi": "RETURN"}, {"opsId": "Ops1321739", "nama": "Muhammad Irgi fahrezy", "divisi": "RETURN"}, {"opsId": "Ops1983635", "nama": "SYAHDAN", "divisi": "RETURN"}, {"opsId": "Ops1289331", "nama": "Aditya irwanda", "divisi": "RETURN"}, {"opsId": "Ops1729773", "nama": "M Rizky", "divisi": "RETURN"}, {"opsId": "Ops1490340", "nama": "ZULKARNAIN", "divisi": "RETURN"}, {"opsId": "Ops1923318", "nama": "MUHAMMAD AFZAL", "divisi": "RETURN"}, {"opsId": "Ops1931690", "nama": "MUHAMMAD ARIF PRASETYA", "divisi": "RETURN"}, {"opsId": "Ops1103330", "nama": "GILANG AL AKBAR", "divisi": "RETURN"}, {"opsId": "Ops1174377", "nama": "RAMADHANA FADILAH", "divisi": "RETURN"}, {"opsId": "Ops719989", "nama": "Ghamal Muhammad", "divisi": "RETURN"}, {"opsId": "Ops631193", "nama": "Tengku Luthfi Armandito", "divisi": "RETURN"}, {"opsId": "Ops1672309", "nama": "Rizki Syahputra Humendru", "divisi": "Shift Lead"}, {"opsId": "Ops1252900", "nama": "Saut Maruli Rezky Manik", "divisi": "Shift Lead Eha"}, {"opsId": "Ops2115179", "nama": "Muhammad Imam Mustaqim", "divisi": "Team Lead"}, {"opsId": "Ops1792781", "nama": "Aprizal", "divisi": "Team Lead"}];
+
+    function normRoster_(arr) {
+      var map = {};
+      (Array.isArray(arr) ? arr : []).forEach(function(it) {
+        if (!it) return;
+        var opsId = String(it.opsId || '').trim();
+        var nama = String(it.nama || '').trim();
+        if (!opsId) return;
+        var k = opsId.toLowerCase();
+        map[k] = {
+          opsId: opsId,
+          nama: nama || opsId,
+          divisi: String(it.divisi || '').trim()
+        };
+      });
+      return Object.keys(map).map(function(k) { return map[k]; }).sort(function(a, b) {
+        return a.nama.localeCompare(b.nama);
+      });
+    }
+
+    window.getProdRoster = function() {
+      try {
+        var raw = localStorage.getItem(ROSTER_KEY);
+        if (raw === null) return normRoster_(DEFAULT_PROD_ROSTER);
+        return normRoster_(JSON.parse(raw));
+      } catch (e) { return normRoster_(DEFAULT_PROD_ROSTER); }
+    };
+
+    window.setProdRoster = function(list, fromCloud) {
+      var clean = normRoster_(list);
+      try { localStorage.setItem(ROSTER_KEY, JSON.stringify(clean)); } catch (e) {}
+      if (!fromCloud && typeof canPerformAction === 'function' && canPerformAction() && typeof scheduleCloudSync === 'function') {
+        scheduleCloudSync(['productivityTeamRoster']);
+      }
+      if (typeof renderProductivity === 'function') renderProductivity();
+      if (typeof renderProdRosterList === 'function') renderProdRosterList();
+    };
+
+    window.parseProdRosterBulk_ = function(rawText) {
+      var lines = String(rawText || '').replace(/\r/g, '').split('\n');
+      var out = [];
+      lines.forEach(function(line) {
+        var t = line.trim();
+        if (!t) return;
+        var cols = t.indexOf('\t') !== -1 ? t.split('\t') : t.split(/\s{2,}|,/);
+        cols = cols.map(function(c) { return c.trim(); });
+        var opsId = cols[0] || '';
+        if (!opsId || /^ops$/i.test(opsId) || !/[a-z0-9]/i.test(opsId)) return;
+        if (opsId.indexOf('[') !== -1) {
+          var m = opsId.match(/^\[([^\]]+)\]\s*(.*)$/);
+          if (m) {
+            out.push({ opsId: m[1].trim(), nama: (m[2] || cols[1] || '').trim(), divisi: (cols[4] || cols[2] || '').trim() });
+            return;
+          }
+        }
+        if (/^ops\d+/i.test(opsId) || /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(opsId)) {
+          var nama = cols[1] || opsId;
+          var divisi = (cols.length >= 5 ? cols[4] : (cols.length === 3 ? cols[2] : '')) || '';
+          out.push({ opsId: opsId, nama: nama, divisi: divisi });
+        }
+      });
+      return normRoster_(out);
+    };
+
+    window.openProdRosterModal = function() {
+      var m = document.getElementById('prodRosterModal');
+      if (m) m.classList.add('open');
+      renderProdRosterList();
+    };
+
+    window.closeProdRosterModal = function() {
+      var m = document.getElementById('prodRosterModal');
+      if (m) m.classList.remove('open');
+    };
+
+    window.applyProdRosterBulk = function(mode) {
+      var ta = document.getElementById('prodRosterBulkInput');
+      var st = document.getElementById('prodRosterBulkStatus');
+      var parsed = window.parseProdRosterBulk_(ta ? ta.value : '');
+      if (!parsed.length) {
+        if (st) st.textContent = 'Tidak ada baris valid. Pastikan kolom pertama berisi Ops ID (mis. Ops123456).';
+        return;
+      }
+      var next = (mode === 'replace') ? parsed : window.getProdRoster().concat(parsed);
+      window.setProdRoster(next, false);
+      if (ta) ta.value = '';
+      var teamChk = document.getElementById('prodTeamOnly');
+      if (teamChk && !teamChk.checked) { teamChk.checked = true; if (typeof renderProductivity === 'function') renderProductivity(); }
+      var total = window.getProdRoster().length;
+      var msg = (mode === 'replace' ? 'Daftar diganti: ' : 'Ditambahkan: ') + parsed.length + ' orang (Total: ' + total + ')';
+      if (st) st.textContent = msg;
+      if (typeof showPillToast === 'function') showPillToast(msg, 'ok');
+    };
+
+    window.addProdRosterSingle = function() {
+      var oEl = document.getElementById('prodRosterNewOps');
+      var nEl = document.getElementById('prodRosterNewNama');
+      var dEl = document.getElementById('prodRosterNewDiv');
+      var opsId = String(oEl ? oEl.value : '').trim();
+      var nama = String(nEl ? nEl.value : '').trim();
+      var divisi = String(dEl ? dEl.value : '').trim();
+      if (!opsId) {
+        if (typeof showPillToast === 'function') showPillToast('Isi Ops ID terlebih dahulu', 'warn');
+        return;
+      }
+      var next = window.getProdRoster().concat([{ opsId: opsId, nama: nama || opsId, divisi: divisi }]);
+      window.setProdRoster(next, false);
+      if (oEl) oEl.value = '';
+      if (nEl) nEl.value = '';
+      if (dEl) dEl.value = '';
+      if (typeof showPillToast === 'function') showPillToast((nama || opsId) + ' masuk Daftar Tim B', 'ok');
+    };
+
+    window.deleteProdRosterItem = function(opsId) {
+      var cur = window.getProdRoster();
+      var target = cur.find(function(r) { return r.opsId.toLowerCase() === String(opsId).toLowerCase(); });
+      if (!target) return;
+      window.requestPinConfirm('Hapus dari Daftar Tim B', 'Masukkan PIN Anda untuk menghapus ' + target.nama + ' (' + target.opsId + ').', function() {
+        var next = window.getProdRoster().filter(function(r) { return r.opsId.toLowerCase() !== String(opsId).toLowerCase(); });
+        window.setProdRoster(next, false);
+        if (typeof showPillToast === 'function') showPillToast(target.nama + ' dihapus dari Daftar Tim B', 'info');
+      });
+    };
+
+    window.clearProdRoster = function() {
+      var cur = window.getProdRoster();
+      if (!cur.length) return;
+      window.requestPinConfirm('Hapus Semua Daftar Tim B', 'Masukkan PIN Anda untuk mengosongkan ' + cur.length + ' orang dari Daftar Tim B.', function() {
+        window.setProdRoster([], false);
+        if (typeof showPillToast === 'function') showPillToast('Daftar Tim B dikosongkan', 'info');
+      });
+    };
+
+    window.renderProdRosterList = function() {
+      var wrap = document.getElementById('prodRosterListWrap');
+      var badge = document.getElementById('prodRosterCountBadge');
+      var sEl = document.getElementById('prodRosterSearch');
+      var q = sEl ? sEl.value : '';
+      var all = window.getProdRoster();
+      if (badge) badge.textContent = all.length + ' Orang';
+      if (!wrap) return;
+      var filtered = all.filter(function(r) {
+        return (typeof matchesMultiSearch === 'function') ? matchesMultiSearch(r.opsId + ' ' + r.nama + ' ' + r.divisi, q) : true;
+      });
+      if (!filtered.length) {
+        wrap.innerHTML = '<div style="padding:18px; text-align:center; font-size:12px; color:var(--muted);">' + (all.length ? 'Tidak ada hasil pencarian.' : 'Belum ada Daftar Tim B. Paste langsung dari spreadsheet di atas atau tambah manual.') + '</div>';
+        return;
+      }
+      wrap.innerHTML = filtered.map(function(r) {
+        var safeOps = String(r.opsId).replace(/['"\\]/g, '');
+        return '<div style="display:flex; align-items:center; justify-content:space-between; gap:8px; padding:7px 12px; border-bottom:1px solid var(--border); font-size:12px;">'
+          + '<div><strong>' + String(r.nama).replace(/</g, '&lt;') + '</strong> <span style="color:var(--muted); font-size:11px;">' + String(r.opsId).replace(/</g, '&lt;') + (r.divisi ? ' • ' + String(r.divisi).replace(/</g, '&lt;') : '') + '</span></div>'
+          + '<button type="button" class="btn btn-ghost btn-sm" style="color:var(--danger); padding:3px 8px; font-size:11px;" onclick="deleteProdRosterItem(\'' + safeOps + '\')">Hapus</button>'
+          + '</div>';
+      }).join('');
+    };
+
+    // Auto-enable "Hanya Tim B" checkbox on load if roster is already populated
+    try {
+      if (window.getProdRoster().length > 0) {
+        var tc = document.getElementById('prodTeamOnly');
+        if (tc) tc.checked = true;
+      }
+    } catch (e) {}
+  })();
+  </script>
 </body>
 </html>
