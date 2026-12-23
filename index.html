@@ -7777,9 +7777,9 @@
 
   const DEFAULT_LOADER_TEAMS = [
     ['SIDDIQ', 'ANDIKA', 'JEKSON'],
-    ['SONIMIN', 'DARKASYI', 'ANGGARA'],
+    ['SONIMIN', 'MEIDY', 'ANGGARA'],
     ['MARBUN', 'IQBAL', 'JEKSEN'],
-    ['BOBY', 'TAMBRI', 'JAYA']
+    ['DARKASYI', 'TAMBRI', 'JAYA']
   ];
 
   const DEFAULT_GATES = [
@@ -8247,16 +8247,49 @@
         // Hapus rute yang sama / beririsan hub dari gate lain agar perpindahan gate saat paste ulang langsung sinkron
         gates.forEach(other => {
           if (String(other.id).toLowerCase() === gRaw.toLowerCase()) return;
-          const beforeLen = (other.routes || []).length;
-          other.routes = (other.routes || []).filter(ex => {
+          const oldRoutes = Array.isArray(other.routes) ? other.routes : [];
+          const keptIdx = [];
+          const keptRoutes = [];
+          oldRoutes.forEach((ex, exIdx) => {
             const exKey = normalizeRouteKey(ex);
-            if (exKey === rKey) return false;
-            if (!rTokensClean.length) return true;
-            const exTokens = extractDestTokens(exKey).map(normalizeHubToken).filter(Boolean);
-            const allNewInEx = rTokensClean.every(nt => exTokens.some(et => et === nt || (et.length >= 4 && nt.length >= 4 && (et.includes(nt) || nt.includes(et)))));
-            return !allNewInEx;
+            let keep = true;
+            if (exKey === rKey) {
+              keep = false;
+            } else if (rTokensClean.length) {
+              const exTokens = extractDestTokens(exKey).map(normalizeHubToken).filter(Boolean);
+              const allNewInEx = rTokensClean.every(nt => exTokens.some(et => et === nt || (et.length >= 4 && nt.length >= 4 && (et.includes(nt) || nt.includes(et)))));
+              if (allNewInEx) keep = false;
+            }
+            if (keep) {
+              keptIdx.push(exIdx);
+              keptRoutes.push(ex);
+            }
           });
-          if (other.routes.length !== beforeLen) changedCount++;
+          if (keptRoutes.length !== oldRoutes.length) {
+            other.routes = keptRoutes;
+            if (other.routeOwnersByShift && typeof other.routeOwnersByShift === 'object') {
+              Object.keys(other.routeOwnersByShift).forEach(sh => {
+                const arr = other.routeOwnersByShift[sh];
+                if (!Array.isArray(arr)) return;
+                const filtered = keptIdx.map(ki => arr[ki] || (other.ownersByShift && other.ownersByShift[sh] ? [...other.ownersByShift[sh]] : []));
+                const normKey = a => (Array.isArray(a) ? a : []).map(x => String(x || '').trim().toUpperCase()).join(',');
+                const hasSplit = filtered.length > 1 && filtered.some(x => normKey(x) !== normKey(filtered[0]));
+                if (hasSplit) {
+                  other.routeOwnersByShift[sh] = filtered;
+                  if (!other.ownersByShift) other.ownersByShift = {};
+                  other.ownersByShift[sh] = [...filtered[filtered.length - 1]];
+                } else {
+                  if (filtered.length === 1 && filtered[0].length) {
+                    if (!other.ownersByShift) other.ownersByShift = {};
+                    other.ownersByShift[sh] = [...filtered[0]];
+                  }
+                  delete other.routeOwnersByShift[sh];
+                }
+              });
+              if (Object.keys(other.routeOwnersByShift).length === 0) delete other.routeOwnersByShift;
+            }
+            changedCount++;
+          }
         });
 
         let gObj = gates.find(g => String(g.id).toLowerCase() === gRaw.toLowerCase());
@@ -8285,6 +8318,14 @@
               gObj.routes[replaceIdx] = rVal;
             } else {
               gObj.routes.push(rVal);
+              if (gObj.routeOwnersByShift && typeof gObj.routeOwnersByShift === 'object') {
+                Object.keys(gObj.routeOwnersByShift).forEach(sh => {
+                  const arr = gObj.routeOwnersByShift[sh];
+                  if (!Array.isArray(arr)) return;
+                  const fallbackOwner = (gObj.ownersByShift && Array.isArray(gObj.ownersByShift[sh])) ? [...gObj.ownersByShift[sh]] : [];
+                  while (arr.length < gObj.routes.length) arr.push([...fallbackOwner]);
+                });
+              }
             }
             changedCount++;
           } else if (gObj.routes[exactIdx] !== rVal) {
@@ -8571,25 +8612,57 @@
     const q = (document.getElementById('gateSearchInput').value || '').trim().toLowerCase();
     const list = gates.map((g, idx) => ({ g, idx })).filter(({ g }) => {
       if (!q) return true;
-      const owners = (g.ownersByShift && g.ownersByShift[shift]) || [];
-      return matchesMultiSearch(`gate ${g.id} ` + (g.routes || []).join(' ') + ' ' + owners.join(' '), q);
+      const baseOwners = (g.ownersByShift && g.ownersByShift[shift]) || [];
+      const rOwnersFlat = (g.routeOwnersByShift && Array.isArray(g.routeOwnersByShift[shift]))
+        ? g.routeOwnersByShift[shift].reduce((acc, arr) => acc.concat(Array.isArray(arr) ? arr : []), [])
+        : [];
+      const allOwners = Array.from(new Set(baseOwners.concat(rOwnersFlat)));
+      return matchesMultiSearch(`gate ${g.id} ` + (g.routes || []).join(' ') + ' ' + allOwners.join(' '), q);
     });
     const teamRouteCounts = {};
     gates.forEach(g => {
       const rts = g.routes || [];
       rts.forEach((_, ri) => {
         const ow = (g.routeOwnersByShift && g.routeOwnersByShift[shift] && g.routeOwnersByShift[shift][ri]) || (g.ownersByShift && g.ownersByShift[shift]) || [];
-        const key = ow.join(', ') || 'Belum Diatur';
+        const key = ow.map(x => String(x || '').trim().toUpperCase()).filter(Boolean).join(', ') || 'Belum Diatur';
         teamRouteCounts[key] = (teamRouteCounts[key] || 0) + 1;
       });
     });
-    const distSummary = Object.entries(teamRouteCounts).map(([k, v]) => `${k.split(',')[0]}: ${v} rute`).join(' • ');
+    const firstCounts = {};
+    Object.keys(teamRouteCounts).forEach(k => {
+      const f = (k.split(',')[0] || '').trim();
+      firstCounts[f] = (firstCounts[f] || 0) + 1;
+    });
+    const distSummary = Object.entries(teamRouteCounts).map(([k, v]) => {
+      const parts = k.split(',').map(s => s.trim()).filter(Boolean);
+      const label = (parts.length > 1 && firstCounts[parts[0]] > 1) ? `${parts[0]}/${parts[1]}` : (parts[0] || k);
+      return `${label}: ${v} rute`;
+    }).join(' • ');
     document.getElementById('gatesSummaryText').textContent = `${gates.length} Gate (${Object.values(teamRouteCounts).reduce((a,b)=>a+b,0)} Rute) • ${shift} • ${distSummary}`;
     if (typeof renderGateBackupBanner === 'function') renderGateBackupBanner(shift);
 
     document.getElementById('gatesGrid').innerHTML = list.length ? list.map(({ g, idx }) => {
       const owners = (g.ownersByShift && g.ownersByShift[shift]) || [];
+      const rOwnersShift = (g.routeOwnersByShift && Array.isArray(g.routeOwnersByShift[shift])) ? g.routeOwnersByShift[shift] : null;
+      const isSplit = Boolean(rOwnersShift && (g.routes || []).length > 1 && rOwnersShift.some(x => Array.isArray(x) && x.map(s => String(s || '').trim().toUpperCase()).join(',') !== owners.map(s => String(s || '').trim().toUpperCase()).join(',')));
+      const uniqueBadgeOwners = isSplit
+        ? Array.from(new Set(rOwnersShift.reduce((acc, arr) => acc.concat(Array.isArray(arr) ? arr : []), [])))
+        : owners;
+
       if (editingGateIdx === idx && canPerformAction()) {
+        const hasMultiRoutes = (g.routes || []).length > 1;
+        const ownerInputsHtml = (isSplit || hasMultiRoutes)
+          ? `<div style="display:flex; flex-direction:column; gap:6px;">
+              <div style="font-size:10.5px; color:var(--ink-muted); font-weight:600;">Tim Loader per Rute (pisah koma)</div>
+              ${(g.routes || []).map((rt, ri) => {
+                const curROwn = (rOwnersShift && Array.isArray(rOwnersShift[ri]) && rOwnersShift[ri].length) ? rOwnersShift[ri] : owners;
+                return `<div style="display:flex; flex-direction:column; gap:2px;">
+                  <span style="font-size:10px; color:var(--ink-muted); white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">Rute ${ri + 1}: ${esc(rt)}</span>
+                  <input type="text" class="field" data-route-owner-idx="${ri}" style="height:30px; font-size:11.5px;" value="${esc(curROwn.join(', '))}" placeholder="Loader rute ${ri + 1} (pisah koma)">
+                </div>`;
+              }).join('')}
+            </div>`
+          : `<input type="text" id="editGateOwners" class="field" style="height:30px; font-size:11.5px;" value="${esc(owners.join(', '))}" placeholder="Loader (pisah koma)">`;
         return `
           <div class="gate-card" style="border-color:var(--accent); background:var(--glass-solid);">
             <div style="display:flex; justify-content:space-between; align-items:center; gap:6px;">
@@ -8597,7 +8670,7 @@
               <button type="button" class="btn btn-ghost btn-sm" style="color:var(--danger);" onclick="deleteGate(${idx})">Hapus</button>
             </div>
             <textarea id="editGateRoutes" class="field" style="height:68px; padding:6px 8px; font-size:11.5px; resize:vertical;" placeholder="Satu rute per baris">${esc((g.routes || []).join('\n'))}</textarea>
-            <input type="text" id="editGateOwners" class="field" style="height:30px; font-size:11.5px;" value="${esc(owners.join(', '))}" placeholder="Loader (pisah koma)">
+            ${ownerInputsHtml}
             <div style="display:flex; justify-content:flex-end; gap:6px;">
               <button type="button" class="btn btn-ghost btn-sm" onclick="editingGateIdx=null; renderGatesGrid()">Batal</button>
               <button type="button" class="btn btn-primary btn-sm" onclick="saveGateEdit(${idx})">Simpan</button>
@@ -8609,20 +8682,19 @@
           <div style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
             <strong style="font-size:14px;">Gate ${esc(g.id)}</strong>
             <div style="display:flex; align-items:center; gap:6px;">
-              <span class="badge b-on">${owners.length} Loader</span>
+              <span class="badge b-on">${isSplit ? '2 Tim' : `${owners.length} Loader`}</span>
               ${canPerformAction() ? `<button type="button" class="btn btn-ghost btn-sm" style="min-height:26px; padding:0 8px; font-size:11px;" onclick="editingGateIdx=${idx}; renderGatesGrid()">Edit</button>` : ''}
             </div>
           </div>
           <div style="display:flex; flex-direction:column; gap:4px;">
             ${(g.routes || []).map((rt, ri) => {
-              const rOwn = (g.routeOwnersByShift && g.routeOwnersByShift[shift] && g.routeOwnersByShift[shift][ri]) || null;
-              const isSplit = Array.isArray(g.routeOwnersByShift && g.routeOwnersByShift[shift]) && g.routeOwnersByShift[shift].some(x => x.join(',') !== owners.join(','));
+              const rOwn = (rOwnersShift && rOwnersShift[ri]) || null;
               return `<div class="gate-route-line">${esc(rt)}${isSplit && rOwn ? ` <span class="badge b-accent" style="font-size:10px; margin-left:4px;">${esc(rOwn.join(', '))}</span>` : ''}</div>`;
             }).join('')}
           </div>
-          <div style="display:flex; gap:5px; flex-wrap:wrap; margin-top:2px;">
-            ${owners.map(o => `<span class="badge b-off" style="font-size:11px;">${esc(o)}</span>`).join('')}
-          </div>
+          ${!isSplit ? `<div style="display:flex; gap:5px; flex-wrap:wrap; margin-top:2px;">
+            ${uniqueBadgeOwners.map(o => `<span class="badge b-off" style="font-size:11px;">${esc(o)}</span>`).join('')}
+          </div>` : ''}
         </div>`;
     }).join('') : '<div style="grid-column:1/-1; text-align:center; padding:24px; color:var(--ink-muted);">Tidak ada gate yang cocok.</div>';
   }
@@ -8634,28 +8706,37 @@
     const shift = document.getElementById('gateShiftSelect').value;
     const newId = document.getElementById('editGateId').value.trim() || g.id;
     const newRoutes = document.getElementById('editGateRoutes').value.split(/\r?\n/).map(s => s.trim()).filter(Boolean);
-    const newOwners = document.getElementById('editGateOwners').value.split(',').map(s => s.trim()).filter(Boolean);
+    const finalRoutes = newRoutes.length ? newRoutes : ['-'];
     g.id = newId;
-    g.routes = newRoutes.length ? newRoutes : ['-'];
+    g.routes = finalRoutes;
     if (!g.ownersByShift) g.ownersByShift = {};
-    g.ownersByShift[shift] = newOwners;
-    editingGateIdx = null;
-    try { localStorage.setItem('otb_preview_gates_v1', JSON.stringify(gates)); } catch (e) {}
-    if (typeof buildFirebaseEndpoint === 'function' && typeof getCloudCfg === 'function' && getCloudCfg().firebaseUrl) {
-      fetch(buildFirebaseEndpoint(`outbound_team_b_state/gates/${idx}`), {
-        method: 'PATCH',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(g)
-      }).then(() => {
-        fetch(buildFirebaseEndpoint('outbound_team_b_state'), {
-          method: 'PATCH',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ updatedAt: new Date().toISOString() })
-        }).catch(() => {});
-      }).catch(() => { if (typeof scheduleCloudSync === 'function') scheduleCloudSync(['gates']); });
+
+    const routeOwnerInputs = Array.from(document.querySelectorAll('[data-route-owner-idx]'));
+    if (routeOwnerInputs.length > 0) {
+      const parsedRouteOwners = finalRoutes.map((_, ri) => {
+        const inp = routeOwnerInputs[ri] || routeOwnerInputs[routeOwnerInputs.length - 1];
+        return (inp ? inp.value : '').split(',').map(s => s.trim()).filter(Boolean);
+      });
+      const normKey = arr => arr.map(s => s.toUpperCase()).join(',');
+      const hasSplit = parsedRouteOwners.some(x => normKey(x) !== normKey(parsedRouteOwners[0] || []));
+      g.ownersByShift[shift] = [...(parsedRouteOwners[parsedRouteOwners.length - 1] || [])];
+      if (hasSplit) {
+        if (!g.routeOwnersByShift) g.routeOwnersByShift = {};
+        g.routeOwnersByShift[shift] = parsedRouteOwners;
+      } else if (g.routeOwnersByShift && g.routeOwnersByShift[shift]) {
+        delete g.routeOwnersByShift[shift];
+      }
     } else {
-      saveGatesState();
+      const singleInp = document.getElementById('editGateOwners');
+      const newOwners = (singleInp ? singleInp.value : '').split(',').map(s => s.trim()).filter(Boolean);
+      g.ownersByShift[shift] = newOwners;
+      if (g.routeOwnersByShift && g.routeOwnersByShift[shift]) {
+        delete g.routeOwnersByShift[shift];
+      }
     }
+
+    editingGateIdx = null;
+    saveGatesState();
     renderGatesGrid();
     showPillToast(`Gate ${g.id} diperbarui`, 'ok');
   }
