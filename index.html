@@ -7027,29 +7027,57 @@
     }
     if (!bulkSelected.size) return showPillToast('Pilih minimal 1 anggota dulu', 'info');
     if (bulkTab === 'absensi') {
+      const todayIso = getLocalIsoDate();
+      const rawStart = (document.getElementById('absStart')?.value || '').trim() || todayIso;
+      const rawEnd = (document.getElementById('absEnd')?.value || '').trim() || rawStart;
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(rawStart) || !/^\d{4}-\d{2}-\d{2}$/.test(rawEnd)) {
+        return showPillToast('Format Tanggal Mulai / Selesai tidak valid', 'warn');
+      }
+      if (rawEnd < rawStart) {
+        return showPillToast('Tanggal Selesai tidak boleh lebih kecil dari Tanggal Mulai', 'warn');
+      }
+      const parseIsoLocal = (iso) => {
+        const [y, m, d] = iso.split('-').map(n => parseInt(n, 10));
+        return new Date(y, m - 1, d);
+      };
+      const fmtIsoLocal = (dt) => `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, '0')}-${String(dt.getDate()).padStart(2, '0')}`;
+      const startDt = parseIsoLocal(rawStart);
+      const endDt = parseIsoLocal(rawEnd);
+      const dateList = [];
+      for (let cur = new Date(startDt.getTime()); cur <= endDt; cur.setDate(cur.getDate() + 1)) {
+        dateList.push(fmtIsoLocal(cur));
+        if (dateList.length > 366) {
+          return showPillToast('Rentang tanggal maksimal 366 hari per simpan', 'warn');
+        }
+      }
+      const includesToday = dateList.includes(todayIso);
       const st = document.getElementById('absStatus').value;
       const ket = document.getElementById('absKet').value.trim();
+      const isHadir = String(st).toLowerCase() === 'hadir';
+      const cleanKet = isHadir ? '' : ket;
+      const cleanEv = isHadir ? '' : evFileName;
       members.forEach(m => {
-        if (bulkSelected.has(m.id)) {
-          const todayIso = getLocalIsoDate();
-          const isHadir = String(st).toLowerCase() === 'hadir';
-          const cleanKet = isHadir ? '' : ket;
-          const cleanEv = isHadir ? '' : evFileName;
-          const cleanEvData = isHadir ? '' : ((typeof evFileDataUrl !== 'undefined' && evFileDataUrl) ? evFileDataUrl : (m.evData || ''));
-          m.att = st; m.ket = cleanKet; m.ev = cleanEv; m.evData = cleanEvData; m._manualAttDate = todayIso;
-          if (typeof importedAbsensiMap !== 'undefined') {
-            const k = String(m.id || '').toLowerCase();
-            if (k) {
-              if (!importedAbsensiMap[k]) importedAbsensiMap[k] = {};
-              importedAbsensiMap[k][todayIso] = { status: st, ket: cleanKet, ev: cleanEv, evData: cleanEvData, manual: true };
-            }
+        if (!bulkSelected.has(m.id)) return;
+        const cleanEvData = isHadir ? '' : ((typeof evFileDataUrl !== 'undefined' && evFileDataUrl) ? evFileDataUrl : (includesToday ? (m.evData || '') : ''));
+        if (typeof importedAbsensiMap !== 'undefined') {
+          const k = String(m.id || '').toLowerCase();
+          if (k) {
+            if (!importedAbsensiMap[k]) importedAbsensiMap[k] = {};
+            dateList.forEach(iso => {
+              importedAbsensiMap[k][iso] = { status: st, ket: cleanKet, ev: cleanEv, evData: cleanEvData, manual: true };
+            });
           }
-          if (String(st).toLowerCase() !== 'hadir') {
+        }
+        if (includesToday) {
+          m.att = st; m.ket = cleanKet; m.ev = cleanEv; m.evData = cleanEvData; m._manualAttDate = todayIso;
+          if (!isHadir) {
             m.status = 'belum'; m.startMs = null; m.endMs = null; m.outStr = '-'; m.inStr = '-';
           }
         }
       });
-      if (typeof renderRekap === 'function') renderRekap(); showPillToast(`${bulkSelected.size} anggota diset ${st}`, 'ok');
+      if (typeof renderRekap === 'function') renderRekap();
+      const rangeLabel = dateList.length > 1 ? ` (${dateList.length} hari: ${rawStart} s/d ${rawEnd})` : ` (${rawStart})`;
+      showPillToast(`${bulkSelected.size} anggota diset ${st}${rangeLabel}`, 'ok');
     } else {
       const tp = document.getElementById('brkType').value;
       const mode = document.getElementById('brkMode') ? document.getElementById('brkMode').value : 'now';
