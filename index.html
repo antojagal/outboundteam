@@ -16430,24 +16430,48 @@ ${top3}`, action: null };
             productivityBaggingTotal: productivityAi ? productivityAi.bagging.totalOutput : 0,
             productivityBaggingOps: productivityAi ? productivityAi.bagging.totalOperator : 0
           },
-          members: mList.map(m => ({
-            id: m.id,
-            nama: m.nama,
-            role: m.role,
-            att: m.att,
-            ket: m.ket || '',
-            hadirBulan: (rekapBulanan.find(r => r.id === m.id)?.hadir) ?? 0,
-            statusIstirahat: m.status,
-            jamKeluar: m.outStr || '-',
-            jamKembali: m.inStr || '-',
-            durasiMenit: calcBreakMin(m)
-          })),
+          members: (() => {
+            const rekapById = new Map(rekapBulanan.map(r => [r.id, r]));
+            return mList.map(m => {
+              const row = {
+                id: m.id,
+                nama: m.nama,
+                role: m.role,
+                att: m.att,
+                hadirBulan: rekapById.get(m.id)?.hadir ?? 0,
+                statusIstirahat: m.status
+              };
+              if (m.ket) row.ket = m.ket;
+              if (m.outStr && m.outStr !== '-') row.jamKeluar = m.outStr;
+              if (m.inStr && m.inStr !== '-') row.jamKembali = m.inStr;
+              const dm = calcBreakMin(m);
+              if (dm > 0) row.durasiMenit = dm;
+              return row;
+            });
+          })(),
           rekapAbsensiBulanan: rekapBulanan,
           schedules: schList.map(mapScheduleForAi),
           bujas: (typeof bujasItems !== 'undefined' ? bujasItems : []).map(b => ({ judul: b.judul, kategori: b.kategori, catatan: b.catatan })),
           pendingLHSample: monList.slice(0, 60),
           gatesCount: liveGates.length,
-          gates: liveGates.map(g => ({ name: g.name || g.id || '-', pic: g.pic || '-', routes: Array.isArray(g.routes) ? g.routes : [] })),
+          gates: liveGates.map(g => {
+            const shKey = swNow.shiftName;
+            const rts = Array.isArray(g.routes) ? g.routes : [];
+            const rSh = (g.routeOwnersByShift && Array.isArray(g.routeOwnersByShift[shKey])) ? g.routeOwnersByShift[shKey] : null;
+            const baseOw = (g.ownersByShift && Array.isArray(g.ownersByShift[shKey])) ? g.ownersByShift[shKey] : [];
+            const gateObj = {
+              gate: g.id || g.name || '-',
+              routes: rts,
+              ownerShiftAktif: rSh
+                ? rts.map((_, ri) => ((Array.isArray(rSh[ri]) && rSh[ri].length ? rSh[ri] : baseOw).join(', ')))
+                : baseOw.join(', '),
+              ownersByShift: g.ownersByShift || {}
+            };
+            if (g.routeOwnersByShift && Object.keys(g.routeOwnersByShift).length) {
+              gateObj.routeOwnersByShift = g.routeOwnersByShift;
+            }
+            return gateObj;
+          }),
           bpAssignments: (typeof bpAssignments !== 'undefined' && bpAssignments && typeof bpAssignments === 'object') ? bpAssignments : {},
           productivity: productivityAi
         };
